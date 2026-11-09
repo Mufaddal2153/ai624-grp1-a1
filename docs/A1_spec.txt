@@ -1,0 +1,319 @@
+# Extracted verbatim (pypdf) from Project_Description_AI624_2026.pdf: Track A intro, Project A1, Sections 4-5.
+# Formulas lost formatting in extraction: KV cache = 2*L*H_kv*d_h*b bytes/token; power = sum(V*I) over rails.
+
+2 Track A — Raspberry Pi 5
+Lead Supervisor: Muhammad Ahmad
+Maximum number of groups: 10
+Platform Overview
+The Raspberry Pi 5: a quad-core 64-bit Arm Cortex-A76 application processor at 2.4 GHz
+with 8 GB of LPDDR4X memory, running a full Linux stack with PyTorch, ONNX
+Runtime, and quantized transformer inference engines such asllama.cpp. The Cortex-
+A76 implements Armv8.2-A with NEON and the dot-product extension, but not the
+i8mmor SVE extensions, which determines which optimized integer kernels a runtime
+can dispatch to. Projects on this platform target the largest models in the course, small
+language and vision-language models of roughly 2B–8B parameters, inside complete end-
+to-end systems. For transformer workloads, prefill is bound by compute while decode is
+bound by memory bandwidth, since every generated token reads the full set of weights
+and the entire KV cache. With 8 GB shared between the operating system, the weights,
+the cache, and the rest of the pipeline, memory is as binding a constraint as speed.
+Each group will be issued an 8 GB Raspberry Pi 5 for the duration of the project. Camera
+modules are not provided; projects that need a camera use a USB or network camera.
+Approach
+Every project starts from an application with concrete goals on latency, memory, or
+energy, and from an unoptimized baseline that you build yourself: an uncompressed (16-
+bit) model in the most direct pipeline. That baseline is expected to be far from usable,
+whether slow per request, heavy on memory, or costly in energy. The project is to close
+as much of that gap as possible through a sequence of measured changes (runtime tuning,
+compression, pipeline and preprocessing refinements, caching) and to explain each one.
+Projects do not impose fixed latency thresholds, since achievable throughput on this CPU
+is low; progress is judged against your own baseline. You will be assessed on the quality
+of the causal chain between a measured deficiency and the change that addresses it, as
+well as on the final system. A narrative of iterative, well-explained improvements is worth
+more than a single change that meets the goals.
+For every change over the baseline, you are expected to report:
+(a)The measurement on the previous version that motivated the change.
+(b)What was modified, stated precisely enough for another group to reproduce.
+(c)The delta oneveryreported metric, not only the one you targeted.
+(d)Why the change produced that delta, argued from profiles, memory layout, or arith-
+metic.
+Changes that made things worse are worth reporting and analyzing, provided they ap-
+peared reasonable; only improvements go into the final version.
+The following apply to all Track A projects:
+•Fixed model family:Each project fixes a model family at the start. Replacing
+the model with a newer or better family is not an improvement. Selection of size
+3
+
+within the family must be justified by your own measurements and must be such
+that there is a significant difficulty in running the unoptimized baseline. As such,
+a∼1B model is not a good selection, but the near 8B selection makes for a good
+project.
+•Measurement:Accuracy / end-task evaluation may run on a host with identical
+weights and pipeline; latency, memory, and power must be measured on the Pi. Re-
+port power in every project, alongside throughput, peak memory, and the project’s
+task metrics.
+•Reproducibility:Record runtime versions, your commits in a fork, build flags,
+model files, quantization formats, and all other settings so the build can be repro-
+duced.
+Evaluation
+Evaluation rewards measured gains over your own baseline with task accuracy preserved,
+and a clear understanding of where each gain came from. The concrete grading breakdown
+is given in Section 4.2.
+Minimum improvements.Achievable gains depend heavily on your baseline, meaning
+the model and pipeline you choose, so no fixed thresholds are set. Instead, we expect a
+well-developed improvement lineage with a significant number of improvements, each a
+concrete change measured with the full metric set and marked as kept or discarded; the
+required tasks of your project will account for most of them. Meeting this minimum earns
+full credit for results; falling below it earns partial credit, scaled by the gains achieved and
+by how well the shortfall is analyzed and explained. Breadth and rigor count for more
+than a single standout result: one large gain with incomplete requirements will score well
+below modest gains with complete requirements and thorough experimentation. Credit
+is given for:
+•Baseline and pipeline:a correct, reproducible baseline and a trustworthy harness,
+which are prerequisites for every other claim.
+•Compression:quantization and further compression steps, evaluated on both ef-
+ficiency gains and preserved task metrics.
+•Report:your methodology and each improvement; the ablations you ran; the effect
+of every change you tried; which changes worked and which were discarded, and why.
+Well-explained negative results earn credit.
+•Codebase and demo:a clean, documented, reproducible codebase, and a live
+demo of the final stack on the Pi on inputs outside your evaluation set.
+2.1 Project A1 — Long Context Tool-Calling Agent
+Overview
+Build an on-device agent that completes multi-step tasks by calling tools, with every token
+processed on the Pi. In each turn, the model emits a structured tool call, the tool runs
+locally, and its output is appended to the context, so sessions grow to several thousand
+tokens and the agent must still choose the right tool and arguments at the end.
+4
+
+Build an on-device agent that completes multi-step tasks by calling tools, with every token
+processed on the Pi. In each turn the model emits a structured tool call, the tool runs
+locally, and its output is appended to the context. The tools return large outputs (order
+and transaction histories, watch lists, message logs), so sessions grow to tens of thousands
+of tokens and the agent must still choose the right tool and arguments at the end.
+The scope isa single agent over a fixed set of∼20-30 tools taken from the BFCL
+multi-turn backends in their long-context mode, text only, with sessions of
+10k–20k tokens. Multi-agent orchestration and models served from another machine
+are out of scope.
+The system prompt and tool schemas must be prefilled before the first call, and prefill is
+compute-bound. The KV cache grows at 2·L·H kv ·d h ·bbytes per token (layers, key/value
+heads, head dimension, bytes per element); for Qwen3-1.7B (L=28,H kv=8,d h=128) at
+16 bits this is 112 KiB per token: 1.75 GiB at 16k and 3.5 GiB at 32k, on top of 3.8 GiB
+of BF16 weights. At 32k the BF16 weights and a 16-bit cache together no longer fit an
+8 GB board beside the operating system and the rest of the pipeline, so reaching the
+full session length on the Pi requires compressing the weights, the cache, or both. Every
+decoded token reads all weights and the whole cache, so decode is bandwidth-bound and
+slows as the session grows; at 32k the cache is comparable in size to the weights. Finally,
+a client that re-sends the full history every turn pays prefill for the whole session each
+time, so total prefill grows quadratically with the number of turns.
+Targets:Per-turn latency (tool output available→next call emitted), cold start to the
+first call, peak memory, and energy per session should all fall as far below your baseline
+as you can take them while session success holds. No fixed latency threshold is set, since
+achievable throughput on this CPU is low.
+Starting Point
+•Runtime and model:llama.cpp[1], served throughllama-server; one open-
+weight instruct family with native tool calling, full (grouped-query) attention in
+every layer, and at least two sizes between roughly 0.5B and 8B, fixed for the
+project. Qwen3 [15] (0.6B, 1.7B, 4B, 8B) is recommended. Hybrid families whose
+layers are mostly linear-attention or recurrent (e.g. Qwen3.5) are not allowed: their
+KV cache is too small for the memory side of this project to matter.
+•Benchmark:BFCL [2], restricted to 20–30 functions from its multi-turn backends,
+with the backends in long-context mode (as in BFCL’smulti turn long context
+category). The subset must include TradingBot: in long-context mode its ground-
+truth calls alone return about 11k tokens of tool output per task, against 2–4k for
+most other backends. Use per-turn accuracy for call accuracy, and multi-turn tasks
+using only those functions for session success.
+•Baseline.Qwen3-1.7B (or the 2–4B member of your family) in BF16 with a 16k
+cache, which fits in 8 GB, with a stateless client re-sending the full history every
+turn, all schemas in the system prompt, unconstrained sampling, and default build
+settings. Note thatllama-serverreuses cached prompt prefixes by default; your
+baseline client must disable this.
+5
+
+Scope and Tasks
+1.Tool subset and long session:Even in long-context mode, most BFCL sessions
+are shorter than this project targets, so add at least 5 tasks over the same backends
+that reach 16k–32k tokens through many calls and verbose outputs, each with a
+functional success check; at least two must need a detail from early in the session [3].
+Hold out a test split.
+2.Client harness.Logs per-turn tokens sent and reprocessed, prefill and decode time,
+tool time, and call validity (a well-formed call to an existing tool with schema-valid
+arguments).
+3.Baseline characterization:Prefill and decode throughput at three or more con-
+text lengths; memory breakdown; verification of whether decode is bandwidth-
+bound (bytes read per token×tokens/s against measured bandwidth); per-turn
+and per-session wall-clock time; and the gap between single-turn accuracy and ses-
+sion success, with its cause tested by experiment.
+4.Runtime and serving (required):First, compile for your hardware and set
+threads and pin cores; then keep the model loaded in a server that caches repeated
+prompts [4], so each turn processes only its new tokens. Check that the chat tem-
+plate renders earlier turns identically, since rewritten history can silently invalidate
+the cache. Optionally, constrain decoding with a grammar or JSON schema derived
+from the tool definitions, so every emitted call is well-formed, and measure its ef-
+fect on call validity and decode speed. Speculative decoding [13] may also be added
+here; prompt-lookup drafting suits tool arguments that are copied from the context.
+llama.cppsupports EAGLE-3 natively.
+5.Quantization (required):Weight quantization over at least two GGUF formats,
+comparing importance-matrix calibration on your own traces with generic text; and
+KV-cache quantization [5], checked on the early-detail tasks. You are allowed and
+expected to go beyond what basicllama.cppprovides here, including but not lim-
+ited to mixed precision for weight quantization, and specialized KV cache quantiza-
+tion techniques (beyond simple Q4 0 or Q8 0). Report the effects of the quantization
+clearly, both in model response quality and performance (throughput, memory con-
+sumption).Optionally, include size selection within the family: compare a larger
+member at low precision against a smaller member at higher precision under the
+same memory budget.
+6.Further compression step (at least one required):You are expected to further
+compress the model and the KV cache using techniques introduced in the course.
+These can include:
+•Structured pruning[6,7] with a light recovery fine-tune. The pruned model
+must still convert to GGUF and run inllama.cpp; supporting non-uniform
+widths, if needed, is part of the work.
+•Distillation for tool calling: LoRA fine-tuning [8] of the deployed member on
+tool-call traces generated on the host by a larger family member.
+•Outlier suppression: activation-aware scaling [9] or rotations [10,11], folded
+into the weights offline so thellama.cppgraph is unchanged, compared against
+plain quantization at the same format.
+6
+
+Report both call validity and session success; a method can preserve one and damage
+the other. Also report the benefit and trade-offs of your further compression clearly.
+7.Context management (at least one required):Filter tool outputs before they
+enter the context, or retrieve only the relevant schemas per turn [12], summarize
+old turns, or bound the cache with attention sinks [14]. Retrieval shrinks the prefix
+but changes it every turn, working against caching; measure the trade-off. Sum-
+marization and bounded caches carry the same risk and should also be checked on
+the early-detail tasks. Optionally, add an operating-point analysis that sweeps the
+context budget against session success, latency, and energy.
+8.Integration:A CLI or simple web chat (you can directly usellama-server) over
+the final stack, demonstrated live on a task outside the trace set, with turn latency
+decomposed and cold start measured.
+Metrics for every change:session success, call validity, per-turn latency by component,
+cold and warm time to first call, peak memory, energy per session, and thermal state.
+Expected Outcomes
+•A working on-device agent with measured latency and energy gains over your base-
+line, the full per-change metric table with Pareto plots, and a clear account of each
+change or of why further gains were not achievable.
+•A documented trace set, harness, and reproducible build; a live demo on the Pi.
+Expected Milestones
+1.By first presentation (Week 1):Tool subset, trace set, and harness; baseline
+characterized on the Pi.
+2.By second presentation (Week 2):Prompt caching; weight and KV-cache quan-
+tization.
+3.By final presentation (Week 3):Further compression and context management;
+integration and demo.
+Tools and Measurement
+Power: pollvcgencmd pmic read adc( P V×Iover rails) from a separate process and in-
+tegrate over steady-state windows; logmeasure tempandget throttledand flag throt-
+tled runs. Record thellama.cppcommit, build flags, and GGUF formats with every
+result.
+Requirements
+•Baseline:the BF16 2–4B configuration, run on the Pi through your harness on the
+held-out test split and fully characterized (Task 3) before any optimization.
+•Pipeline:a reproducible build, the trace set with functional success checks, and
+a harness that logs every per-change metric; runtime tuning and prompt caching
+(Task 4) in place.
+7
+
+•Compression:weight and KV-cache quantization (Task 5), at least one further
+compression step (Task 6), and at least one context-management technique (Task 7).
+•Improvement lineage:each change is applied on top of the last accepted con-
+figuration, forming one documented chain from baseline to final stack. Every step
+is measured with the full metric set on the same test split and marked as kept or
+discarded, with the reason. Discarded changes remain in the lineage.
+References
+[1] G. Gerganovet al.,llama.cpp.https://github.com/ggml-org/llama.cpp
+[2] S. G. Patilet al., “The Berkeley Function Calling Leaderboard (BFCL): From Tool Use
+to Agentic Evaluation of Large Language Models,” ICML 2025. Code:https://github.com/
+ShishirPatil/gorilla
+[3] N. F. Liuet al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL,
+2024. arXiv:2307.03172.
+[4] L. Zhenget al., “SGLang: Efficient Execution of Structured Language Model Programs,”
+NeurIPS 2024. arXiv:2312.07104.
+[5] Z. Liuet al., “KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache,” ICML
+2024. arXiv:2402.02750.
+[6] X. Menet al., “ShortGPT: Layers in Large Language Models are More Redundant Than You
+Expect,” arXiv:2403.03853, 2024.
+[7] S. Muralidharanet al., “Compact Language Models via Pruning and Knowledge Distilla-
+tion,” NeurIPS 2024. arXiv:2407.14679.
+[8] E. J. Huet al., “LoRA: Low-Rank Adaptation of Large Language Models,” ICLR 2022.
+arXiv:2106.09685.
+[9] J. Linet al., “A WQ: Activation-aware Weight Quantization for LLM Compression and Ac-
+celeration,” MLSys 2024. arXiv:2306.00978.
+[10] S. Ashkbooset al., “QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs,” NeurIPS
+2024. arXiv:2404.00456.
+[11] Z. Liuet al., “SpinQuant: LLM Quantization with Learned Rotations,” ICLR 2025.
+arXiv:2405.16406.
+[12] Y. Qinet al., “ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world
+APIs,” ICLR 2024. arXiv:2307.16789.
+[13] Y. Leviathanet al., “Fast Inference from Transformers via Speculative Decoding,” ICML
+2023. arXiv:2211.17192.
+[14] G. Xiaoet al., “Efficient Streaming Language Models with Attention Sinks,” ICLR 2024.
+arXiv:2309.17453.
+8
+
+4 Expectations and Scope of Work
+4.1 Scope of Work
+Regardless of the track chosen, students are expected to follow these key steps:
+1.Problem Formulation:Define a clear problem statement, research objectives,
+and underlying hypotheses. Establish the context of the problem in the domain of
+edge AI, model compression, compilation, or distributed learning.
+2.Literature Review:Conduct a detailed study of existing methods and relevant
+research to identify the current state of the art. Highlight the limitations of existing
+approaches and justify the proposed methodology.
+3.Dataset Processing and Feature Engineering:Prepare and preprocess datasets
+to ensure data consistency and quality. Apply suitable feature extraction or trans-
+formation techniques to enhance model performance and generalization.
+4.Model / System Implementation:Design, implement, and evaluate the models,
+transformations, or toolchain components aligned with the chosen project. Ensure
+reproducibility through clear documentation and version control.
+5.Hardware Deployment:Deploy on the target device and report against its con-
+straints. Document the toolchain, runtime, build flags, and any device-specific con-
+figuration required to reproduce your results.
+6.Performance Evaluation:Compare variants using quantitative metrics such as
+accuracy, latency, throughput, power consumption, and memory footprint. Perform
+trade-off analysis to interpret results in light of system constraints.
+7.Final Report and Presentation:Prepare a comprehensive technical report that
+summarizes the objectives, methods, and experimental findings.
+29
+
+4.2 Assessment
+The project will be assessed based on the following components:
+•Project Report, Code & Documentation (10 %): Detailed report covering
+problem formulation, methodology, implementation, and results. Well-structured
+and documented codebase.
+•Final Presentation and Viva (10%): Summary of the project findings high-
+lighting key contributions in the final presentation.
+•Weekly Progress Presentations (5 % + 5 %): Weekly presentations describing
+the progress and milestones achieved in-class.
+We encourage you to use a template from your favorite machine learning conference (e.g.,
+NeurIPS or ICML) for the report. We encourage Masters and PhD students to use the
+LATEX template for their reports. You can seek guidance from TAs regarding the sections
+that are required to be included in the report.
+30
+
+5 Timeline of Deliverables
+We want you to adhere to the following timelines.
+•Deliverable 1: Project selection and group formation.
+–Due: October 18, 2026
+–The spreadsheet for groups can be found at this link.
+–Since every project has fixed capacity, projects will be assigned on a first-come,
+first-served basis (decided by the entry log on the spreadsheet).
+•Deliverable 2: Weekly Progress Presentations
+–Presentation 1: Week 13 November 29, 2026
+–Presentation 2: Week 14 December 06, 2026
+Any group member may be asked to present.
+•Deliverable 3: Final Presentation, Demo and Viva
+–Due: December 20, 2026.
+•Deliverable 4: Submit code (documented) and final report
+–Due: December 24, 2026
+–The report is expected to include sections covering:
+∗Abstract
+∗Introduction
+∗Literature Review
+∗Detailed Project Overview
+∗Problem Formulation
+∗Methodology
+∗Results
+∗Discussion
+∗Conclusion
+31

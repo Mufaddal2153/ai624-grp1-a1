@@ -1,0 +1,8 @@
+# Large or machine-specific files: never commit
+models/
+external/
+.venv/
+__pycache__/
+*.gguf
+*.safetensors
+*.tar
