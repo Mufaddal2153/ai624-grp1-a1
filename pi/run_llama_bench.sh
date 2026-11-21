@@ -88,7 +88,7 @@ echo "== output: $OUT"
 
 # --- 1. environment + sanity gate -------------------------------------------------------------
 if ! python3 "$HERE/check_setup.py" --json "$OUT/env.json" \
-      --models-dir "$(dirname "${MODELS[0]}")" --llama-dir "$LLAMA_DIR"; then
+      --models-dir "$(dirname "${MODELS[0]}")" --llama-dir "$LLAMA_DIR" --fix-governor; then
   if [[ $FORCE -eq 1 ]]; then
     echo "!! check_setup.py reported FAIL; continuing because of --force (results will be flagged)"
     touch "$OUT/FORCED"

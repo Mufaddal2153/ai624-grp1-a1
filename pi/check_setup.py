@@ -104,7 +104,7 @@ def check_governor(fix):
     env["cpu_max_khz"] = read(cpus[0] + "/cpuinfo_max_freq") if cpus else None
     env["cpu_cur_khz"] = {os.path.basename(os.path.dirname(c)): read(f"{c}/scaling_cur_freq") for c in cpus}
     ok = govs and all(g == "performance" for g in govs.values())
-    check("PASS" if ok else "WARN", "governor", f"{set(govs.values())} (use --fix-governor for 'performance')")
+    check("PASS" if ok else "FAIL", "governor", f"{set(govs.values())} (use --fix-governor for 'performance')")
 
 
 def check_power_thermal():
@@ -151,8 +151,11 @@ def check_fan():
         return
     rpm, pwm = read(f"{fan}/fan1_input"), read(f"{fan}/pwm1")
     env["fan"] = {"rpm": rpm, "pwm": pwm}
-    # Fan sits at 0 RPM below ~50 C by default, so 0 at idle is normal.
-    check("PASS", "fan", f"{rpm} RPM, pwm {pwm}")
+    # Fan sits at 0 RPM, pwm 0 below ~50 C by default, so 0 RPM is only suspicious when it is being driven.
+    if rpm == "0" and pwm not in (None, "0"):
+        check("WARN", "fan", f"0 RPM while driven at pwm {pwm}: speed signal missing or fan stalled; confirm airflow")
+    else:
+        check("PASS", "fan", f"{rpm} RPM, pwm {pwm}")
 
 
 def check_storage(models_dir):

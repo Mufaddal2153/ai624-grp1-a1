@@ -65,8 +65,21 @@ processes stuck in `D` state and no I/O errors. The SD card wrote the image at a
 - SHA-256 `7b147f8d7b909659bccc3c3aa27be7185166aa33ae2ac985e99dcdbb3b88a74f`.
 - GGUF metadata: 28 layers, 8 KV heads, embedding 2048 / 16 heads = d_h 128, matching the spec.
 
+### 10-minute stress test (2026-11-09)
+- `stress-ng --cpu 4 --timeout 600`, power logged at 5 Hz (`results/stress/stress_10min.jsonl` on the Pi, 3300 samples).
+- Idle 2.32 W, load 5.41 W (PMIC rail sum, under-reads wall power). Max temp 67.75 °C, 65.0 °C near the end.
+  `get_throttled` 0x0 throughout.
+- Fan starts by itself (pwm 75 and blades seen spinning), but `fan1_input` reads 0 RPM even at full load: the
+  speed signal is not being reported, so fan RPM is not usable as a metric. Temperature and `get_throttled` are what we log.
+- `stress-ng` is not the worst case: llama.cpp also loads memory heavily, so thermals get re-checked in the first `llama-bench` run.
+
+### llama.cpp build on the Pi (2026-11-09)
+- Fork commit `dde879bc4f954b809892fd0d660515f42536394a` (`0.8.0-dev`, build 12032), GNU 14.2.0, aarch64.
+- `cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF`, then `cmake --build build -j4`.
+- Resolved compiler flag: `-mcpu=cortex-a76+crc+crypto+dotprod+noi8mm+nosve+nosme`. KleidiAI off, OpenMP on (defaults).
+- Model SHA-256 on the Pi matches the laptop. Models on `/dev/mmcblk0p2` (SD), in `~/ai624-grp1-a1/models`.
+
 ### Open items
-- [ ] Confirm the fan starts on its own under load (stress test) and that RPM is reported.
 - [ ] Decide on zram swap for measurements (it can hide memory pressure in peak-memory numbers).
 - [ ] Mains power cuts occur: flag and rerun any interrupted run; harness must resume from the last finished task.
 - [ ] USB drive brand/model, microSD brand/speed class.
