@@ -27,6 +27,16 @@ or `--split dev`, and without `--power`. Never develop against `--split test`.
 
 Resume after a power cut: rerun with `--out results/runs/<the run's folder>`; finished tasks are skipped.
 
+`--split` accepts `test` / `dev` (11 / 22 BFCL tasks from `tasks/bfcl_split.json`, then the 4 / 4 custom tasks
+from `tasks/custom_tasks.jsonl`), `bfcl-test`, `custom-test` (and `-dev`), or comma-separated task ids.
+
+Self-test after any change: `python -m harness.selftest` replays every task's answer key through the real loop
+with a fake server. A perfect agent must score 1.0 on everything (currently all 41 tasks pass).
+
+Custom tasks: session success = their functional check (`tasks/custom_checks.py`) on the final backend state, so
+any correct route passes; BFCL's checker result is kept as `bfcl_checker_success`. Rebuild and re-verify them with
+`python tasks/build_custom_tasks.py --url <running llama-server>`.
+
 ## One step
 
 1. Render the prompt with `/apply-template` (tool schemas + full history, `enable_thinking: false`).

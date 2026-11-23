@@ -31,7 +31,10 @@ progress is judged against our own baseline.
 - **Baseline vs >16k tasks:** custom tasks reach 32k but the baseline cache is 16k → baseline will overflow on
   them. Record that as a measured failure (it is the motivation for weight/KV compression), don't hide it.
 - **Tool subset (team decision, 2026-11-08):** TradingBot (20) + MessageAPI (10) = 30 tools, 33 BFCL tasks. Split frozen
-  in `tasks/bfcl_split.json` (22 dev / 11 test, seed 624). Plus 8 custom tasks (4 dev / 4 test; test has 2 early-detail).
+  in `tasks/bfcl_split.json` (v2, 2026-11-22: 22 dev / 11 test, seed 624, stratified by backend group × whether the
+  answer key needs `get_stock_info`; v1 stratified by backend only and put all 5 tasks without it in test).
+- **Measured: one long-context `get_stock_info` output = 31,665 Qwen3 tokens** (digits tokenize one per token), so it
+  overflows 16k and even 32k context. 28 of 33 tasks need it. `get_transaction_history` = 49,314 tokens. Plus 8 custom tasks (4 dev / 4 test; test has 2 early-detail).
 - 4B/8B only appear later at low precision (optional size-selection experiment under equal memory budget).
 
 ## Key numbers (spec, Qwen3-1.7B: L=28, H_kv=8, d_h=128)

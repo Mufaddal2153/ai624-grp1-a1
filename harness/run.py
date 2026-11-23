@@ -31,6 +31,7 @@ from .server import LlamaServer, ServerError
 from .validity import parse_reply
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))          # so tasks.custom_checks imports from any working directory
 
 
 def read_temp():
@@ -161,9 +162,18 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
     t_end = time.time()
     scored = bfcl.score(task, model_calls, key)
     graded = [x for x in scored["per_turn_correct"] if x is not None]
+    # Custom tasks: session success = their functional check on the final backend state (any correct route
+    # passes). BFCL tasks: BFCL's official checker. Both results are kept for custom tasks.
+    check_passed = check_reason = None
+    if task.get("check"):
+        from tasks.custom_checks import CHECKS
+        check_passed, check_reason = CHECKS[task["check"]](backend.final_instances())
+    success = (check_passed if task.get("check") else scored["session_success"]) and error is None
     return {
         "attempt": attempt, "task": task["id"], "involved_classes": task["involved_classes"],
-        "session_success": scored["session_success"] and error is None,
+        "custom": bool(task.get("check")), "early_detail": task.get("early_detail"),
+        "session_success": success, "bfcl_checker_success": scored["session_success"],
+        "functional_check": check_passed, "functional_check_reason": check_reason,
         "official_error_type": scored["official_error_type"], "error": error,
         "per_turn_correct": scored["per_turn_correct"],
         "per_turn_accuracy": round(sum(graded) / len(graded), 4) if graded else None,

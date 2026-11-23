@@ -23,17 +23,25 @@ def _jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_tasks(split, bfcl_path=None, split_file=None):
-    """split: 'dev', 'test', or a comma-separated list of task ids."""
+def load_tasks(split, bfcl_path=None, split_file=None, custom_file=None):
+    """split: 'dev' / 'test' (BFCL tasks of that split, then our custom tasks of that split),
+    'bfcl-dev' / 'bfcl-test' / 'custom-dev' / 'custom-test', or a comma-separated list of task ids."""
     data = use_bfcl(bfcl_path) / "bfcl_eval/data"
     frozen = json.loads(Path(split_file or ROOT / "tasks/bfcl_split.json").read_text(encoding="utf-8"))
-    ids = frozen[split] if split in ("dev", "test") else [s.strip() for s in split.split(",") if s.strip()]
+    custom_path = Path(custom_file or ROOT / "tasks/custom_tasks.jsonl")
+    custom = {t["id"]: t for t in _jsonl(custom_path)} if custom_path.exists() else {}
+    which, _, part = split.partition("-") if "-" in split else ("both", "", split)
+    if part in ("dev", "test"):
+        ids = (frozen[part] if which in ("both", "bfcl") else []) + \
+              ([i for i, t in custom.items() if t["split"] == part] if which in ("both", "custom") else [])
+    else:
+        ids = [s.strip() for s in split.split(",") if s.strip()]
     tasks = {t["id"]: t for t in _jsonl(data / TASK_FILE)}
     answers = {a["id"]: a["ground_truth"] for a in _jsonl(data / "possible_answer" / TASK_FILE)}
-    missing = [i for i in ids if i not in tasks]
+    missing = [i for i in ids if i not in tasks and i not in custom]
     if missing:
         raise SystemExit(f"unknown task ids: {missing}")
-    return [{**tasks[i], "ground_truth": answers[i]} for i in ids]
+    return [custom[i] if i in custom else {**tasks[i], "ground_truth": answers[i]} for i in ids]
 
 
 def load_schemas(path=None):
@@ -73,12 +81,19 @@ class Backend:
         self._exec = execute_multi_turn_func_call
         self.task = task
         self.key = session_key
+        self.instances = {}
 
     def run(self, calls):
-        results, _ = self._exec(func_call_list=calls, initial_config=self.task["initial_config"],
-                                involved_classes=self.task["involved_classes"], model_name=self.key,
-                                test_entry_id=self.task["id"], long_context=True)
+        results, self.instances = self._exec(func_call_list=calls, initial_config=self.task["initial_config"],
+                                             involved_classes=self.task["involved_classes"], model_name=self.key,
+                                             test_entry_id=self.task["id"], long_context=True)
         return results
+
+    def final_instances(self):
+        """Backend objects after everything executed so far (created if no call ran yet)."""
+        if not self.instances:
+            self.run([])
+        return self.instances
 
 
 def score(task, model_calls, session_key):

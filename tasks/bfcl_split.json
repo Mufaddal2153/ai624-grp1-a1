@@ -1,4 +1,15 @@
 {
+  "split_version": 2,
+  "stratified_by": [
+    "backend group",
+    "answer key needs get_stock_info"
+  ],
+  "strata_test_counts": {
+    "MessageAPI+TradingBot|needs_get_stock_info=False": "1/3",
+    "MessageAPI+TradingBot|needs_get_stock_info=True": "3/10",
+    "TradingBot|needs_get_stock_info=False": "1/2",
+    "TradingBot|needs_get_stock_info=True": "6/18"
+  },
   "bfcl_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
   "source_file": "BFCL_v4_multi_turn_long_context.json",
   "source_sha256": "7c0d670a9c82ff0b1ef8a70983021b820735612cba0f9b332a7eea251280e6ff",
@@ -12,15 +23,17 @@
   "summary": {
     "dev": {
       "tasks": 22,
-      "turns": 92,
-      "ground_truth_calls": 109,
-      "with_message_api": 9
+      "turns": 94,
+      "ground_truth_calls": 108,
+      "with_message_api": 9,
+      "needs_get_stock_info": 19
     },
     "test": {
       "tasks": 11,
-      "turns": 45,
-      "ground_truth_calls": 53,
-      "with_message_api": 4
+      "turns": 43,
+      "ground_truth_calls": 54,
+      "with_message_api": 4,
+      "needs_get_stock_info": 9
     }
   },
   "dev": [
@@ -30,13 +43,12 @@
     "multi_turn_long_context_105",
     "multi_turn_long_context_107",
     "multi_turn_long_context_108",
-    "multi_turn_long_context_113",
     "multi_turn_long_context_114",
     "multi_turn_long_context_115",
     "multi_turn_long_context_116",
     "multi_turn_long_context_117",
     "multi_turn_long_context_118",
-    "multi_turn_long_context_123",
+    "multi_turn_long_context_122",
     "multi_turn_long_context_126",
     "multi_turn_long_context_127",
     "multi_turn_long_context_128",
@@ -44,20 +56,21 @@
     "multi_turn_long_context_132",
     "multi_turn_long_context_137",
     "multi_turn_long_context_138",
-    "multi_turn_long_context_141",
-    "multi_turn_long_context_145"
+    "multi_turn_long_context_143",
+    "multi_turn_long_context_145",
+    "multi_turn_long_context_149"
   ],
   "test": [
     "multi_turn_long_context_101",
     "multi_turn_long_context_111",
+    "multi_turn_long_context_113",
     "multi_turn_long_context_120",
     "multi_turn_long_context_121",
-    "multi_turn_long_context_122",
+    "multi_turn_long_context_123",
     "multi_turn_long_context_130",
     "multi_turn_long_context_135",
+    "multi_turn_long_context_141",
     "multi_turn_long_context_142",
-    "multi_turn_long_context_143",
-    "multi_turn_long_context_146",
-    "multi_turn_long_context_149"
+    "multi_turn_long_context_146"
   ]
 }
