@@ -1,0 +1,42 @@
+{
+  "tag": "baseline-bf16",
+  "forced": false,
+  "runs": [
+    {
+      "model": "/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-BF16.gguf",
+      "model_bytes": 4069679488,
+      "model_mtime": 1794220240,
+      "exit_code": 0,
+      "t_start": 1795288828.3106577,
+      "t_end": 1795293816.8721824,
+      "wall_s": 4988.56,
+      "temp_start_c": 47.4,
+      "temp_end_c": 65.0,
+      "throttled_after": "0x0",
+      "throttle_flag": false,
+      "cooldown_ok": true,
+      "peak_rss_kb": 5295024,
+      "cmd": [
+        "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench",
+        "-m",
+        "models/Qwen3-1.7B-BF16.gguf",
+        "-p",
+        "128",
+        "-n",
+        "32",
+        "-d",
+        "0,2048,4096",
+        "-t",
+        "4",
+        "-r",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-o",
+        "jsonl"
+      ]
+    }
+  ]
+}

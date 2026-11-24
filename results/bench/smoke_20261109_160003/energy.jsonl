@@ -1,0 +1,1 @@
+{"label": "Qwen3-1.7B-BF16", "duration_s": 910.801, "covered_s": 910.801, "n_samples": 4554, "max_gap_s": 0.214, "energy_j": 5631.076, "energy_above_idle_j": null, "mean_w": 6.183, "peak_w": 8.947, "temp_start_c": 56.2, "temp_max_c": 75.45, "throttled_bits": "0x0", "throttled_now": false}
