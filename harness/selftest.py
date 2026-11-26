@@ -13,14 +13,10 @@ import types
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from harness import bfcl, run                       # noqa: E402
-import ast                                            # noqa: E402
-SCHEMA_ORDER = {x["name"]: list(x["parameters"].get("properties", {})) for x in bfcl.load_schemas()}
+
+_SCHEMAS = bfcl.load_schemas()
 def parse_call(call):
-    node = ast.parse(call, mode="eval").body
-    name = node.func.id
-    args = {SCHEMA_ORDER[name][i]: ast.literal_eval(a) for i, a in enumerate(node.args)}
-    args.update({kw.arg: ast.literal_eval(kw.value) for kw in node.keywords})
-    return name, args
+    return bfcl.parse_call(call, _SCHEMAS)
 
 bfcl.use_bfcl()
 from bfcl_eval.constants.type_mappings import GORILLA_TO_OPENAPI   # noqa: E402
