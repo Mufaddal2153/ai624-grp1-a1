@@ -1,0 +1,35 @@
+== Free run (baseline): 15 sessions, success 1
+  BFCL   graded turns  43 | correct=15 first_error=5 after_error=10 overflow=3 unreached=10 | per-turn acc 15/43 (35%), over reached turns 15/33 (45%), on clean history 15/20 (75%)
+  custom graded turns  28 | correct=12 first_error=1 after_error=3 overflow=4 unreached=8 | per-turn acc 12/28 (43%), over reached turns 12/20 (60%), on clean history 12/13 (92%)
+  all    graded turns  71 | correct=27 first_error=6 after_error=13 overflow=7 unreached=18 | per-turn acc 27/71 (38%), over reached turns 27/53 (51%), on clean history 27/33 (82%)
+
+== Oracle prefix (correct history, context 16384): 71 graded turns
+  BFCL   correct history does not fit: 16 | attempted 27: pass 17/27 (63%) | overflowed mid-turn 6
+  custom correct history does not fit:  7 | attempted 21: pass 19/21 (90%) | overflowed mid-turn 3
+  all    correct history does not fit: 23 | attempted 48: pass 36/48 (75%) | overflowed mid-turn 9
+  turn-0 consistency (identical prompt to the free run): 15/15 agree
+
+== Same turn, two conditions: free-run class -> oracle outcome
+  correct      n= 27  oracle pass  27  fail   0  history too long   0
+  first_error  n=  6  oracle pass   0  fail   6  history too long   0
+  after_error  n= 13  oracle pass   5  fail   2  history too long   6
+  overflow     n=  7  oracle pass   3  fail   4  history too long   0
+  unreached    n= 18  oracle pass   1  fail   0  history too long  17
+
+== Sessions: observed vs every turn passing with correct history
+  multi_turn_long_context_101  observed=False  oracle pass too_long too_long  -> 
+  multi_turn_long_context_111  observed=False  oracle pass fail fail pass  -> 
+  multi_turn_long_context_113  observed=False  oracle fail fail  -> 
+  multi_turn_long_context_120  observed=False  oracle fail too_long too_long  -> 
+  multi_turn_long_context_121  observed=False  oracle pass fail too_long too_long  -> 
+  multi_turn_long_context_123  observed=False  oracle fail too_long too_long too_long  -> 
+  multi_turn_long_context_130  observed=True   oracle pass pass pass pass pass  -> all pass
+  multi_turn_long_context_135  observed=False  oracle pass pass too_long too_long  -> 
+  multi_turn_long_context_141  observed=False  oracle pass pass fail too_long too_long  -> 
+  multi_turn_long_context_142  observed=False  oracle pass pass pass too_long too_long  -> 
+  multi_turn_long_context_146  observed=False  oracle fail pass fail too_long  -> 
+  custom_long_context_01       observed=False  oracle fail pass pass pass pass too_long  -> 
+  custom_long_context_02       observed=False  oracle pass pass pass pass pass too_long  -> 
+  custom_long_context_03       observed=False  oracle pass pass pass pass pass too_long too_long too_long  -> 
+  custom_long_context_04       observed=False  oracle pass pass pass pass pass fail too_long too_long  -> 
+  tasks whose every turn fits at this context with correct history: 3/15; tasks whose every turn passes in isolation: 1

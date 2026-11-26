@@ -1,0 +1,35 @@
+{
+  "args": {
+    "split": "test",
+    "tag": "oracle16k-bf16-host",
+    "out": "None",
+    "url": "None",
+    "server_bin": "external/llama-win/llama-server.exe",
+    "model": "models/Qwen3-1.7B-BF16.gguf",
+    "ctx": "16384",
+    "threads": "4",
+    "port": "8080",
+    "server_args": "",
+    "max_steps": "20",
+    "n_predict": "512",
+    "temperature": "0.0",
+    "seed": "624",
+    "sizes_only": "False"
+  },
+  "server_cmd": [
+    "D:\\MSAI\\AI624 - AI On Edge Devices\\Project\\external\\llama-win\\llama-server.exe",
+    "-m",
+    "D:\\MSAI\\AI624 - AI On Edge Devices\\Project\\models\\Qwen3-1.7B-BF16.gguf",
+    "-c",
+    "16384",
+    "-t",
+    "4",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8080",
+    "-np",
+    "1",
+    "--jinja"
+  ]
+}
