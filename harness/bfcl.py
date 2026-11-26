@@ -72,6 +72,18 @@ def call_string(name, args):
     return f"{name}({', '.join(f'{k}={v!r}' for k, v in args.items())})"
 
 
+def parse_call(call, schemas=None):
+    """Answer-key call string -> (name, args dict). BFCL answer keys may pass arguments positionally;
+    they are named by the order of the tool's schema properties."""
+    import ast
+    order = {s["name"]: list(s["parameters"].get("properties", {})) for s in (schemas or load_schemas())}
+    node = ast.parse(call, mode="eval").body
+    name = node.func.id
+    args = {order[name][i]: ast.literal_eval(a) for i, a in enumerate(node.args)}
+    args.update({kw.arg: ast.literal_eval(kw.value) for kw in node.keywords})
+    return name, args
+
+
 class Backend:
     """Live BFCL backend instances for one session. BFCL keys instances by name, so each session
     gets a unique name and starts from the task's initial_config."""
