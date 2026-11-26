@@ -1,0 +1,6 @@
+binary: /home/ai624-grp1/stream/stream
+Fri 27 Nov 00:34:08 PKT 2026
+Linux ai624-grp1-pi 6.18.60+rpt-rpi-2712 #1 SMP PREEMPT Debian 1:6.18.60-1+rpt1 (2026-11-03) aarch64 GNU/Linux
+performance
+temp=51.6'C
+throttled=0x0
