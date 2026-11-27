@@ -1,0 +1,14 @@
+0.00.018.156 I srv  llama_server: initializing ...
+0.00.024.256 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.034.136 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.035.502 I srv    load_model: loading model '/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-BF16.gguf'
+0.00.582.619 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.48.681.450 I cmn          init: llama threadpool init, n_threads = 4
+0.52.412.083 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.52.412.173 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.52.435.383 I srv  server_run_i: model loaded
+0.52.435.392 I srv  server_on_li: listening on http://127.0.0.1:8080
+0.54.500.504 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.54.500.543 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+12.32.572.158 W srv          stop: cancel task, id_task = 0
+Received second interrupt, terminating immediately.
