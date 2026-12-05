@@ -9,6 +9,11 @@ Baseline (stateless, no prompt caching), launching the server itself so cold sta
 Against an already running server (development):
   python -m harness.run --split multi_turn_long_context_101 --url http://127.0.0.1:8080
 
+Persistent server with prompt caching and append-only prompts (cached prefix stays byte-identical):
+  python3 -m harness.run --split test --tag f16-cache-append --power --cache-prompt --append-prompt \
+      --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-F16.gguf \
+      --ctx 16384 --server-args "--cache-ram 0"
+
 Output (results/runs/<tag>_<timestamp>/, or --out DIR to resume a run):
   run.json        settings, server command, /props, git commits
   steps.jsonl     one line per model request (= one step): tokens, prefill/decode/tool ms, calls, validity
@@ -72,6 +77,43 @@ class PowerLogger:
         self.proc.wait(10)
 
 
+def splice_prompt(rendered, prev_prompt, prev_out):
+    """Append-only prompt: prev_prompt + prev_out + the new tail of `rendered`.
+
+    Why: with enable_thinking=False the Qwen3 template ends the generation prompt with an empty
+    "<think>\\n\\n</think>\\n\\n" block, but drops that block when the same assistant turn is re-rendered
+    as history. A full re-render therefore diverges from the cached prefix at the last assistant turn
+    and llama-server re-prefills that turn plus everything after it on every step (measured on the Pi in
+    f16-cache_p2: 1,139 re-prefilled reply tokens = 12% of all 9,833 processed, 31% excluding the two
+    cold first steps).
+
+    The tail is everything the template renders after our previous output (its end-of-turn token,
+    the tool responses / next user message, and the new generation prompt), so the text the model
+    sees for new content is exactly what the template produces. The only difference from a full
+    render is that earlier assistant turns keep their empty think block.
+    Returns None when the previous output cannot be located (caller falls back to the full render).
+    """
+    if prev_prompt is None or not prev_out:
+        return None
+    # The re-rendered history before our output is prev_prompt minus one 19-char think block per earlier
+    # assistant turn (prev_prompt is itself spliced, so it keeps all of them; the render keeps none).
+    # So our output starts at or before len(prev_prompt) in `rendered`: take the last occurrence that
+    # starts there and is followed by the end-of-turn token (rejects matches inside history or tool text).
+    think = "<think>\n\n</think>\n\n"
+    start = len(prev_prompt) - prev_prompt.count(think) * len(think)    # exact when every block was dropped
+    if start >= 0 and rendered.startswith(prev_out + "<|im_end|>", start):
+        return prev_prompt + rendered[start:]
+    end = len(prev_prompt) + len(prev_out)
+    while True:
+        start = rendered.rfind(prev_out, 0, end)
+        if start < 0:
+            return None
+        tail = rendered[start + len(prev_out):]
+        if tail.startswith("<|im_end|>"):
+            return prev_prompt + prev_out + tail
+        end = start + len(prev_out) - 1
+
+
 def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_from):
     # BFCL turns this key into a Python variable name, so it must not start with a digit.
     key = re.sub(r"\W", "_", f"s{attempt}_{task['id']}")
@@ -91,6 +133,13 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
         for step in range(cfg.max_steps):
             t0 = time.time()
             prompt = srv.render(messages, tools, {"enable_thinking": False})
+            prompt_mode = "rendered"
+            if cfg.append_prompt:
+                spliced = splice_prompt(prompt, prev_prompt, prev_out)
+                if spliced is not None:
+                    prompt, prompt_mode = spliced, "spliced"
+                elif prev_prompt is not None:
+                    prompt_mode = "rendered_fallback"     # output not found in the render: full render, cache miss
             t_rendered = time.time()
             # Does this prompt extend the previous prompt + output unchanged? (needed for prompt caching)
             prefix_ok = diverge_at = None
@@ -131,7 +180,8 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                    "prompt_cached": tm.get("cache_n"), "generated": tm.get("predicted_n"),
                    "prefill_ms": tm.get("prompt_ms"), "decode_ms": tm.get("predicted_ms"),
                    "render_ms": round((t_rendered - t0) * 1000, 2), "tool_ms": round(tool_ms, 2),
-                   "latency_ms": round((t1 - t0) * 1000, 2), "prefix_identical": prefix_ok,
+                   "latency_ms": round((t1 - t0) * 1000, 2), "prompt_mode": prompt_mode,
+                   "prefix_identical": prefix_ok,
                    "prefix_diverge_at": diverge_at, "prefix_diverge_text": (prompt[diverge_at:diverge_at + 60]
                                                                           if diverge_at is not None else None),
                    "tool_outputs": tool_outputs,
@@ -202,6 +252,9 @@ def main():
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--server-args", default="", help='extra llama-server args, e.g. "--cache-ram 0"')
     ap.add_argument("--cache-prompt", action="store_true", help="reuse cached prefix (off = stateless baseline)")
+    ap.add_argument("--append-prompt", action="store_true",
+                    help="build each prompt by appending to the previous prompt+output instead of re-rendering the "
+                         "whole history (keeps the cached prefix byte-identical; see splice_prompt)")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")
     ap.add_argument("--n-predict", type=int, default=512)
     ap.add_argument("--temperature", type=float, default=0.0)
