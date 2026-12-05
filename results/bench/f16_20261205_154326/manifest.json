@@ -1,0 +1,42 @@
+{
+  "tag": "f16",
+  "forced": false,
+  "runs": [
+    {
+      "model": "/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-F16.gguf",
+      "model_bytes": 4069679488,
+      "model_mtime": 1796460550,
+      "exit_code": 0,
+      "t_start": 1796467478.7368128,
+      "t_end": 1796467848.1978736,
+      "wall_s": 369.46,
+      "temp_start_c": 50.1,
+      "temp_end_c": 62.8,
+      "throttled_after": "0x0",
+      "throttle_flag": false,
+      "cooldown_ok": true,
+      "peak_rss_kb": 5277344,
+      "cmd": [
+        "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench",
+        "-m",
+        "models/Qwen3-1.7B-F16.gguf",
+        "-p",
+        "128",
+        "-n",
+        "32",
+        "-d",
+        "0,2048,4096",
+        "-t",
+        "4",
+        "-r",
+        "3",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-o",
+        "jsonl"
+      ]
+    }
+  ]
+}
