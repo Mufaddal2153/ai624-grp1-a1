@@ -1,0 +1,26 @@
+0.00.008.859 I srv  llama_server: initializing ...
+0.00.010.168 I cmn  common_param: common_params_print_info: build 12032 (dde879bc4) with GNU 14.2.0 for Linux aarch64
+0.00.010.171 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+0.00.010.171 I cmn  common_param: device_info:
+0.00.010.185 I cmn  common_param:   - CPU     : CPU (8062 MiB, 8062 MiB free)
+0.00.010.263 I cmn  common_param: system_info: n_threads = 4 (n_threads_batch = 4) / 4 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.00.010.266 I srv  server_prepa: n_parallel is set to auto, using n_parallel = 4 and kv_unified = true
+0.00.017.865 I srv          init: using 8 threads for HTTP server
+0.00.017.924 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.019.357 I srv    load_model: loading model 'models/Qwen3-1.7B-.gguf'
+0.00.019.359 I srv    load_model: local path 'models/Qwen3-1.7B-.gguf'
+0.00.019.377 I cmn  common_fit_a: fitting params to device memory ...
+0.00.019.379 I cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.020.356 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.020.406 E gguf_init_from_file: failed to open GGUF file 'models/Qwen3-1.7B-.gguf' (No such file or directory)
+0.00.023.904 E llama_model_load: error loading model: llama_model_loader: failed to load model from models/Qwen3-1.7B-.gguf
+0.00.023.912 E llama_model_load_from_file_impl: failed to load model
+0.00.026.908 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model
+0.00.026.914 I common_fit_params: fitting params to free memory took 0.01 seconds
+0.00.026.923 E gguf_init_from_file: failed to open GGUF file 'models/Qwen3-1.7B-.gguf' (No such file or directory)
+0.00.026.941 E llama_model_load: error loading model: llama_model_loader: failed to load model from models/Qwen3-1.7B-.gguf
+0.00.026.943 E llama_model_load_from_file_impl: failed to load model
+0.00.026.945 E cmn  common_init_: failed to load model 'models/Qwen3-1.7B-.gguf'
+0.00.026.948 E srv    load_model: failed to load model, 'models/Qwen3-1.7B-.gguf'
+0.00.026.949 I srv    operator(): operator(): cleaning up before exit...
+0.00.027.169 E srv  server_run_i: exiting due to model loading error
