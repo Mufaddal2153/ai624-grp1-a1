@@ -1,0 +1,739 @@
+#!/usr/bin/env python3
+"""Regenerate results/lineage.md from the run logs.
+
+    py -3 analysis/lineage.py            # writes results/lineage.md
+    py -3 analysis/lineage.py --stdout   # prints it instead
+
+The prose lives in analysis/lineage_template.md. Every number in the output comes from this script:
+  {{TABLE_NAME}}        a generated table (see TABLES below)
+  {{TABLE_NAME:arg}}    a generated table with an argument (usually a step id)
+  {{v:key}}             a single computed value (see values())
+Do not edit numbers in results/lineage.md by hand; change the template or this script and re-run.
+
+Sources
+  Pi runs   results/runs/<dir>/{sessions,steps}.jsonl  (latency, energy, memory, thermals; 5 test tasks)
+  Host runs results/runs/<dir>/...                     (accuracy on the full 15-task test split)
+  Benches   results/bench/<tag>_<ts>/bench_*.jsonl, energy.jsonl, manifest.json   (llama-bench on the Pi)
+  Memory    results/memory_breakdown_<fmt>.log                                     (llama-server -lv 4)
+
+To add a lineage step: append to STEPS (and to SPOT_PAIRS if it has a Pi run and a host twin).
+"""
+import json
+import re
+import statistics
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNS = ROOT / "results" / "runs"
+BENCH = ROOT / "results" / "bench"
+TEMPLATE = Path(__file__).resolve().parent / "lineage_template.md"
+OUT = ROOT / "results" / "lineage.md"
+PI_TASKS = ["101", "111", "113", "120", "130"]  # multi_turn_long_context_<id>
+
+# id -> label, Pi run dirs (later dirs override earlier ones per task), host twin, parent step, status
+STEPS = {
+    "S0": dict(label="S0 baseline BF16, stateless",
+               pi=["baseline-bf16_20261123_212743", "baseline-bf16-t130_20261127_003535"],
+               host="baseline-bf16-host_20261122_012100", parent=None, status="baseline"),
+    "S1": dict(label="S1 F16 weights, stateless", pi=["f16_p2"],
+               host="f16-host_20261205_133749", parent="S0", status="kept"),
+    "S2": dict(label="S2 S1 + prompt caching", pi=["f16-cache_p2"],
+               host="f16-cache-host_p2", parent="S1", status="kept"),
+    "S3": dict(label="S3 S2 with Q8_0 weights", pi=["q8-cache_p2"],
+               host="q8-0-host_p2", parent="S2", status="kept (provisional)"),
+    "S2a": dict(label="S2a S3 + append-only prompts", pi=["q8-cache-append_p2"],
+                host="q8-cache-append-host_p2", parent="S3", status="kept"),
+    # Not a lineage step: S2a applied directly to S2 (F16), to show the behaviour change is caused by the
+    # prompt, not by Q8_0. Shown in the side tables only.
+    "S2a-F16": dict(label="(ref) S2 + append-only prompts, F16", pi=["f16-cache-append_p2"],
+                    host="f16-cache-append-host_p2", parent="S2", status="reference only"),
+}
+LINEAGE = ["S0", "S1", "S2", "S3", "S2a"]
+
+# (step, Pi run dir, host run dir): every Pi run and its host twin, for the accuracy spot check.
+SPOT_PAIRS = [
+    ("S0", "baseline-bf16_20261123_212743", "baseline-bf16-host_20261122_012100"),
+    ("S0", "baseline-bf16-t130_20261127_003535", "baseline-bf16-host_20261122_012100"),
+    ("S1", "f16_p2", "f16-host_20261205_133749"),
+    ("S2", "f16-cache_p2", "f16-cache-host_p2"),
+    ("S3", "q8-cache_p2", "q8-0-host_p2"),
+    ("S2a", "q8-cache-append_p2", "q8-cache-append-host_p2"),
+    ("S2a-F16", "f16-cache-append_p2", "f16-cache-append-host_p2"),
+]
+HOST_TABLE = [
+    ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
+    ("F16 stateless (S1)", "f16-host_20261205_133749"),
+    ("F16 + cache (S2)", "f16-cache-host_p2"),
+    ("Q8_0 stateless (S3 twin)", "q8-0-host_p2"),
+    ("Q8_0 + cache + append (S2a)", "q8-cache-append-host_p2"),
+    ("F16 + cache + append (ref)", "f16-cache-append-host_p2"),
+]
+CACHE_RUNS = ["f16-cache_p2", "q8-cache_p2", "q8-cache-append_p2", "f16-cache-append_p2",
+              "f16-cache-host_p2", "q8-cache-append-host_p2", "f16-cache-append-host_p2"]
+MICROBENCH = [("BF16", "baseline-bf16_20261122_002017"), ("F16", "f16_20261205_154326"),
+              ("Q8_0", "q8_0_20261205_155049")]
+MEMORY_LOGS = [("BF16", "memory_breakdown_bf16.log"), ("F16", "memory_breakdown_F16.log"),
+               ("Q8_0", "memory_breakdown_Q8_0.log")]
+S4_SETTINGS = ["t1", "t2", "t3", "t4", "t3-pin123"]  # Night 0 tags: thr-<s> and thr-dec-<s>
+S4_TOLERANCE = 0.05
+
+
+# ----------------------------------------------------------------------------------------------- loading
+def load(path):
+    return [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+
+
+def tkey(name):
+    return name if name.startswith("custom") else name.rsplit("_", 1)[-1]
+
+
+def sessions(dirs):
+    """task -> session row; later dirs override earlier ones."""
+    rows = {}
+    for d in ([dirs] if isinstance(dirs, str) else dirs):
+        for r in load(RUNS / d / "sessions.jsonl"):
+            rows[tkey(r["task"])] = r
+    return rows
+
+
+def steps(dirs):
+    """task -> ordered step rows of the attempt that produced the kept session row."""
+    sess = sessions(dirs)
+    keep = {(r["attempt"], t) for t, r in sess.items()}
+    out = {}
+    for d in ([dirs] if isinstance(dirs, str) else dirs):
+        for s in load(RUNS / d / "steps.jsonl"):
+            t = tkey(s["task"])
+            if (s["attempt"], t) in keep:
+                out.setdefault(t, []).append(s)
+    return out
+
+
+def pi_rows(step_id, tasks=PI_TASKS):
+    rows = sessions(STEPS[step_id]["pi"])
+    return [rows[t] for t in tasks if t in rows]
+
+
+# ------------------------------------------------------------------------------------------- aggregation
+def agg(rs):
+    tot = lambda k: sum(r.get(k) or 0 for r in rs)
+    en = [r.get("energy") or {} for r in rs]
+    e_j = sum(e.get("energy_j", 0) for e in en)
+    thr = {e.get("throttled_bits") for e in en} | {r.get("throttled") for r in rs}
+    dec_s = tot("decode_ms") / 1e3
+    return dict(
+        n=len(rs), success=sum(bool(r["session_success"]) for r in rs),
+        turns=tot("turns"), turn_ok=sum(sum(bool(x) for x in r["per_turn_correct"]) for r in rs),
+        calls=tot("calls"), valid=tot("valid_calls"),
+        overflows=sum(r.get("error") == "context_overflow" for r in rs), steps=tot("steps"),
+        wall=tot("wall_s"), prefill=tot("prefill_ms") / 1e3, decode=dec_s, tool=tot("tool_ms") / 1e3,
+        processed=tot("prompt_processed"), cached=tot("prompt_cached"), generated=tot("generated"),
+        dec_tps=tot("generated") / dec_s if dec_s else 0.0,
+        energy_kj=e_j / 1e3, mean_w=e_j / tot("wall_s") if tot("wall_s") else 0.0,
+        peak_rss_gib=max((r.get("peak_rss_kb") or 0) for r in rs) / 1024 ** 2 if rs else 0.0,
+        tmax=max((e.get("temp_max_c") or 0) for e in en) if rs else 0.0,
+        throttled=",".join(sorted(t for t in thr if t)) or "n/a",
+    )
+
+
+def fmt_ratio(a, b):
+    """'3.3x lower' style factor (a = before, b = after)."""
+    if not a or not b:
+        return "n/a"
+    return f"{a / b:.1f}× lower" if b < a else f"{b / a:.2f}× higher"
+
+
+def pct(a, b):
+    return f"{(b - a) / a:+.0%}" if a else "n/a"
+
+
+# ---------------------------------------------------------------------------------------------- tables
+PI_COLS = [  # (header, key, format)
+    ("Success", None, None), ("Turn acc", None, None), ("Validity", None, None), ("Overflows", "overflows", "{:d}"),
+    ("Steps", "steps", "{:d}"), ("Wall s", "wall", "{:,.0f}"), ("Prefill s", "prefill", "{:,.0f}"),
+    ("Decode s", "decode", "{:,.0f}"), ("Decode tok/s", "dec_tps", "{:.2f}"),
+    ("Prompt tok processed", "processed", "{:,}"), ("Prompt tok cached", "cached", "{:,}"),
+    ("Generated tok", "generated", "{:,}"), ("Energy kJ", "energy_kj", "{:.1f}"), ("Mean W", "mean_w", "{:.2f}"),
+    ("Peak RSS GiB", "peak_rss_gib", "{:.2f}"), ("Tmax °C", "tmax", "{:.1f}"), ("Throttled", "throttled", "{}"),
+]
+
+
+def pi_cells(a):
+    out = [f"{a['success']}/{a['n']}", f"{a['turn_ok']}/{a['turns']}", f"{a['valid']}/{a['calls']}"]
+    out += [f.format(a[k]) for _, k, f in PI_COLS[3:]]
+    return out
+
+
+def t_pi_table(_=None):
+    out = ["| Step | Status | " + " | ".join(h for h, _, _ in PI_COLS) + " |",
+           "|" + "---|" * (len(PI_COLS) + 2)]
+    for sid in LINEAGE:
+        st = STEPS[sid]
+        rows = sessions(st["pi"])
+        missing = [t for t in PI_TASKS if t not in rows]
+        a = agg(pi_rows(sid))
+        out.append(f"| {st['label']}{' (missing ' + ','.join(missing) + ')' if missing else ''} | {st['status']} | "
+                   + " | ".join(pi_cells(a)) + " |")
+    return "\n".join(out)
+
+
+def t_delta(sid):
+    """Every Pi metric, parent -> step, on the 5 Pi tasks."""
+    par = STEPS[sid]["parent"]
+    a, b = agg(pi_rows(par)), agg(pi_rows(sid))
+    out = [f"| Metric (Pi, 5 tasks) | {par} | {sid} | Change |", "|---|---|---|---|"]
+    for name, k in [("Session success", "success"), ("Per-turn correct", "turn_ok"), ("Valid calls", "valid"),
+                    ("Context overflows", "overflows"), ("Steps", "steps")]:
+        den = {"success": "n", "turn_ok": "turns", "valid": "calls"}.get(k)
+        fa = f"{a[k]}/{a[den]}" if den else f"{a[k]}"
+        fb = f"{b[k]}/{b[den]}" if den else f"{b[k]}"
+        out.append(f"| {name} | {fa} | {fb} | {'same' if fa == fb else f'{b[k] - a[k]:+d}'} |")
+    for name, k, f in [("Wall time s", "wall", "{:,.0f}"), ("Prefill time s", "prefill", "{:,.0f}"),
+                       ("Decode time s", "decode", "{:,.0f}"), ("Prompt tokens processed", "processed", "{:,}"),
+                       ("Prompt tokens cached", "cached", "{:,}"), ("Generated tokens", "generated", "{:,}"),
+                       ("Decode tok/s (session avg)", "dec_tps", "{:.2f}"), ("Energy kJ", "energy_kj", "{:.2f}"),
+                       ("Mean power W", "mean_w", "{:.2f}"), ("Peak RSS GiB", "peak_rss_gib", "{:.2f}"),
+                       ("Tmax °C", "tmax", "{:.1f}")]:
+        out.append(f"| {name} | {f.format(a[k])} | {f.format(b[k])} | {pct(a[k], b[k])} |")
+    out.append(f"| get_throttled | {a['throttled']} | {b['throttled']} | |")
+    return "\n".join(out)
+
+
+def action(s):
+    if s["calls"]:
+        return "call " + "+".join(c["name"] for c in s["calls"])
+    return f"answer ({s['generated']} tok{', hit cap' if s['stop_type'] == 'limit' else ''})"
+
+
+def route(ss):
+    return [(s["turn"], s["kind"], tuple(c["name"] for c in s["calls"])) for s in ss]
+
+
+def divergence(sa, sb):
+    """First step where the two trajectories take a different action, or None if routes are equal."""
+    ra, rb = route(sa), route(sb)
+    if ra == rb:
+        return None
+    i = next((i for i, (x, y) in enumerate(zip(ra, rb)) if x != y), min(len(ra), len(rb)))
+    da = action(sa[i]) if i < len(sa) else "(session ended)"
+    db = action(sb[i]) if i < len(sb) else "(session ended)"
+    s = (sb if i < len(sb) else sa)[i]
+    pa = sa[i]["prompt_tokens"] if i < len(sa) else None
+    pb = sb[i]["prompt_tokens"] if i < len(sb) else None
+    return dict(i=i, turn=s["turn"], step=s["step"], a=da, b=db, pa=pa, pb=pb)
+
+
+def same_route_tasks(pa, pb):
+    sa, sb = steps(STEPS[pa]["pi"]), steps(STEPS[pb]["pi"])
+    return [t for t in PI_TASKS if route(sa[t]) == route(sb[t])]
+
+
+def t_routes(sid):
+    """Per-task comparison step vs parent on the Pi: which tasks changed route, where, and what it cost."""
+    par = STEPS[sid]["parent"]
+    ra, rb = sessions(STEPS[par]["pi"]), sessions(STEPS[sid]["pi"])
+    sa, sb = steps(STEPS[par]["pi"]), steps(STEPS[sid]["pi"])
+    out = [f"| Task | Route | First different step ({par} → {sid}) | Prompt tok at that step | Generated tok | "
+           "Wall s | Energy kJ | Prompt tok processed | Decode tok/s |", "|" + "---|" * 9]
+    groups = {"same": [], "changed": []}
+    for t in PI_TASKS:
+        a, b = ra[t], rb[t]
+        dv = divergence(sa[t], sb[t])
+        groups["same" if dv is None else "changed"].append(t)
+        where = "—" if dv is None else f"turn {dv['turn']} step {dv['step']}: {dv['a']} → {dv['b']}"
+        ptok = "—" if dv is None else f"{dv['pa']:,} → {dv['pb']:,}" if dv["pa"] and dv["pb"] else "—"
+        ea, eb = (a.get("energy") or {}).get("energy_j", 0) / 1e3, (b.get("energy") or {}).get("energy_j", 0) / 1e3
+        dta = a["generated"] / (a["decode_ms"] / 1e3)
+        dtb = b["generated"] / (b["decode_ms"] / 1e3)
+        out.append(f"| {t} | {'same' if dv is None else '**changed**'} | {where} | {ptok} "
+                   f"| {a['generated']:,} → {b['generated']:,} | {a['wall_s']:,.0f} → {b['wall_s']:,.0f} "
+                   f"| {ea:.2f} → {eb:.2f} | {a['prompt_processed']:,} → {b['prompt_processed']:,} "
+                   f"| {dta:.2f} → {dtb:.2f} |")
+    for g, ts in groups.items():
+        if not ts:
+            continue
+        A, B = agg([ra[t] for t in ts]), agg([rb[t] for t in ts])
+        out.append(f"| **{g} route ({','.join(ts)})** | | | | {A['generated']:,} → {B['generated']:,} "
+                   f"| {A['wall']:,.0f} → {B['wall']:,.0f} ({pct(A['wall'], B['wall'])}) "
+                   f"| {A['energy_kj']:.2f} → {B['energy_kj']:.2f} ({pct(A['energy_kj'], B['energy_kj'])}) "
+                   f"| {A['processed']:,} → {B['processed']:,} | {A['dec_tps']:.2f} → {B['dec_tps']:.2f} |")
+    return "\n".join(out)
+
+
+def cache_stats(ss_by_task):
+    """Steps after the first of each task: prefix identity, truly new tokens, processed tokens."""
+    n = div = ident = unknown = new = proc = 0
+    dec = {}
+    for ss in ss_by_task.values():
+        prev = None
+        for s in ss:
+            dec[s["kind"]] = dec.get(s["kind"], 0) + (s["decode_ms"] or 0)
+            if prev is not None:
+                n += 1
+                pi = s.get("prefix_identical")
+                div += pi is False
+                ident += pi is True
+                unknown += pi is None
+                new += s["prompt_tokens"] - (prev["prompt_tokens"] + prev["generated"])
+                proc += s["prompt_processed"]
+            prev = s
+    return dict(n=n, div=div, ident=ident, unknown=unknown, new=new, proc=proc,
+                answer_share=dec.get("answer", 0) / max(sum(dec.values()), 1))
+
+
+def t_cache(_=None):
+    out = ["| Run | Where | Steps after the first | Prefix identical / diverged | Truly new tokens | Processed "
+           "| Avoidable re-prefill | Answer-step share of decode time |", "|" + "---|" * 8]
+    for d in CACHE_RUNS:
+        c = cache_stats(steps(d))
+        where = "host" if "host" in d else "Pi"
+        av = c["proc"] - c["new"]
+        out.append(f"| {d} | {where} | {c['n']} | {c['ident']} / {c['div']} | {c['new']:,} | {c['proc']:,} "
+                   f"| {av:,} ({av / c['proc']:.0%}) | {c['answer_share']:.0%} |")
+    return "\n".join(out)
+
+
+def t_matched(sid):
+    """Caching effect alone: on tasks whose route is the same, steps after the first, parent vs step."""
+    par = STEPS[sid]["parent"]
+    ts = same_route_tasks(par, sid)
+    out = [f"| Tasks with the same route ({','.join(ts)}) | {par} | {sid} |", "|---|---|---|"]
+    ca = cache_stats({t: steps(STEPS[par]["pi"])[t] for t in ts})
+    cb = cache_stats({t: steps(STEPS[sid]["pi"])[t] for t in ts})
+    out.append(f"| Steps after the first | {ca['n']} | {cb['n']} |")
+    out.append(f"| Prefix identical / diverged | {ca['ident']} / {ca['div']} | {cb['ident']} / {cb['div']} |")
+    out.append(f"| Truly new tokens | {ca['new']:,} | {cb['new']:,} |")
+    out.append(f"| Prompt tokens processed | {ca['proc']:,} | {cb['proc']:,} |")
+    out.append(f"| Avoidable re-prefill | {ca['proc'] - ca['new']:,} | {cb['proc'] - cb['new']:,} |")
+    pa = sum(s["prefill_ms"] for t in ts for s in steps(STEPS[par]["pi"])[t][1:]) / 1e3
+    pb = sum(s["prefill_ms"] for t in ts for s in steps(STEPS[sid]["pi"])[t][1:]) / 1e3
+    out.append(f"| Prefill time on those steps s | {pa:.1f} | {pb:.1f} |")
+    return "\n".join(out)
+
+
+SMALL_BATCH = 64  # observed: every cached prefill of <=62 new tokens is slow, every one of >=71 is fast
+
+
+def regime_rows(d):
+    """Cached prefill steps of one run, split by how many tokens were actually processed."""
+    out = {"small": [], "large": []}
+    for ss in steps(d).values():
+        for s in ss:
+            if s["prompt_cached"] > 0 and s["prefill_ms"]:
+                out["small" if s["prompt_processed"] <= SMALL_BATCH else "large"].append(s)
+    return out
+
+
+def t_prefill_regime(_=None):
+    out = [f"| Run | New tokens per step | Steps | Range of new tokens | Tokens | Prefill s | t/s at depth 3–4k "
+           "| t/s at depth ≥5k |", "|" + "---|" * 8]
+    for d in ["f16-cache_p2", "q8-cache_p2", "f16-cache-append_p2", "q8-cache-append_p2"]:
+        for g, ss in regime_rows(d).items():
+            if not ss:
+                continue
+            tok, sec = sum(s["prompt_processed"] for s in ss), sum(s["prefill_ms"] for s in ss) / 1e3
+            def rate(lo, hi):
+                xs = [s for s in ss if lo <= s["prompt_tokens"] < hi]
+                if not xs:
+                    return "—"
+                return f"{sum(s['prompt_processed'] for s in xs) / (sum(s['prefill_ms'] for s in xs) / 1e3):.1f}"
+            lo, hi = min(s["prompt_processed"] for s in ss), max(s["prompt_processed"] for s in ss)
+            label = f"≤{SMALL_BATCH}" if g == "small" else f">{SMALL_BATCH}"
+            out.append(f"| {d} | {label} | {len(ss)} | {lo}–{hi} | {tok:,} | {sec:,.1f} | {rate(0, 5000)} "
+                       f"| {rate(5000, 10 ** 6)} |")
+    return "\n".join(out)
+
+
+def t_host(_=None):
+    out = ["| Config | Run | Sessions ok | Turn acc | Validity | Context overflows | Prompt tok processed "
+           "| Generated tok |", "|" + "---|" * 8]
+    for label, d in HOST_TABLE:
+        a = agg(list(sessions(d).values()))
+        out.append(f"| {label} | `{d}` | {a['success']}/{a['n']} | {a['turn_ok']}/{a['turns']} = "
+                   f"{a['turn_ok'] / a['turns']:.3f} | {a['valid']}/{a['calls']} | {a['overflows']} "
+                   f"| {a['processed']:,} | {a['generated']:,} |")
+    return "\n".join(out)
+
+
+def host_task_changes(pa, pb):
+    """Host tasks where per-turn correctness, error or route differ between two steps' host twins."""
+    A, B = sessions(STEPS[pa]["host"]), sessions(STEPS[pb]["host"])
+    SA, SB = steps(STEPS[pa]["host"]), steps(STEPS[pb]["host"])
+    rows = []
+    for t in A:
+        a, b = A[t], B[t]
+        ca, cb = sum(map(bool, a["per_turn_correct"])), sum(map(bool, b["per_turn_correct"]))
+        rows.append(dict(t=t, route=route(SA[t]) == route(SB[t]), ptc=a["per_turn_correct"] == b["per_turn_correct"],
+                         ca=ca, cb=cb, n=a["turns"], ea=a["error"], eb=b["error"], ga=a["generated"],
+                         gb=b["generated"]))
+    return rows
+
+
+def t_host_changes(arg):
+    pa, pb = arg.split(">")
+    rows = host_task_changes(pa, pb)
+    ch = [r for r in rows if not r["route"] or not r["ptc"] or r["ea"] != r["eb"]]
+    out = [f"| Host task | Route | Per-turn correct {pa} → {pb} | Error {pa} → {pb} | Generated tok |",
+           "|---|---|---|---|---|"]
+    for r in ch:
+        out.append(f"| {r['t']} | {'same' if r['route'] else 'changed'} | {r['ca']}/{r['n']} → {r['cb']}/{r['n']}"
+                   f"{'' if r['ptc'] else ' **(differs)**'} | {r['ea'] or '—'} → {r['eb'] or '—'} "
+                   f"| {r['ga']:,} → {r['gb']:,} |")
+    out.append(f"\n{len(rows) - len(ch)} of {len(rows)} host tasks have the same route, the same per-turn "
+               f"correctness and the same error; the {len(ch)} listed above differ in at least one of these.")
+    return "\n".join(out)
+
+
+def spot_rows():
+    rows = []
+    for sid, p, h in SPOT_PAIRS:
+        P, H = sessions(p), sessions(h)
+        for t, a in P.items():
+            b = H[t]
+            rows.append(dict(sid=sid, p=p, h=h, t=t, ptc=a["per_turn_correct"] == b["per_turn_correct"],
+                             err=a["error"] == b["error"], ok=a["session_success"] == b["session_success"],
+                             gp=a["generated"], gh=b["generated"],
+                             route=route(steps(p)[t]) == route(steps(h)[t])))
+    return rows
+
+
+def t_spot(_=None):
+    rows = spot_rows()
+    out = ["| Step | Pi run | Host twin | Tasks | Per-turn correct identical | Error identical "
+           "| Same call route | Generated tok identical | Max generated-token gap |", "|" + "---|" * 9]
+    for sid, p, h in SPOT_PAIRS:
+        rs = [r for r in rows if r["p"] == p]
+        gap = max(abs(r["gp"] - r["gh"]) / r["gh"] for r in rs)
+        worst = max(rs, key=lambda r: abs(r["gp"] - r["gh"]) / r["gh"])
+        out.append(f"| {sid} | `{p}` | `{h}` | {','.join(r['t'] for r in rs)} | {sum(r['ptc'] for r in rs)}/{len(rs)} "
+                   f"| {sum(r['err'] for r in rs)}/{len(rs)} | {sum(r['route'] for r in rs)}/{len(rs)} "
+                   f"| {sum(r['gp'] == r['gh'] for r in rs)}/{len(rs)} "
+                   f"| {gap:.1%}{f' (task {worst['t']}: {worst['gp']} vs {worst['gh']})' if gap else ''} |")
+    n = len(rows)
+    out.append(f"| **All** | {len(SPOT_PAIRS)} Pi runs | | {n} task pairs | **{sum(r['ptc'] for r in rows)}/{n}** "
+               f"| **{sum(r['err'] for r in rows)}/{n}** | **{sum(r['route'] for r in rows)}/{n}** "
+               f"| {sum(r['gp'] == r['gh'] for r in rows)}/{n} "
+               f"| {max(abs(r['gp'] - r['gh']) / r['gh'] for r in rows):.1%} |")
+    return "\n".join(out)
+
+
+def t_microbench(_=None):
+    out = ["| Weights | File size | pp t/s @0 | @2048 | @4096 | tg t/s @0 | @2048 | @4096 | Effective BW at tg@0 "
+           "| Mean W | Run |", "|" + "---|" * 11]
+    for name, d in MICROBENCH:
+        rs = load(next((BENCH / d).glob("bench_*.jsonl")))
+        get = lambda p, g, dep: next(r["avg_ts"] for r in rs if r["n_prompt"] == p and r["n_gen"] == g
+                                     and r["n_depth"] == dep)
+        size = rs[0]["model_size"]
+        man = json.load(open(BENCH / d / "manifest.json"))["runs"][0]["cmd"]
+        reps = man[man.index("-r") + 1] if "-r" in man else "?"
+        e = load(BENCH / d / "energy.jsonl")[0]
+        pp = [get(128, 0, x) for x in (0, 2048, 4096)]
+        tg = [get(0, 32, x) for x in (0, 2048, 4096)]
+        out.append(f"| {name} | {size / 1e9:.2f} GB | " + " | ".join(f"{x:.2f}" for x in pp) + " | "
+                   + " | ".join(f"{x:.2f}" for x in tg) + f" | {size * tg[0] / 1e9:.1f} GB/s | {e['mean_w']:.2f} "
+                   f"| `bench/{d}` (r={reps}) |")
+    return "\n".join(out)
+
+
+def memory(name):
+    log = (ROOT / "results" / dict(MEMORY_LOGS)[name]).read_text(encoding="utf-8", errors="replace")
+    rows = {}
+    for m in re.finditer(r"\|\s+- (\S+)\s+\|\s+(\d+) =\s+(\d+) \+\s+(\d+) \+\s+(\d+)", log):
+        rows.setdefault(m.group(1), tuple(int(x) for x in m.group(2, 3, 4, 5)))
+    return rows
+
+
+def t_memory(_=None):
+    out = ["| Weights | Buffer | Total MiB | Model MiB | Context (KV) MiB | Compute MiB |", "|---|---|---|---|---|---|"]
+    for name, _ in MEMORY_LOGS:
+        for buf, (tot, mod, ctx, comp) in memory(name).items():
+            out.append(f"| {name} | {buf} | {tot:,} | {mod:,} | {ctx:,} | {comp:,} |")
+    return "\n".join(out)
+
+
+def s4_data():
+    def latest(tag):
+        ds = sorted(BENCH.glob(f"{tag}_2*"))
+        return ds[-1] if ds else None
+    res = []
+    for s in S4_SETTINGS:
+        dd, dm = latest(f"thr-dec-{s}"), latest(f"thr-{s}")
+        if dd is None:
+            continue
+        rs = load(next(dd.glob("bench_*.jsonl")))
+        tg = next(r["avg_ts"] for r in rs if r["n_gen"] > 0 and r["n_depth"] == 0)
+        e = load(dd / "energy.jsonl")[0]
+        row = dict(s=s, dir=dd.name, tg=tg, w=e["mean_w"], jpt=e["mean_w"] / tg, thr=e.get("throttled_bits"),
+                   tmax=e.get("temp_max_c"), forced=(dd / "FORCED").exists())
+        if dm is not None:
+            rm = load(next(dm.glob("bench_*.jsonl")))
+            for r in rm:
+                key = ("pp" if r["n_prompt"] else "tg") + f"@{r['n_depth']}"
+                row[key] = r["avg_ts"]
+            row["mdir"] = dm.name
+        res.append(row)
+    return res
+
+
+def s4_verdict(res):
+    fastest = max(res, key=lambda r: r["tg"])
+    frugal = min(res, key=lambda r: r["jpt"])
+    keep = frugal if frugal["tg"] >= (1 - S4_TOLERANCE) * fastest["tg"] else fastest
+    return fastest, frugal, keep
+
+
+def t_s4(_=None):
+    res = s4_data()
+    if not res:
+        return ("*Pending.* No `results/bench/thr-dec-*` runs found yet. Copy the Night 0 bench folders "
+                "(`thr-t*`, `thr-t3-pin123`, `thr-dec-t*`, `thr-dec-t3-pin123`) from the Pi to `results/bench/` "
+                "and re-run `py -3 analysis/lineage.py`; this section then fills itself in.")
+    out = ["| Setting | Decode-only tg t/s @0 | Mean W (decode-only run) | Decode J/token | pp t/s @0 | pp @4096 "
+           "| tg t/s @0 | tg @4096 | Tmax °C | Throttled | Runs |", "|" + "---|" * 11]
+    for r in res:
+        g = lambda k: f"{r[k]:.2f}" if k in r else "—"
+        out.append(f"| {r['s']} | {r['tg']:.2f} | {r['w']:.2f} | {r['jpt']:.3f} | {g('pp@0')} | {g('pp@4096')} "
+                   f"| {g('tg@0')} | {g('tg@4096')} | {r['tmax'] or 0:.1f} | {r['thr']}{' FORCED' if r['forced'] else ''} "
+                   f"| `{r['dir']}`{', `' + r['mdir'] + '`' if 'mdir' in r else ''} |")
+    fastest, frugal, keep = s4_verdict(res)
+    out.append("")
+    out.append(f"Rule result: fastest decode = **{fastest['s']}** ({fastest['tg']:.2f} t/s); lowest decode J/token = "
+               f"**{frugal['s']}** ({frugal['jpt']:.3f} J/token, {frugal['tg']:.2f} t/s = "
+               f"{frugal['tg'] / fastest['tg']:.1%} of the fastest). Keep **{keep['s']}**.")
+    if any(r["thr"] not in (None, "0x0") or r["forced"] for r in res):
+        out.append("\n**Warning:** at least one run was throttled or forced; do not accept S4 until it is re-run.")
+    return "\n".join(out)
+
+
+TABLES = {"PI_TABLE": t_pi_table, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
+          "MATCHED": t_matched, "HOST_TABLE": t_host, "HOST_CHANGES": t_host_changes, "SPOT_TABLE": t_spot,
+          "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4}
+
+
+# ---------------------------------------------------------------------------------------------- values
+def values():
+    v = {}
+    A = {s: agg(pi_rows(s)) for s in STEPS}
+    for s, a in A.items():
+        for k, x in a.items():
+            v[f"{s}.{k}"] = f"{x:.1f}" if k == "tmax" else (f"{x:,.0f}" if isinstance(x, float) and x >= 100 else
+                             f"{x:.2f}" if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else x)
+    for s in LINEAGE[1:] + ["S2a-F16"]:
+        p = STEPS[s]["parent"]
+        for k in ("wall", "energy_kj", "prefill", "decode", "processed", "dec_tps", "generated", "mean_w"):
+            v[f"{s}.{k}_x"] = fmt_ratio(A[p][k], A[s][k])
+            v[f"{s}.{k}_pct"] = pct(A[p][k], A[s][k])
+    # S0: per-task wall clock, for the coverage caveat
+    w0 = [r["wall_s"] / 3600 for r in pi_rows("S0")]
+    v["S0.h_per_task_mean"] = f"{statistics.mean(w0):.1f}"
+    v["S0.h_per_task_median"] = f"{statistics.median(w0):.1f}"
+    v["S0.h_per_task_min"] = f"{min(w0):.1f}"
+    v["S0.h_per_task_max"] = f"{max(w0):.1f}"
+    v["S0.h_rest_est"] = f"{statistics.mean(w0) * 10:.0f}"
+    v["S0.prefill_share"] = f"{A['S0']['prefill'] / A['S0']['wall']:.0%}"
+    v["S1.prefill_share"] = f"{A['S1']['prefill'] / A['S1']['wall']:.0%}"
+    v["S2.decode_share"] = f"{A['S2']['decode'] / A['S2']['wall']:.0%}"
+    # cold / warm time to first call
+    cold = lambda s: [r["cold_time_to_first_call_s"] for r in pi_rows(s) if r.get("cold_time_to_first_call_s")]
+    v["S0.cold"] = f"{min(cold('S0')):,.0f}–{max(cold('S0')):,.0f}"
+    v["S1.cold"] = f"{min(cold('S1')):,.0f}–{max(cold('S1')):,.0f}"
+    warm2 = [r["warm_time_to_first_call_s"] for r in pi_rows("S2") if not r.get("cold_time_to_first_call_s")]
+    warm2f = [r["warm_time_to_first_call_s"] for r in pi_rows("S2") if r.get("cold_time_to_first_call_s")]
+    v["S2.warm_first"] = f"{min(warm2f):.0f}–{max(warm2f):.0f}"
+    v["S2.warm_later"] = f"{min(warm2):.0f}–{max(warm2):.0f}"
+    # output identity S1 vs S2 on the Pi
+    s1, s2 = steps(STEPS["S1"]["pi"]), steps(STEPS["S2"]["pi"])
+    pairs = [(a["output"], b["output"]) for t in PI_TASKS for a, b in zip(s1[t], s2[t])]
+    v["S2.same_outputs"] = f"{sum(a == b for a, b in pairs)}/{len(pairs)}"
+    v["S2.same_len"] = str(all(len(s1[t]) == len(s2[t]) for t in PI_TASKS))
+    # host trajectories S0 vs S1
+    ch = host_task_changes("S0", "S1")
+    v["S1.host_route_changed"] = str(sum(not r["route"] for r in ch))
+    v["S1.host_gen_changed"] = str(sum(r["ga"] != r["gb"] for r in ch))
+    v["host.n"] = str(len(ch))
+    # microbench ratios
+    mb = {}
+    for name, d in MICROBENCH:
+        rs = load(next((BENCH / d).glob("bench_*.jsonl")))
+        mb[name] = {(r["n_prompt"], r["n_gen"], r["n_depth"]): r["avg_ts"] for r in rs}
+        mb[name]["size"] = rs[0]["model_size"]
+    v["mb.bf16_bw"] = f"{mb['BF16']['size'] * mb['BF16'][(0, 32, 0)] / 1e9:.1f}"
+    v["mb.f16_bw"] = f"{mb['F16']['size'] * mb['F16'][(0, 32, 0)] / 1e9:.1f}"
+    v["mb.q8_bw"] = f"{mb['Q8_0']['size'] * mb['Q8_0'][(0, 32, 0)] / 1e9:.1f}"
+    v["mb.bf16_pp"] = f"{mb['BF16'][(128, 0, 0)]:.2f}"
+    v["mb.q8_tg_x"] = f"{mb['Q8_0'][(0, 32, 0)] / mb['F16'][(0, 32, 0)]:.2f}"
+    v["mb.q8_tg4k_x"] = f"{mb['Q8_0'][(0, 32, 4096)] / mb['F16'][(0, 32, 4096)]:.2f}"
+    v["mb.q8_pp_x"] = f"{mb['Q8_0'][(128, 0, 0)] / mb['F16'][(128, 0, 0)]:.2f}"
+    v["mb.f16_tg"] = f"{mb['F16'][(0, 32, 0)]:.2f}"
+    v["mb.q8_tg"] = f"{mb['Q8_0'][(0, 32, 0)]:.2f}"
+    v["mb.f16_tg_drop4k"] = f"{1 - mb['F16'][(0, 32, 4096)] / mb['F16'][(0, 32, 0)]:.0%}"
+    v["mb.q8_tg_drop4k"] = f"{1 - mb['Q8_0'][(0, 32, 4096)] / mb['Q8_0'][(0, 32, 0)]:.0%}"
+    v["mb.size_ratio"] = f"{mb['F16']['size'] / mb['Q8_0']['size']:.2f}"
+    m16, m8 = memory("F16"), memory("Q8_0")
+    v["mem.kv"] = f"{m16['Host'][2]:,}"
+    v["mem.f16_model"] = f"{m16['Host'][1]:,}"
+    v["mem.q8_host_model"] = f"{m8['Host'][1]:,}"
+    v["mem.q8_repack"] = f"{m8['CPU_REPACK'][1]:,}"
+    # server ready (load) time per Pi run
+    def ready(dirs):
+        return [json.load(open(f))["server_ready_s"] for d in dirs for f in sorted((RUNS / d).glob("run_*.json"))]
+    for s in ("S2", "S3", "S2a"):
+        r = ready(STEPS[s]["pi"])
+        v[f"{s}.ready"] = f"{min(r):.0f}–{max(r):.0f}"
+    # cache statistics
+    for s in ("S2", "S3", "S2a", "S2a-F16"):
+        c = cache_stats(steps(STEPS[s]["pi"]))
+        v[f"{s}.c_n"], v[f"{s}.c_div"], v[f"{s}.c_ident"] = str(c["n"]), str(c["div"]), str(c["ident"])
+        v[f"{s}.c_avoid"] = f"{c['proc'] - c['new']:,}"
+        v[f"{s}.c_avoid_pct"] = f"{(c['proc'] - c['new']) / c['proc']:.0%}"
+        v[f"{s}.answer_share"] = f"{c['answer_share']:.0%}"
+    # S2a residual re-prefill: 1 token per step, plus steps where the spliced text re-tokenizes differently
+    for s in ("S2a", "S2a-F16"):
+        extra = []
+        for ss in steps(STEPS[s]["pi"]).values():
+            for p, x in zip(ss, ss[1:]):
+                extra.append((x["prompt_processed"] - (x["prompt_tokens"] - p["prompt_tokens"] - p["generated"]), p, x))
+        big = [e for e in extra if e[0] > 1]
+        v[f"{s}.extra_one"] = str(sum(e[0] == 1 for e in extra))
+        v[f"{s}.extra_n"] = str(len(extra))
+        v[f"{s}.extra_big"] = "; ".join(f"task {tkey(x['task'])} turn {x['turn']} step {x['step']}: {e:,} tokens "
+                                        f"(previous step stop={p['stop_type']}, {p['generated']} tokens)"
+                                        for e, p, x in big) or "none"
+        v[f"{s}.extra_big_sum"] = f"{sum(e[0] for e in big):,}"
+    ovf_tools = set()
+    for s in LINEAGE:
+        st = steps(STEPS[s]["pi"])
+        for t, r in sessions(STEPS[s]["pi"]).items():
+            if r.get("error") == "context_overflow":
+                ovf_tools |= {c["name"] for c in st[t][-1]["calls"]}
+    v["pi.overflow_tools"] = ", ".join(f"`{x}`" for x in sorted(ovf_tools))
+    v["sys_prompt_tok"] = f"{min(ss[0]['prompt_tokens'] for ss in steps(STEPS['S2']['pi']).values()):,}"
+    v["S2a.fallbacks"] = str(sum(s.get("prompt_mode") == "rendered_fallback"
+                                 for d in (STEPS["S2a"]["pi"][0], STEPS["S2a"]["host"])
+                                 for ss in steps(d).values() for s in ss))
+    # small-batch prefill regime
+    for s in ("S2", "S3", "S2a"):
+        r = regime_rows(STEPS[s]["pi"][0])
+        v[f"{s}.small_share"] = f"{len(r['small']) / (len(r['small']) + len(r['large'])):.0%}"
+        v[f"{s}.small_n"] = str(len(r["small"]))
+        v[f"{s}.small_sec"] = f"{sum(x['prefill_ms'] for x in r['small']) / 1e3:,.0f}"
+    allr = [regime_rows(STEPS[s]["pi"][0]) for s in ("S2", "S3", "S2a", "S2a-F16")]
+    v["regime.small_max"] = str(max(x["prompt_processed"] for r in allr for x in r["small"]))
+    v["regime.large_min"] = str(min(x["prompt_processed"] for r in allr for x in r["large"]))
+
+    def pooled(g, lo, hi):
+        xs = [x for r in allr for x in r[g] if lo <= x["prompt_tokens"] < hi]
+        return f"{sum(x['prompt_processed'] for x in xs) / (sum(x['prefill_ms'] for x in xs) / 1e3):.1f}"
+    v["regime.small_3k"], v["regime.small_5k"] = pooled("small", 0, 5000), pooled("small", 5000, 10 ** 6)
+    v["regime.large_3k"], v["regime.large_5k"] = pooled("large", 0, 5000), pooled("large", 5000, 10 ** 6)
+    for s in ("S3", "S2a"):
+        v[f"{s}.max_prompt"] = f"{max(x['prompt_tokens'] for ss in steps(STEPS[s]['pi']).values() for x in ss):,}"
+    # size / KV arithmetic (KV bytes per token from the GGUF: 2 * L * H_kv * d_h * 2 bytes)
+    kv_tok = 2 * 28 * 8 * 128 * 2
+    v["kv.per_tok_kib"] = f"{kv_tok / 1024:.0f}"
+    v["kv.4k_mib"] = f"{kv_tok * 4096 / 2 ** 20:.0f}"
+    v["kv.4k_f16_pct"] = f"{kv_tok * 4096 / mb['F16']['size']:.0%}"
+    v["kv.4k_q8_pct"] = f"{kv_tok * 4096 / mb['Q8_0']['size']:.0%}"
+    v["mb.saving_gib"] = f"{(mb['F16']['size'] - mb['Q8_0']['size']) / 2 ** 30:.2f}"
+    v["S3.rss_drop"] = f"{A['S2']['peak_rss_gib'] - A['S3']['peak_rss_gib']:.2f}"
+    d113 = divergence(steps(STEPS["S3"]["pi"])["113"], steps(STEPS["S2a"]["pi"])["113"])
+    v["S2a.think_tokens"] = str(d113["pb"] - d113["pa"])
+    # S3 vs S2 and S2a vs S3: route analysis
+    for s in ("S3", "S2a", "S2a-F16"):
+        p = STEPS[s]["parent"]
+        same = same_route_tasks(p, s)
+        changed = [t for t in PI_TASKS if t not in same]
+        v[f"{s}.same_tasks"] = ", ".join(same)
+        v[f"{s}.changed_tasks"] = ", ".join(changed)
+        A2, B2 = agg(pi_rows(p, same)), agg(pi_rows(s, same))
+        v[f"{s}.same_wall"] = f"{A2['wall']:,.0f} → {B2['wall']:,.0f} s ({pct(A2['wall'], B2['wall'])})"
+        v[f"{s}.same_energy"] = f"{A2['energy_kj']:.2f} → {B2['energy_kj']:.2f} kJ ({pct(A2['energy_kj'], B2['energy_kj'])})"
+        v[f"{s}.same_gen"] = f"{A2['generated']:,} → {B2['generated']:,}"
+        v[f"{s}.same_dec_tps"] = f"{A2['dec_tps']:.2f} → {B2['dec_tps']:.2f}"
+        v[f"{s}.same_dec_x"] = f"{B2['dec_tps'] / A2['dec_tps']:.2f}"
+        v[f"{s}.same_processed"] = f"{A2['processed']:,} → {B2['processed']:,}"
+        A3, B3 = agg(pi_rows(p, changed)), agg(pi_rows(s, changed))
+        v[f"{s}.changed_wall"] = f"{A3['wall']:,.0f} → {B3['wall']:,.0f} s"
+        v[f"{s}.changed_gen"] = f"{A3['generated']:,} → {B3['generated']:,}"
+        v[f"{s}.dwall_same"] = f"{B2['wall'] - A2['wall']:+,.0f}"
+        v[f"{s}.dwall_changed"] = f"{B3['wall'] - A3['wall']:+,.0f}"
+        v[f"{s}.dwall"] = f"{A[s]['wall'] - A[p]['wall']:+,.0f}"
+        for t in PI_TASKS:
+            ra, rb = sessions(STEPS[p]["pi"])[t], sessions(STEPS[s]["pi"])[t]
+            v[f"{s}.t{t}.gen"] = f"{ra['generated']:,} → {rb['generated']:,}"
+            v[f"{s}.t{t}.wall"] = f"{ra['wall_s']:,.0f} → {rb['wall_s']:,.0f} s"
+            v[f"{s}.t{t}.dwall"] = f"{rb['wall_s'] - ra['wall_s']:+,.0f}"
+            v[f"{s}.t{t}.ovf"] = f"{ra['error'] or 'none'} → {rb['error'] or 'none'}"
+            dv = divergence(steps(STEPS[p]["pi"])[t], steps(STEPS[s]["pi"])[t])
+            if dv:
+                v[f"{s}.t{t}.div"] = f"turn {dv['turn']} step {dv['step']}"
+                v[f"{s}.t{t}.div_a"], v[f"{s}.t{t}.div_b"] = dv["a"], dv["b"]
+                v[f"{s}.t{t}.div_p"] = f"{dv['pa']:,} → {dv['pb']:,}" if dv["pa"] and dv["pb"] else "n/a"
+    # S2a, task 113 in detail (the step after the divergence)
+    s113 = steps(STEPS["S2a"]["pi"])["113"]
+    big = max(s113, key=lambda s: s["generated"])
+    v["S2a.t113.big_step"] = f"turn {big['turn']} step {big['step']}"
+    v["S2a.t113.big_gen"] = f"{big['generated']}"
+    v["S2a.t113.big_stop"] = big["stop_type"]
+    v["S2a.t113.big_prompt"] = f"{big['prompt_tokens']:,}"
+    v["S2a.t113.big_proc"] = f"{big['prompt_processed']:,}"
+    v["S2a.t113.big_time"] = f"{(big['prefill_ms'] + big['decode_ms']) / 1e3:,.0f}"
+    # S3, task 130 answer step at the cap under F16
+    s130 = steps(STEPS["S2"]["pi"])["130"]
+    big = max(s130, key=lambda s: s["generated"])
+    v["S2.t130.big_gen"], v["S2.t130.big_stop"] = str(big["generated"]), big["stop_type"]
+    v["S2.t130.big_time"] = f"{(big['prefill_ms'] + big['decode_ms']) / 1e3:,.0f}"
+    big3 = steps(STEPS["S3"]["pi"])["130"][s130.index(big)]
+    v["S3.t130.same_gen"] = str(big3["generated"])
+    # spot check summary
+    sr = spot_rows()
+    v["spot.n"] = str(len(sr))
+    v["spot.ptc"] = str(sum(r["ptc"] for r in sr))
+    v["spot.err"] = str(sum(r["err"] for r in sr))
+    v["spot.route"] = str(sum(r["route"] for r in sr))
+    v["spot.gen_eq"] = str(sum(r["gp"] == r["gh"] for r in sr))
+    v["spot.gen_max"] = f"{max(abs(r['gp'] - r['gh']) / r['gh'] for r in sr):.1%}"
+    v["spot.runs"] = str(len(SPOT_PAIRS))
+    # host
+    H = {s: agg(list(sessions(STEPS[s]["host"]).values())) for s in STEPS}
+    for s, a in H.items():
+        v[f"H{s}.turn"] = f"{a['turn_ok']}/{a['turns']}"
+        v[f"H{s}.ok"] = f"{a['success']}/{a['n']}"
+        v[f"H{s}.valid"] = f"{a['valid']}/{a['calls']}"
+        v[f"H{s}.ovf"] = str(a["overflows"])
+    hc = host_task_changes("S3", "S2a")
+    v["S2a.host_route_changed"] = str(sum(not r["route"] for r in hc))
+    v["S2a.host_ptc_changed"] = ", ".join(f"{r['t']} ({r['ca']}/{r['n']} → {r['cb']}/{r['n']})"
+                                          for r in hc if not r["ptc"])
+    return v
+
+
+# ---------------------------------------------------------------------------------------------- render
+def render():
+    text = TEMPLATE.read_text(encoding="utf-8")
+    v = values()
+
+    def sub(m):
+        name, arg = m.group(1), m.group(2)
+        if name == "v":
+            if arg not in v:
+                raise KeyError(f"template asks for unknown value {{{{v:{arg}}}}}")
+            return v[arg]
+        return TABLES[name](arg)
+
+    out = re.sub(r"\{\{([A-Za-z_0-9]+)(?::([^}]+))?\}\}", sub, text)
+    head = ("<!-- GENERATED by analysis/lineage.py from analysis/lineage_template.md and results/runs, "
+            "results/bench. Do not edit by hand. -->\n")
+    return head + out
+
+
+if __name__ == "__main__":
+    md = render()
+    if "--stdout" in sys.argv:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(md)
+    else:
+        OUT.write_text(md, encoding="utf-8", newline="\n")
+        print(f"wrote {OUT.relative_to(ROOT)}")
