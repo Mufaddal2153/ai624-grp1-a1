@@ -1,0 +1,35 @@
+{
+  "split": "multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_123",
+  "groups": [
+    [
+      "multi_turn_long_context_101"
+    ],
+    [
+      "multi_turn_long_context_111"
+    ],
+    [
+      "multi_turn_long_context_123"
+    ]
+  ],
+  "est_wall_s": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "passthrough": [
+    "--server-bin",
+    "external/llama-win-vulkan/llama-server.exe",
+    "--model",
+    "models/Qwen3-1.7B-Q8_0.gguf",
+    "--ctx",
+    "16384",
+    "--threads",
+    "4",
+    "--cache-prompt",
+    "--append-prompt",
+    "--server-args",
+    "--cache-ram 0 -ngl 99",
+    "--compact-outputs",
+    "--cold-task-start"
+  ]
+}

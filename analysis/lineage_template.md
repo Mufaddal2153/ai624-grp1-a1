@@ -236,7 +236,7 @@ Cold time to first call: {{v:S0.cold}} s.
   time loss. The time benefit of the fix only shows once (ii) is fixed. **Say this explicitly in the viva:** S2a is
   kept for correctness and cache reuse, not because it made the 5 Pi tasks faster (it did not).
 
-### S4: Threads and core pinning (Night 0). **Pending.**
+### S4: Threads and core pinning (Night 0, 2026-12-16). **Kept: 3 threads, unpinned (Pi harness confirmation pending).**
 - **(a)** The S0–S2a runs all used `-t 4` on all 4 cores, never measured against alternatives. Decode is
   bandwidth-bound at short context, so fewer threads might reach the same tok/s at lower power.
 - **(b)** Night 0 (`pi/night0.sh`), Q8_0: llama-bench pp/tg at depth 0 and 4096 for `-t 1/2/3/4` and `-t 3` pinned to
@@ -245,8 +245,91 @@ Cold time to first call: {{v:S0.cold}} s.
   mean W / tg tok/s) if its tg tok/s is within 5% of the fastest; otherwise keep the fastest. Caveat: the energy
   window of a decode-only run also covers model load (~20 s of ~3 min), so J/token is slightly overstated, by about
   the same amount for every setting.
+- **Flaw found in the rule (after the data):** at depth 0 decode is flat across thread counts, so the rule favours
+  the fewest threads, but sessions decode at 3–7k tokens of context, where few threads are much slower (depth check
+  below the table). The depth-0 verdict is reported as the pre-registered result; the depth-4096 verdict is the one
+  applied, and the change of rule is stated as such. Pinning to cores 1–3 changes nothing measurable.
+- **(b) Exact change kept:** llama-server `-t 3` (harness `--threads 3`), no `taskset`. Everything else as S2a.
+- **(c) Delta:** in the table and the "Kept" line below it (llama-bench, Q8_0). At session context (4096) speed is
+  within run-to-run noise of 4 threads; power and energy per token are lower in every run.
+- **(d) Why.** Decode is bandwidth-bound, and 3 cores already saturate the memory bus, so a 4th thread adds power but
+  almost no speed. llama.cpp threads synchronise after every op, so the slowest thread sets the pace; with 4 threads
+  on 4 cores one thread always shares its core with the OS, the power logger and (in real runs) the harness client.
+  That straggler effect is the likely reason 4 threads is *slower* than 3 at depth 0 (prefill above all); it is a
+  plausible mechanism, not a measured one. With 3 threads the 4th core absorbs the background work.
+- **Status:** kept on bench evidence; to be confirmed by a Pi harness run with `--threads 3` (per-turn latency and
+  energy vs S2a), run on its own, before flash attention off is tested on top of it (S4b), so the two effects stay
+  separate. If per-turn latency is worse than S2a, S4 reverts to 4 threads and that is reported.
 
 {{S4_TABLE}}
+
+### Night 0: KV-cache type and flash attention (llama-bench on the Pi)
+Q8_0 weights, 4 threads, pp512 / tg128, one rep per depth. "Exit 137" = killed by the kernel (out of memory);
+"Exit 143" = stopped by us (SIGTERM). Peak
+RSS counts the mmapped model file as well as its repacked copy (see S3), so it overstates what a `--no-mmap` server needs.
+
+{{KV_TABLE}}
+
+- **Flash attention is the default (`-fa auto` resolves to on on this CPU) and every S0–S2a run used it.** Compare
+  the `kv-fa0-f16` and `kv-fa1-f16` rows: prefill is about the same, decode at long context is much slower with it on.
+  This is the motivation for an S4b step (flash attention off), to be confirmed in a Pi harness run.
+- The 32k rows are the memory side of the "custom tasks at 32k" option (Story X) and of S8 (KV-cache quantization).
+  At depth 28,672 with flash attention on, f16 KV ran out of memory while filling the context. q8_0 KV fit, with peak RSS
+  held flat for the whole run, but had not finished filling 28,672 tokens when we stopped it after almost 4 h
+  (average fill under 2.1 tok/s; llama-bench fills each depth once and reuses it for pp and tg). So q8_0 KV solves
+  the 32k memory problem but is far too slow there on the A76. That speed result is the main input for S8, and it
+  points to keeping contexts under 16k (S5b) instead of running at 32k.
+
+### S5a: Tool-output compaction, numeric lists (host accuracy; Pi run pending)
+- **(a) Motivation.** Every config S0–S2a has the same host accuracy, because the same turns overflow 16k. With the
+  answer-key history (oracle, no generation), most of those turns do not fit even when the model makes no mistake
+  (first row below); the cause is the long-context `get_stock_info` output (two 2,000-float moving-average arrays).
+- **(b) Change.** `harness/compact.py`, `--compact-outputs`: any list of more than 8 numbers is replaced by a summary
+  (count, first/last 3, min, max, mean). Other outputs are byte-identical. The raw output is still logged
+  (`tool_chars_raw` vs `tool_chars_shown`). Applied in the client, after the tool runs and before the output is
+  appended, so the cached prefix stays stable.
+
+{{ORACLE_SIZES}}
+
+- **(c) Host delta (frozen test split), S2a → S5a:** host table above; per task:
+
+{{HOST_CHANGES:S2a>S5a}}
+
+- **(d) Why.** The numbers the agent needs (price, volume) are scalar fields and stay; the 4,000 moving-average
+  floats are never used by the answer key. The custom tasks do not change at all: their size comes from long lists
+  of ticker strings, which S5a does not touch (motivation for S5b). Prompt tokens processed go *up*, because
+  sessions that used to end at the first overflow now run to the end.
+- **Order effect check (`--cold-task-start`) and CPU vs GPU.** With a persistent server, a task's first request
+  reuses the previous task's cached system prompt, so results depended slightly on task order (wording changed, not
+  scores). `--cold-task-start` removes that. The comparison below covers the warm CPU run, a cold CPU re-run (stopped
+  after 5 tasks) and the cold run on the Arc GPU, which is used for host accuracy from S5b on if the scores agree:
+
+{{GPU_VS_CPU}}
+
+### S5b: List cap 32 on top of S5a (host accuracy on the Arc GPU; Pi run pending). **Kept.**
+- **(a) Motivation (dev only).** After S5a, every remaining overflow on dev came from long string lists
+  (`get_watchlist`, `get_available_stocks`, ~1,000 padded symbols each), and the custom tasks did not change at all
+  (oracle sizes above: S5a leaves the custom tasks over 16k).
+- **(b) Change.** `--compact-outputs --compact-lists 32`: any list with more than 32 items keeps its first 29 items,
+  a marker `"... N more items omitted (list has M items) ..."` and its last 3. Cap chosen on dev before any test run
+  (`analysis/cap_check.py`: caps 8–64 hide no value the answer key later uses, caps 3–4 do, so the checker works;
+  every needed item sits in the first 5 entries, because BFCL's long-context mode puts the real entries first).
+  Pre-registration, keep rule and its amendment (move to the GPU): `results/s5b_preregistration.md`.
+- **Dev check (design only; S5a ran on CPU/warm, S5b on GPU/cold, so backend and cap both differ):**
+
+{{DEV_TABLE}}
+
+- **(c) Test delta, S5a → S5b, both on the Arc GPU with cold task start** (host table above; per task):
+
+{{HOST_CHANGES:S5a-GPU>S5b}}
+
+- **Keep rule result:** sessions, correct turns and the early-detail tasks 01/02 (no turn lost) all pass → **kept**.
+- **(d) Why.** The custom tasks now fit in 16k, so they run to the end; both early-detail tasks keep their early detail.
+  BFCL is unchanged except task 141: after the capped `get_watchlist`, the model's reply listing the watchlist
+  changes, the route diverges and two later turns are lost. That is a real side effect of hiding list items the user
+  asked to see, not noise. Prompt tokens processed fall because the lists are shorter. **Limits:** the cap is safe
+  here because of where BFCL puts real entries; task 120 still overflows, now on `get_order_details` (a ~7k-character
+  company description per call, which neither rule touches) — the motivation for a possible S5c.
 
 ## Model files (exact commands)
 

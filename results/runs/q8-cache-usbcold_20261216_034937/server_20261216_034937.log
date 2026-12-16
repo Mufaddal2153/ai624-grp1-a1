@@ -1,0 +1,25 @@
+0.00.001.053 I srv  llama_server: initializing ...
+0.00.002.381 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.002.928 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.004.278 I srv    load_model: loading model '/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-Q8_0.gguf'
+0.00.485.880 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.12.985.620 I cmn          init: llama threadpool init, n_threads = 4
+0.14.067.915 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.14.067.991 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.14.078.811 I srv  server_run_i: model loaded
+0.14.078.819 I srv  server_on_li: listening on http://127.0.0.1:8080
+0.16.467.102 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.16.467.142 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+1.09.996.411 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.67, t =  53.53 s / 38.26 tokens per second
+1.49.705.413 I slot print_timing: id  0 | task 0 | prompt eval time =   86446.81 ms /  3062 tokens (   28.23 ms per token,    35.42 tokens per second)
+1.49.705.418 I slot print_timing: id  0 | task 0 |        eval time =    6791.42 ms /    22 tokens (  323.40 ms per token,     3.09 tokens per second)
+1.49.705.419 I slot print_timing: id  0 | task 0 |       total time =   93238.23 ms /  3084 tokens
+1.49.705.424 I slot print_timing: id  0 | task 0 |    graphs reused =         20
+1.49.705.425 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.49.705.595 I slot      release: id  0 | task 0 | stop processing: n_tokens = 3083, truncated = 0
+1.49.746.969 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+1.49.747.080 I slot launch_slot_: id  0 | task 24 | processing task, is_child = 0
+1.49.747.096 E srv    send_error: task id = 24, error: request (34759 tokens) exceeds the available context size (16384 tokens), try increasing it
+1.49.747.101 I slot      release: id  0 | task 24 | stop processing: n_tokens = 3083, truncated = 0
+1.49.747.115 W srv          stop: cancel task, id_task = 24
+1.50.013.683 I srv    operator(): operator(): cleaning up before exit...

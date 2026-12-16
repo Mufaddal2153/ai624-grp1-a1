@@ -132,7 +132,10 @@ for MODEL in "${MODELS[@]}"; do
   echo "== $NAME"
 
   cool_ok=true; cooldown || cool_ok=false
-  if [[ $DROP_CACHES -eq 1 ]]; then sync; echo 3 | sudo tee /proc/sys/vm/drop_caches > /dev/null; fi
+  # sudo -n: fail instead of prompting, so an unattended (tmux) run never blocks on a password.
+  if [[ $DROP_CACHES -eq 1 ]]; then
+    sync; echo 3 | sudo -n tee /proc/sys/vm/drop_caches > /dev/null || echo "WARN: drop_caches failed (sudo -n); page cache NOT dropped" >&2
+  fi
 
   CMD=("$BENCH" -m "$MODEL" -p "$N_PROMPT" -n "$N_GEN" -d "$DEPTHS" -t "$THREADS" -r "$REPS"
        -ctk "$CTK" -ctv "$CTV" -o jsonl "${EXTRA[@]}")

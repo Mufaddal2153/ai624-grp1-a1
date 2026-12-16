@@ -1,0 +1,47 @@
+{
+  "split": "test",
+  "groups": [
+    [
+      "multi_turn_long_context_123",
+      "multi_turn_long_context_130",
+      "multi_turn_long_context_141",
+      "multi_turn_long_context_142",
+      "custom_long_context_02"
+    ],
+    [
+      "multi_turn_long_context_101",
+      "multi_turn_long_context_111",
+      "multi_turn_long_context_120",
+      "multi_turn_long_context_121",
+      "custom_long_context_03"
+    ],
+    [
+      "multi_turn_long_context_113",
+      "multi_turn_long_context_135",
+      "multi_turn_long_context_146",
+      "custom_long_context_01",
+      "custom_long_context_04"
+    ]
+  ],
+  "est_wall_s": [
+    3657.4500000000003,
+    3613.6699999999996,
+    3665.9299999999994
+  ],
+  "passthrough": [
+    "--server-bin",
+    "external/llama-win/llama-server.exe",
+    "--model",
+    "models/Qwen3-1.7B-Q8_0.gguf",
+    "--ctx",
+    "16384",
+    "--threads",
+    "4",
+    "--cache-prompt",
+    "--append-prompt",
+    "--server-args",
+    "--cache-ram 0",
+    "--compact-outputs",
+    "--cold-task-start"
+  ]
+}

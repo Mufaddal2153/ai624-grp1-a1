@@ -1,0 +1,44 @@
+{
+  "tag": "kv-fa1-f16-32k",
+  "forced": false,
+  "runs": [
+    {
+      "model": "/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-Q8_0.gguf",
+      "model_bytes": 2165039488,
+      "model_mtime": 1796466696,
+      "exit_code": 137,
+      "t_start": 1797426663.5853996,
+      "t_end": 1797428978.3567615,
+      "wall_s": 2314.77,
+      "temp_start_c": 49.6,
+      "temp_end_c": 63.9,
+      "throttled_after": "0x0",
+      "throttle_flag": false,
+      "cooldown_ok": true,
+      "peak_rss_kb": 7846656,
+      "cmd": [
+        "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench",
+        "-m",
+        "models/Qwen3-1.7B-Q8_0.gguf",
+        "-p",
+        "512",
+        "-n",
+        "128",
+        "-d",
+        "28672",
+        "-t",
+        "4",
+        "-r",
+        "1",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-o",
+        "jsonl",
+        "-fa",
+        "on"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+gcc -O3 -march=native -fopenmp -DSTREAM_ARRAY_SIZE=100000000 -DNTIMES=20 stream.c (gcc (Debian 14.2.0-19) 14.2.0)

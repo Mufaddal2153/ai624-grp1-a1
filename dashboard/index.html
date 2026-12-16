@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI624 A1 — project status</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0e1116;--panel:#161a21;--panel2:#1c212a;--line:#272e38;--text:#e8ebf0;--mute:#97a0ad;--faint:#6b7480;
+--lap:#6fb3ff;--pi:#f08fc8;--ok:#4cc98a;--run:#6fb3ff;--warn:#e9b44c;--bad:#ef6461}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0e1116f2;border-bottom:1px solid var(--line);padding:16px 28px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+.jump{display:flex;gap:4px}.jump a{color:var(--mute);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:7px}
+.jump a:hover{background:var(--panel2);color:var(--text)}
+section{scroll-margin-top:70px}
+.live{margin-left:auto;display:flex;gap:16px;color:var(--mute);font-size:13.5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--faint);display:inline-block;margin-right:6px;vertical-align:1px}
+.dot.ok{background:var(--ok)}.dot.run{background:var(--run);animation:pulse 1.4s infinite}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+@keyframes pulse{50%{opacity:.3}}
+main{max-width:1240px;margin:0 auto;padding:28px 28px 80px}
+.intro{font-size:16.5px;color:#cfd5de;max-width:880px;margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.stat .k{color:var(--mute);font-size:13px}
+.stat .v{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s{color:var(--mute);font-size:13px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.role{border-radius:12px;padding:14px 18px;border:1px solid var(--line);background:var(--panel)}
+.role b{font-size:15px}
+.role.lap{border-left:4px solid var(--lap)}.role.pi{border-left:4px solid var(--pi)}
+.role p{margin:4px 0 0;color:var(--mute);font-size:14px}
+section.big{margin-top:52px}
+.sechead{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sechead h2{font-size:22px;margin:0;font-weight:700}
+.sechead .n{font-size:13px;color:var(--mute)}
+.secsub{color:var(--mute);margin:0 0 18px;font-size:14.5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.colhead{font-size:15px;font-weight:650;padding-bottom:8px;margin-bottom:12px;border-bottom:2px solid var(--line)}
+.colhead.lap{border-color:var(--lap);color:var(--lap)}.colhead.pi{border-color:var(--pi);color:var(--pi)}
+.colhead span{color:var(--mute);font-weight:400;font-size:13px;margin-left:6px}
+.phase{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin:18px 0 8px}
+.phase:first-of-type{margin-top:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.card h3{font-size:16px;margin:0 0 6px;font-weight:650;line-height:1.4}
+.card p{margin:6px 0 0;font-size:14.5px;color:#c9cfd8}
+.lbl{display:inline-block;min-width:58px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.result{margin-top:10px;padding:9px 12px;background:#15261e;border-radius:8px;color:#bfeed3;font-size:14px}
+.needs{margin-top:8px;color:var(--warn);font-size:13.5px}
+.card.now{border-color:#2d4a6e;background:#141d29}
+.card.idle{color:var(--mute);text-align:center;padding:26px;border-style:dashed}
+.bar{height:10px;background:#0e1116;border-radius:99px;overflow:hidden;margin:12px 0 8px;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3d8ee8,#6fb3ff);border-radius:99px;transition:width .8s}
+.prog{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.prog b{font-variant-numeric:tabular-nums}
+.sofar{font-size:13.5px;color:var(--mute);margin-top:4px}
+.health{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin:-4px 0 14px}
+.health b{color:var(--text);font-weight:600}
+ol.next{list-style:none;padding:0;margin:0;counter-reset:n}
+ol.next>li{counter-increment:n;position:relative;padding-left:40px}
+ol.next>li::before{content:counter(n);position:absolute;left:0;top:16px;width:26px;height:26px;border-radius:50%;
+ background:var(--panel2);border:1px solid var(--line);color:var(--mute);font-size:13px;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;background:#3d3220;color:#f0c674}
+.details{margin-top:60px;border-top:1px solid var(--line);padding-top:20px}
+.details>h2{font-size:18px;margin:0 0 6px}
+details.d{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 16px}
+details.d>summary{cursor:pointer;padding:13px 0;font-weight:600;font-size:15px;list-style:none}
+details.d>summary::before{content:"▸ ";color:var(--mute)}
+details.d[open]>summary::before{content:"▾ "}
+details.d>summary span{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:8px}
+details.d .body{padding:2px 0 16px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+td.n,th.n{text-align:right}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.ok{color:var(--ok)}.warnc{color:var(--warn)}.bad{color:var(--bad)}
+ul.plain{margin:6px 0;padding-left:20px}ul.plain li{margin:6px 0}
+@media (max-width:900px){.cols,.roles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI624 A1 · on-device tool-calling agent (Qwen3-1.7B on a Raspberry Pi 5)</h1>
+  <nav class="jump"><a href="/">← story</a><a href="#done">1 · Done</a><a href="#now">2 · Running now</a><a href="#next">3 · Next</a><a href="#details">Details</a></nav>
+  <div class="live">
+    <span><span class="dot" id="d-lap"></span><span id="s-lap">laptop</span></span>
+    <span><span class="dot" id="d-pi"></span><span id="s-pi">Pi</span></span>
+    <span id="s-srv" class="mute"></span>
+  </div>
+</header>
+<main>
+  <p class="intro" id="story"></p>
+  <div class="stats" id="stats"></div>
+  <div class="roles" id="roles"></div>
+
+  <section class="big" id="done">
+    <div class="sechead"><h2>1 · Already done</h2><span class="n" id="done-n"></span></div>
+    <p class="secsub">Each step was measured, then kept or explained. Laptop work checks correctness; Pi work measures speed, memory and energy.</p>
+    <div class="cols"><div id="done-lap"></div><div id="done-pi"></div></div>
+  </section>
+
+  <section class="big" id="now">
+    <div class="sechead"><h2>2 · Running right now</h2><span class="n">updates every few seconds</span></div>
+    <p class="secsub">What each machine is busy with at this moment, and why we need it.</p>
+    <div class="cols"><div id="now-lap"></div><div id="now-pi"></div></div>
+  </section>
+
+  <section class="big" id="next">
+    <div class="sechead"><h2>3 · Coming next</h2><span class="n" id="next-n"></span></div>
+    <p class="secsub">In order. Items move up to "Running" and "Done" by themselves when their result files appear.</p>
+    <div class="cols"><div id="next-lap"></div><div id="next-pi"></div></div>
+  </section>
+
+  <section class="details" id="details">
+    <h2>Details and evidence</h2>
+    <p class="secsub">Raw numbers behind the summaries above. Click to open.</p>
+    <details class="d"><summary>Does the conversation fit in 16k tokens? <span>the main reason sessions fail, and the fix</span></summary><div class="body" id="oracle"></div></details>
+    <details class="d"><summary>Accuracy runs on the laptop <span>sessions and turns correct per config</span></summary><div class="body scroll" id="hostacc"></div></details>
+    <details class="d"><summary>Lineage table from results/lineage.md <span>speed, energy and memory per step on the Pi</span></summary><div class="body scroll" id="lineage"></div></details>
+    <details class="d"><summary>Pi benchmarks: threads and KV cache <span>Night 0 results as they arrive</span></summary><div class="body scroll" id="bench"></div></details>
+    <details class="d"><summary>Pi health and processes <span>temperature, throttling, power, what's using the CPU</span></summary><div class="body" id="pihealth"></div></details>
+    <details class="d"><summary>Laptop processes <span>harness runs and llama-servers</span></summary><div class="body scroll" id="lapprocs"></div></details>
+    <details class="d"><summary>Every harness run <span>laptop and Pi, newest first</span></summary><div class="body scroll" id="runs"></div></details>
+    <details class="d"><summary>Team decisions and open risks</summary><div class="body" id="notes"></div></details>
+    <details class="d"><summary>Git <span>branch and recent commits</span></summary><div class="body scroll" id="git"></div></details>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (n, d=0) => n == null || isNaN(n) ? "–" : Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const ago = t => { if(!t) return "–"; const s = Date.now()/1000 - t; if (s < 60) return Math.round(s)+" s ago";
+  if (s < 3600) return Math.round(s/60)+" min ago"; if (s < 86400) return (s/3600).toFixed(1)+" h ago"; return Math.round(s/86400)+" days ago"; };
+// every duration as hours + minutes (minutes + seconds under an hour, seconds under a minute)
+const dur = s => { if (s == null || isNaN(s)) return "–"; if (s < 60) return (s < 10 ? Number(s).toFixed(1) : Math.round(s)) + " s";
+  s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? `${h} h ${String(m).padStart(2,"0")} min` : `${m} min ${String(x).padStart(2,"0")} s`; };
+const num = c => parseFloat(String(c).replace(/,/g,""));
+// lineage-table columns given in seconds ("Wall s", "Prefill s", ...) -> h/min, header without the unit
+const hmTable = t => { const cols = t.header.map((h,i)=>/\bs$/.test(h.trim()) ? i : -1).filter(i=>i>=0);
+  return {header: t.header.map((h,i)=>cols.includes(i) ? h.trim().replace(/\s+s$/,"") : h),
+          rows: t.rows.map(r=>r.map((c,i)=>cols.includes(i) && !isNaN(num(c)) ? dur(num(c)) : c))}; };
+const task = t => String(t||"").replace("multi_turn_long_context_","BFCL task ").replace("custom_long_context_","custom task ");
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,'<span class="mono">$1</span>');
+function table(header, rows, num=[]) {
+  return `<table><thead><tr>${header.map((h,i)=>`<th class="${num.includes(i)?'n':''}">${h}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${num.includes(i)?'n':''}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+const colHead = m => m === "laptop" ? `<div class="colhead lap">💻 Laptop<span>correctness, building models, analysis</span></div>`
+                                    : `<div class="colhead pi">🍓 Raspberry Pi<span>speed, memory, power</span></div>`;
+let S = null, lastOk = 0;
+
+/* ---------- top ---------- */
+function renderTop(st){
+  const P = st.plan || {}, pi = st.pi || {};
+  $("story").textContent = P.story || "";
+  $("roles").innerHTML = `<div class="role lap"><b>💻 What the laptop is for</b><p>${esc((P.roles||{}).laptop)}</p></div>
+                          <div class="role pi"><b>🍓 What the Pi is for</b><p>${esc((P.roles||{}).pi)}</p></div>`;
+  const now = new Date();
+  const dl = (P.deadlines||[]).map(d=>({...d, days: Math.ceil((new Date(d.date+"T09:00:00") - now)/864e5)})).filter(d=>d.days>=0);
+  // speed / energy from the lineage table (first vs last Pi step)
+  const t = ((st.lineage||{}).tables||[]).find(x=>/Pi lineage/i.test(x.heading));
+  let speed = "", energy = "";
+  if (t && t.rows.length > 1) {
+    const ci = n => t.header.findIndex(h=>h.toLowerCase().startsWith(n));
+    const w = ci("wall s"), e = ci("energy kj"), a = t.rows[0], b = t.rows[t.rows.length-1];
+    speed = `<div class="v">${dur(num(a[w]))} → ${dur(num(b[w]))}</div><div class="s">wall time for the 5 Pi test tasks, baseline → ${esc(b[0].split(" ")[0])}</div>`;
+    energy = `<div class="v">${a[e]} → ${b[e]} kJ</div><div class="s">energy for the same 5 tasks</div>`;
+  }
+  const items = P.items || [];
+  const nd = items.filter(i=>i.auto_status==="done").length;
+  const acc = (st.laptop.runs||[]).filter(r=>r.where==="laptop" && r.split==="test" && !r.oracle && r.summary.turns)
+     .map(r=>({r, f: r.summary.turns_ok / r.summary.turns})).sort((a,b)=>b.f-a.f)[0];
+  $("stats").innerHTML = `
+    <div class="stat"><div class="k">Next deadline</div><div class="v">${dl.length ? dl[0].days + " days" : "–"}</div><div class="s">${dl.length ? esc(dl[0].name)+" · "+dl[0].date : ""}</div></div>
+    <div class="stat"><div class="k">Pi speed so far</div>${speed}</div>
+    <div class="stat"><div class="k">Pi energy so far</div>${energy}</div>
+    <div class="stat"><div class="k">Progress</div><div class="v">${nd} of ${items.length} steps done</div><div class="s">best test-split turn accuracy: ${acc ? `${acc.r.summary.turns_ok}/${acc.r.summary.turns} (${Math.round(acc.f*100)}%)${acc.r.status==="running"?" — run still going":""}` : "–"}; baseline 27/71 (38%)</div></div>`;
+  const lapAge = Date.now()/1000 - (st.laptop.t||0);
+  $("d-lap").className = "dot " + (lapAge < 30 ? "ok" : "warn"); $("s-lap").textContent = "laptop read " + ago(st.laptop.t);
+  $("d-pi").className = "dot " + (!pi.ok ? "bad" : pi.stale ? "warn" : pi.busy ? "run" : "ok");
+  $("s-pi").textContent = !pi.ok ? "Pi unreachable" : "Pi read " + ago(pi.t) + (pi.stale ? " (last try failed)" : "");
+  $("s-srv").textContent = "";
+}
+
+/* ---------- done / now / next ---------- */
+function liveResult(l){
+  if (!l || l.type !== "result") return "";
+  return `<div class="result">${l.success}/${l.sessions} sessions succeeded · ${l.turns_ok}/${l.turns} turns correct (${Math.round(100*l.turns_ok/Math.max(1,l.turns))}%) · ${l.overflows} ran out of context</div>`;
+}
+function doneCard(it){
+  return `<div class="card"><h3>${esc(it.title)}</h3>
+    <p><span class="lbl">What</span> ${esc(it.what)}</p>
+    <p><span class="lbl">Why</span> ${esc(it.why)}</p>
+    ${it.result ? `<div class="result">${esc(it.result)}</div>` : ""}${liveResult(it.live)}</div>`;
+}
+function renderDone(st){
+  const items = (st.plan.items||[]).filter(i=>i.auto_status==="done");
+  $("done-n").textContent = `${items.length} steps`;
+  const names = {P1:"For Presentation 1 (29 Nov) — the baseline", P2:"For Presentation 2 (6 Dec) — runtime and weight format", Final:"Since then — toward the final (20 Dec)"};
+  for (const m of ["laptop","pi"]) {
+    let h = colHead(m);
+    for (const ph of ["P1","P2","Final"]) {
+      const xs = items.filter(i=>i.machine===m && i.phase===ph);
+      if (xs.length) h += `<div class="phase">${names[ph]}</div>` + xs.map(doneCard).join("");
+    }
+    $("done-"+(m==="laptop"?"lap":"pi")).innerHTML = h;
+  }
+}
+function nowCard(it){
+  const l = it.live || {};
+  let prog = "";
+  if (l.type === "run") {
+    const f = l.total ? l.done/l.total : 0, c = l.current || {};
+    prog = `<div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
+      <div class="prog"><span><b>${l.done} of ${l.total ?? "?"}</b> tasks finished</span><span>${l.eta_s ? "about <b>"+dur(l.eta_s)+"</b> left" : ""}</span></div>
+      ${c.task ? `<div class="sofar">Working on ${esc(task(c.task))}, turn ${(c.turn??0)+1} · last step ${ago(c.t_end)}</div>` : ""}
+      ${l.turns != null ? `<div class="sofar">So far: ${l.success} of ${l.done} sessions succeeded, ${l.turns_ok}/${l.turns} turns correct (${Math.round(100*l.turns_ok/Math.max(1,l.turns))}%), ${l.overflows} ran out of context.</div>` : ""}`;
+  } else if (l.type === "bench") {
+    const sub = l.tests ? (l.tests_done||0)/l.tests : 0, f = (l.done + sub)/Math.max(1,l.total);
+    prog = `<div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
+      <div class="prog"><span><b>${l.done} of ${l.total}</b> benchmarks finished</span><span>now: <b class="mono">${esc(l.now)}</b> (${l.tests_done||0} of ${l.tests||"?"} measurements)</span></div>
+      <div class="sofar">Part of the overnight queue ${esc((l.queue||"").split("/").pop())}; its log last changed ${dur(l.log_age)} ago (long-context tests take a while).</div>`;
+  }
+  return `<div class="card now"><h3>${esc(it.title)}</h3>${prog}
+    <p><span class="lbl">What</span> ${esc(it.what)}</p><p><span class="lbl">Why</span> ${esc(it.why)}</p></div>`;
+}
+function renderNow(st){
+  const run = (st.plan.items||[]).filter(i=>i.auto_status==="running");
+  const pi = st.pi || {};
+  for (const m of ["laptop","pi"]) {
+    let h = colHead(m);
+    if (m === "pi" && pi.ok) h += `<div class="health"><span>temperature <b>${fmt(pi.temp_c,1)} °C</b></span>
+       <span>throttling <b class="${pi.throttled==="0x0"?"ok":"bad"}">${pi.throttled==="0x0"?"none":esc(pi.throttled)}</b></span>
+       <span>power <b>${fmt(pi.power_w,1)} W</b></span><span>governor <b class="${pi.governor==="performance"?"":"warnc"}">${esc(pi.governor)}</b></span></div>`;
+    if (m === "pi" && !pi.ok) h += `<div class="card idle bad">Can't reach the Pi right now (${esc(pi.error)}).</div>`;
+    const xs = run.filter(i=>i.machine===m);
+    h += xs.map(nowCard).join("");
+    // unplanned jobs
+    if (m === "laptop") {
+      const known = new Set(xs.map(i=>i.live && i.live.run));
+      for (const r of (st.laptop.runs||[]).filter(r=>r.status==="running" && !known.has(r.name)))
+        h += `<div class="card now"><h3>Harness run ${esc(r.tag)}</h3><div class="bar"><i style="width:${r.expected?100*r.summary.done/r.expected:0}%"></i></div>
+              <div class="prog"><span><b>${r.summary.done} of ${r.expected??"?"}</b> tasks</span><span>${r.eta_s?"about "+dur(r.eta_s)+" left":""}</span></div>
+              <p class="mute small">Not in the plan yet — add it to dashboard/plan.json to give it a "why".</p></div>`;
+    } else if (pi.ok && pi.busy && !xs.length) {
+      const p = (pi.procs||[])[0];
+      h += `<div class="card now"><h3>Something is running on the Pi</h3><p class="mono">${esc(p ? p.cmd.slice(0,140) : "")}</p><p class="mute small">Not matched to a plan item.</p></div>`;
+    }
+    if (!h.includes("card now") && !(m==="pi" && !pi.ok)) h += `<div class="card idle">Nothing running — ${m==="pi" ? "the Pi is free for the next measurement." : "the laptop is free."}</div>`;
+    $("now-"+(m==="laptop"?"lap":"pi")).innerHTML = h;
+  }
+}
+function renderNext(st){
+  const xs = (st.plan.items||[]).filter(i=>["pending","partial"].includes(i.auto_status));
+  $("next-n").textContent = `${xs.length} steps left`;
+  for (const m of ["laptop","pi"]) {
+    const ys = xs.filter(i=>i.machine===m);
+    $("next-"+(m==="laptop"?"lap":"pi")).innerHTML = colHead(m) + (ys.length ? `<ol class="next">${ys.map(it=>`<li><div class="card"><h3>${esc(it.title)}${it.auto_status==="partial"?'<span class="tag">started</span>':""}</h3>
+      <p><span class="lbl">What</span> ${esc(it.what)}</p><p><span class="lbl">Why</span> ${esc(it.why)}</p>
+      ${it.needs?`<div class="needs">Waits for: ${esc(it.needs)}</div>`:""}</div></li>`).join("")}</ol>` : `<div class="card idle">Nothing left here.</div>`);
+  }
+}
+
+/* ---------- details ---------- */
+function renderDetails(st){
+  const runs = st.laptop.runs || [], pi = st.pi || {};
+  const or = runs.filter(r=>r.oracle).sort((a,b)=>a.mtime-b.mtime);
+  $("oracle").innerHTML = `<p class="small mute">Each task is replayed with the perfect history. "Fits" means the prompt stays under the 16k-token context.</p>` +
+    table(["run","setup","turns that fit 16k","tasks that fit completely","largest prompt (tokens)"],
+      or.map(r=>{const o=r.oracle; return [`<span class="mono">${esc(r.name.replace(/_\d{8}_\d{6}$/,""))}</span>`, esc(r.config), `<b>${o.fit16}/${o.turns}</b>`, `${o.tasks_fit}/${o.tasks}`, fmt(o.max_tokens)]}),[4]);
+  const host = runs.filter(r=>r.where==="laptop" && !r.oracle && r.summary.done && ["test","dev"].includes(r.split));
+  $("hostacc").innerHTML = table(["run","split","tasks done","sessions succeeded","turns correct","valid calls","ran out of context","setup"],
+    host.map(r=>{const s=r.summary; return [`<span class="mono">${esc(r.name.replace(/_\d{8}_\d{6}$/,""))}</span>`, esc(r.split), `${s.done}/${r.expected}${r.status==="running"?' <span class="warnc">running</span>':""}`,
+      `${s.success}/${s.done}`, `${s.turns_ok}/${s.turns} (${Math.round(100*s.turns_ok/Math.max(1,s.turns))}%)`, `${s.valid}/${s.calls}`, s.overflows, `<span class="small mute">${esc(r.config)}</span>`]}));
+  const L = st.lineage || {};
+  $("lineage").innerHTML = `<p class="small mute">Generated by analysis/lineage.py; file last regenerated ${ago(L.mtime)}.</p>` +
+    (L.tables||[]).filter(t=>/Pi lineage|Host accuracy/i.test(t.heading)).map(t0=>({heading:t0.heading, ...hmTable(t0)})).map(t=>`<h3 style="margin:14px 0 6px;font-size:15px">${esc(t.heading)}</h3>${table(t.header.map(md), t.rows.map(r=>r.map(md)))}`).join("");
+  // benches
+  const br = pi.bench_results || {}, latest = pre => { const o = {}; for (const [n,v] of Object.entries(br)) { const t = n.replace(/_\d{8}_\d{6}$/,""); if (pre(t) && (!o[t] || n > o[t].n)) o[t] = {n, ...v}; } return o; };
+  const get = (b, test, d) => { const x = (b.tests||[]).find(z=>z.test.startsWith(test) && z.depth===d); return x ? x.tps : null; };
+  const thr = latest(t=>t.startsWith("thr-dec-"));
+  const thrpp = latest(t=>t.startsWith("thr-") && !t.startsWith("thr-dec"));
+  let h = `<h3 style="font-size:15px;margin:6px 0">Threads (tokens per second; higher is faster)</h3>` + table(["setting","prefill @0","decode @0","prefill @4k","decode @4k","decode-only J/token (lower = less energy)"],
+    Object.keys(thrpp).sort().map(k=>{const b=thrpp[k], d=thr[k.replace("thr-","thr-dec-")]||{}, e=(d.energy||[])[0]||{}, tg=get(d,"tg",0);
+      return [esc(k.replace("thr-","").replace("pin123"," pinned 1–3").replace("t","").replace(/^(\d)/,"$1 thread(s)")), fmt(get(b,"pp",0),1), fmt(get(b,"tg",0),2), fmt(get(b,"pp",4096),1), fmt(get(b,"tg",4096),2), e.mean_w&&tg?fmt(e.mean_w/tg,2):"–"]}),[1,2,3,4,5]);
+  const kv = latest(t=>t.startsWith("kv-"));
+  const depths = [...new Set(Object.values(kv).flatMap(b=>(b.tests||[]).map(x=>x.depth)))].sort((a,b)=>a-b);
+  h += `<h3 style="font-size:15px;margin:18px 0 6px">KV cache and flash attention vs context already in the cache</h3>` +
+    table(["setting", ...depths.flatMap(d=>[`prefill @${d}`,`decode @${d}`])],
+      Object.keys(kv).sort().map(k=>[esc(k.replace("kv-","").replace("fa0","flash-attn off").replace("fa1","flash-attn on").replace("q8q8","KV 8/8-bit").replace("q8q4","KV 8/4-bit").replace("-f16"," KV 16-bit")), ...depths.flatMap(d=>[fmt(get(kv[k],"pp",d),1), fmt(get(kv[k],"tg",d),2)])]),
+      depths.flatMap((d,i)=>[1+2*i,2+2*i]));
+  $("bench").innerHTML = h;
+  $("pihealth").innerHTML = !pi.ok ? `<p class="bad">${esc(pi.error)}</p>` : `<ul class="plain">
+    <li>Temperature <b>${fmt(pi.temp_c,1)} °C</b>, throttling flags <b>${esc(pi.throttled)}</b>, CPU clock ${fmt(pi.arm_mhz)} MHz, governor ${esc(pi.governor)}</li>
+    <li>Power (PMIC rails) <b>${fmt(pi.power_w,2)} W</b>, 5 V input ${fmt(pi.ext5v,2)} V, fan ${fmt(pi.fan_rpm)} rpm</li>
+    <li>Memory ${fmt(pi.mem_used_gib,1)} of ${fmt(pi.mem_total_gib,1)} GiB used, load ${esc((pi.loadavg||[]).join(" / "))}, up ${dur(pi.uptime_s)}</li>
+    <li>tmux sessions: ${esc((pi.tmux||[]).join("; ") || "none")} · code checkout ${esc(pi.git)}</li></ul>` +
+    table(["pid","CPU %","memory GiB","running for","command"], (pi.procs||[]).filter(p=>p.cpu>1).map(p=>[p.pid, fmt(p.cpu), fmt(p.rss_gib,2), dur(p.etime_s), `<span class="mono">${esc(p.cmd.slice(0,140))}</span>`]),[1,2]) +
+    (pi.queues||[]).map(q=>`<p class="small mute" style="margin-top:12px">Last lines of ${esc(q.file)}:</p><pre class="mono mute" style="white-space:pre-wrap">${esc((q.tail||[]).join("\n"))}</pre>`).join("");
+  $("lapprocs").innerHTML = table(["pid","what","started","command"], (st.laptop.jobs||[]).map(j=>[j.pid, esc(j.kind+" "+(j.tag||"")), ago(j.started), `<span class="mono">${esc((j.cmd||"").slice(0,150))}</span>`]));
+  const piOnly = (pi.runs||[]).filter(p=>!runs.some(r=>r.name===p.name));
+  $("runs").innerHTML = table(["run","where","tasks","sessions ok","turns correct","energy Wh","updated"],
+    runs.filter(r=>!r.oracle).map(r=>{const s=r.summary; return [`<span class="mono">${esc(r.name)}</span>`, r.where==="pi"?"🍓 Pi":"💻 laptop", `${s.done}/${r.expected??"?"}${r.status==="running"?' <span class="warnc">running</span>':""}`, `${s.success}/${s.done}`, `${s.turns_ok}/${s.turns}`, s.energy_j==null?"":fmt(s.energy_j/3600,2), ago(r.mtime)]})
+    .concat(piOnly.map(p=>[`<span class="mono">${esc(p.name)}</span>`, "🍓 Pi (not copied to laptop yet)", `${p.done}/${p.expected??"?"}`, "", "", "", ago(p.mtime)])), [3,4,5]);
+  $("notes").innerHTML = `<b>Decisions</b><ul class="plain">${(st.plan.decisions||[]).map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+    <b>Open risks</b><ul class="plain">${(st.plan.risks||[]).map(d=>`<li>${esc(d)}</li>`).join("")}</ul>`;
+  const g = st.git || {};
+  $("git").innerHTML = `<p>Branch <b class="mono">${esc(g.branch)}</b> · ${esc(g.ahead)} commits ahead of main · ${(g.status||[]).length} uncommitted paths</p>` +
+    table(["commit","when","who","message"], (g.log||[]).map(l=>{const [h,w,a,...m]=l.split("|"); return [`<span class="mono">${esc(h)}</span>`,esc(w),esc(a),esc(m.join("|"))]}));
+}
+
+function renderAll(st){
+  S = st;
+  for (const f of [renderTop, renderDone, renderNow, renderNext, renderDetails]) { try { f(st); } catch (e) { console.error(f.name, e); } }
+  if (st.plan_error) $("s-srv").textContent = "plan.json error: " + st.plan_error;
+}
+async function tick(){
+  try { const r = await fetch("/api/state", {cache:"no-store"}); renderAll(await r.json()); lastOk = Date.now(); }
+  catch (e) { $("s-srv").innerHTML = `<span class="bad">dashboard server stopped — start it with: py -3 dashboard/server.py</span>`; }
+}
+tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>

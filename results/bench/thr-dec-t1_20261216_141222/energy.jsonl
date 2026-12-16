@@ -1,0 +1,1 @@
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 115.072, "covered_s": 115.072, "n_samples": 557, "max_gap_s": 1.48, "energy_j": 593.19, "energy_above_idle_j": null, "mean_w": 5.155, "peak_w": 5.776, "temp_start_c": 50.7, "temp_max_c": 62.25, "throttled_bits": "0x0", "throttled_now": false}

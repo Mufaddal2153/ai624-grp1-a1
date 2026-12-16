@@ -1,0 +1,489 @@
+NIGHT0 START Wed 16 Dec 13:32:26 PKT 2026  governor=performance  throttled=0x0
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              52.7 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.100 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.10
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 2 WARN
+STREAM t=1: Copy: 9735.8 MB/s  Triad: 9855.5 MB/s    throttled=0x0
+STREAM t=4: Copy: 7120.7 MB/s  Triad: 7032.5 MB/s    throttled=0x0
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t1_20261216_133307
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              55.4 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.096 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 1.91
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 45s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,4096 -t 1 -r 2 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 717.509, "covered_s": 717.509, "n_samples": 3543, "max_gap_s": 1.506, "energy_j": 3233.011, "energy_above_idle_j": null, "mean_w": 4.506, "peak_w": 6.04, "temp_start_c": 51.25, "temp_max_c": 61.7, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     21.69    0.01
+Qwen3-1.7B-Q8_0                           tg128      0      7.02    0.00
+Qwen3-1.7B-Q8_0                           pp512   4096      9.16    0.00
+Qwen3-1.7B-Q8_0                           tg128   4096      1.51    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t1_20261216_133307
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t2_20261216_134554
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              54.9 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.099 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 1.05
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 50.7 C after 35s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,4096 -t 2 -r 2 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 411.464, "covered_s": 411.464, "n_samples": 2008, "max_gap_s": 2.52, "energy_j": 2392.076, "energy_above_idle_j": null, "mean_w": 5.814, "peak_w": 6.993, "temp_start_c": 51.8, "temp_max_c": 67.75, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     42.84    0.02
+Qwen3-1.7B-Q8_0                           tg128      0      7.06    0.00
+Qwen3-1.7B-Q8_0                           pp512   4096     18.19    0.01
+Qwen3-1.7B-Q8_0                           tg128   4096      2.23    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t2_20261216_134554
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t3_20261216_135324
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              56.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 1.86
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 25s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,4096 -t 3 -r 2 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 334.105, "covered_s": 334.105, "n_samples": 1624, "max_gap_s": 2.224, "energy_j": 2263.205, "energy_above_idle_j": null, "mean_w": 6.774, "peak_w": 8.482, "temp_start_c": 51.25, "temp_max_c": 71.05, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     58.66    0.02
+Qwen3-1.7B-Q8_0                           tg128      0      6.82    0.02
+Qwen3-1.7B-Q8_0                           pp512   4096     24.56    0.04
+Qwen3-1.7B-Q8_0                           tg128   4096      2.47    0.01
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t3_20261216_135324
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t4_20261216_135926
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              58.7 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.107 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 2.93
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 35s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,4096 -t 4 -r 2 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 359.887, "covered_s": 359.887, "n_samples": 1763, "max_gap_s": 2.061, "energy_j": 2527.431, "energy_above_idle_j": null, "mean_w": 7.023, "peak_w": 10.045, "temp_start_c": 49.05, "temp_max_c": 73.8, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     43.41    0.12
+Qwen3-1.7B-Q8_0                           tg128      0      6.32    0.00
+Qwen3-1.7B-Q8_0                           pp512   4096     25.15    0.05
+Qwen3-1.7B-Q8_0                           tg128   4096      2.49    0.01
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t4_20261216_135926
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t3-pin123_20261216_140605
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[WARN] idle temp              61.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.104 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 3.95
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== Qwen3-1.7B-Q8_0
+   temp 50.1 C after 40s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,4096 -t 3 -r 2 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 334.304, "covered_s": 334.304, "n_samples": 1630, "max_gap_s": 2.224, "energy_j": 2264.701, "energy_above_idle_j": null, "mean_w": 6.774, "peak_w": 8.447, "temp_start_c": 50.7, "temp_max_c": 72.15, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     58.28    0.10
+Qwen3-1.7B-Q8_0                           tg128      0      6.73    0.02
+Qwen3-1.7B-Q8_0                           pp512   4096     24.44    0.03
+Qwen3-1.7B-Q8_0                           tg128   4096      2.48    0.01
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t3-pin123_20261216_140605
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t1_20261216_141222
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              57.1 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 3.36
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.0 C after 45s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 0 -n 256 -d 0 -t 1 -r 3 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 115.072, "covered_s": 115.072, "n_samples": 557, "max_gap_s": 1.48, "energy_j": 593.19, "energy_above_idle_j": null, "mean_w": 5.155, "peak_w": 5.776, "temp_start_c": 50.7, "temp_max_c": 62.25, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           tg256      0      6.84    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t1_20261216_141222
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t2_20261216_141506
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              56.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 1.39
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 40s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 0 -n 256 -d 0 -t 2 -r 3 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 114.007, "covered_s": 114.007, "n_samples": 562, "max_gap_s": 1.832, "energy_j": 669.372, "energy_above_idle_j": null, "mean_w": 5.871, "peak_w": 6.93, "temp_start_c": 51.25, "temp_max_c": 66.65, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           tg256      0      6.94    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t2_20261216_141506
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t3_20261216_141743
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              59.8 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.099 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 2.27
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 80s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 0 -n 256 -d 0 -t 3 -r 3 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 117.663, "covered_s": 117.663, "n_samples": 574, "max_gap_s": 1.483, "energy_j": 735.436, "energy_above_idle_j": null, "mean_w": 6.25, "peak_w": 7.075, "temp_start_c": 50.7, "temp_max_c": 67.75, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           tg256      0      6.69    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t3_20261216_141743
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t4_20261216_142104
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              58.7 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 2.59
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 50.7 C after 30s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 0 -n 256 -d 0 -t 4 -r 3 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 124.624, "covered_s": 124.624, "n_samples": 592, "max_gap_s": 3.393, "energy_j": 801.129, "energy_above_idle_j": null, "mean_w": 6.428, "peak_w": 7.601, "temp_start_c": 51.8, "temp_max_c": 67.75, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           tg256      0      6.31    0.01
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t4_20261216_142104
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t3-pin123_20261216_142342
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[WARN] idle temp              60.4 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.19
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 40s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 0 -n 256 -d 0 -t 3 -r 3 -ctk f16 -ctv f16 -o jsonl
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 118.175, "covered_s": 118.175, "n_samples": 565, "max_gap_s": 2.997, "energy_j": 732.43, "energy_above_idle_j": null, "mean_w": 6.198, "peak_w": 6.884, "temp_start_c": 51.25, "temp_max_c": 67.75, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           tg256      0      6.66    0.04
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-dec-t3-pin123_20261216_142342
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa0-f16_20261216_142624
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              59.3 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.104 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 3.36
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.0 C after 40s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,8192,15360 -t 4 -r 1 -ctk f16 -ctv f16 -o jsonl -fa off
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 1416.545, "covered_s": 1416.545, "n_samples": 7023, "max_gap_s": 1.624, "energy_j": 10394.377, "energy_above_idle_j": null, "mean_w": 7.338, "peak_w": 10.293, "temp_start_c": 50.7, "temp_max_c": 71.6, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     41.32    0.00
+Qwen3-1.7B-Q8_0                           tg128      0      6.29    0.00
+Qwen3-1.7B-Q8_0                           pp512   8192     17.68    0.00
+Qwen3-1.7B-Q8_0                           tg128   8192      3.57    0.00
+Qwen3-1.7B-Q8_0                           pp512  15360     10.42    0.00
+Qwen3-1.7B-Q8_0                           tg128  15360      2.41    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa0-f16_20261216_142624
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-f16_20261216_145044
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[WARN] idle temp              60.4 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.100 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.30
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 20s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,8192,15360 -t 4 -r 1 -ctk f16 -ctv f16 -o jsonl -fa on
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 1526.727, "covered_s": 1526.727, "n_samples": 7541, "max_gap_s": 5.392, "energy_j": 11761.52, "energy_above_idle_j": null, "mean_w": 7.704, "peak_w": 10.054, "temp_start_c": 50.7, "temp_max_c": 76.0, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     43.70    0.00
+Qwen3-1.7B-Q8_0                           tg128      0      6.26    0.00
+Qwen3-1.7B-Q8_0                           pp512   8192     17.97    0.00
+Qwen3-1.7B-Q8_0                           tg128   8192      1.51    0.00
+Qwen3-1.7B-Q8_0                           pp512  15360     11.59    0.00
+Qwen3-1.7B-Q8_0                           tg128  15360      0.87    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-f16_20261216_145044
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q8_20261216_151634
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              59.3 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.05
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 25s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,8192,15360 -t 4 -r 1 -ctk q8_0 -ctv q8_0 -o jsonl -fa on
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 5915.963, "covered_s": 5915.963, "n_samples": 29417, "max_gap_s": 2.5, "energy_j": 35926.307, "energy_above_idle_j": null, "mean_w": 6.073, "peak_w": 8.824, "temp_start_c": 51.25, "temp_max_c": 71.6, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     39.82    0.00
+Qwen3-1.7B-Q8_0                           tg128      0      6.27    0.00
+Qwen3-1.7B-Q8_0                           pp512   8192      3.41    0.00
+Qwen3-1.7B-Q8_0                           tg128   8192      2.32    0.00
+Qwen3-1.7B-Q8_0                           pp512  15360      1.88    0.00
+Qwen3-1.7B-Q8_0                           tg128  15360      1.53    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q8_20261216_151634
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q4_20261216_165539
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[WARN] idle temp              62.6 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.07
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 80s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 0,8192,15360 -t 4 -r 1 -ctk q8_0 -ctv q4_0 -o jsonl -fa on
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 4408.68, "covered_s": 4408.68, "n_samples": 21934, "max_gap_s": 2.516, "energy_j": 29616.865, "energy_above_idle_j": null, "mean_w": 6.718, "peak_w": 8.902, "temp_start_c": 51.8, "temp_max_c": 71.05, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+Qwen3-1.7B-Q8_0                           pp512      0     38.85    0.00
+Qwen3-1.7B-Q8_0                           tg128      0      6.27    0.00
+Qwen3-1.7B-Q8_0                           pp512   8192      4.51    0.00
+Qwen3-1.7B-Q8_0                           tg128   8192      2.86    0.00
+Qwen3-1.7B-Q8_0                           pp512  15360      2.60    0.00
+Qwen3-1.7B-Q8_0                           tg128  15360      1.94    0.00
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q4_20261216_165539
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-f16-32k_20261216_181031
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              58.7 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.06
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== Qwen3-1.7B-Q8_0
+   temp 51.2 C after 30s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 28672 -t 4 -r 1 -ctk f16 -ctv f16 -o jsonl -fa on
+!! llama-bench exited 137, see /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-f16-32k_20261216_181031/bench_Qwen3-1.7B-Q8_0.log
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 2314.771, "covered_s": 2313.841, "n_samples": 11443, "max_gap_s": 3.215, "energy_j": 19522.626, "energy_above_idle_j": null, "mean_w": 8.437, "peak_w": 10.068, "temp_start_c": 50.7, "temp_max_c": 76.55, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-f16-32k_20261216_181031
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q8-32k_20261216_184939
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[WARN] idle temp              60.9 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 125: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 4.84
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== Qwen3-1.7B-Q8_0
+   temp 49.6 C after 40s cooldown
+   /home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 28672 -t 4 -r 1 -ctk q8_0 -ctv q8_0 -o jsonl -fa on
+!! llama-bench exited 143, see /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q8-32k_20261216_184939/bench_Qwen3-1.7B-Q8_0.log
+{"label": "Qwen3-1.7B-Q8_0", "duration_s": 13951.61, "covered_s": 13951.471, "n_samples": 69092, "max_gap_s": 4.481, "energy_j": 83185.352, "energy_above_idle_j": null, "mean_w": 5.962, "peak_w": 9.126, "temp_start_c": 49.05, "temp_max_c": 71.05, "throttled_bits": "0x0", "throttled_now": false}
+
+model                                      test  depth     tok/s      +-
+== done: /home/ai624-grp1/ai624-grp1-a1/results/bench/kv-fa1-q8q8-32k_20261216_184939
+NIGHT0 DONE Wed 16 Dec 22:42:55 PKT 2026  throttled=0x0

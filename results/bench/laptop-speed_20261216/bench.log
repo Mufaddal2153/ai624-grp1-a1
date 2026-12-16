@@ -1,0 +1,4 @@
+load_backend: loaded RPC backend from C:\Dev\Personal\ai624-grp1-a1\external\llama-win\ggml-rpc.dll
+load_backend: loaded CPU backend from C:\Dev\Personal\ai624-grp1-a1\external\llama-win\ggml-cpu-alderlake.dll
+state_read_data: incompatible V transposition
+state_seq_set_data: error loading state: failed to restore kv cache

@@ -1,0 +1,37 @@
+{
+  "args": {
+    "split": "dev",
+    "tag": "oracle-s5a-dev",
+    "out": "None",
+    "url": "None",
+    "server_bin": "external/llama-win/llama-server.exe",
+    "model": "models/Qwen3-1.7B-Q8_0.gguf",
+    "ctx": "2048",
+    "threads": "2",
+    "port": "8099",
+    "server_args": "",
+    "max_steps": "20",
+    "n_predict": "512",
+    "temperature": "0.0",
+    "seed": "624",
+    "compact_outputs": "True",
+    "compact_lists": "None",
+    "sizes_only": "True"
+  },
+  "server_cmd": [
+    "C:\\Dev\\Personal\\ai624-grp1-a1\\external\\llama-win\\llama-server.exe",
+    "-m",
+    "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-Q8_0.gguf",
+    "-c",
+    "2048",
+    "-t",
+    "2",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8099",
+    "-np",
+    "1",
+    "--jinja"
+  ]
+}

@@ -1,0 +1,9 @@
+0.00.003.757 I srv  llama_server: initializing ...
+0.00.025.708 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.026.214 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.032.517 I srv    load_model: loading model 'C:\Dev\Personal\ai624-grp1-a1\models\Qwen3-1.7B-Q8_0.gguf'
+0.00.427.408 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.803.093 I cmn          init: llama threadpool init, n_threads = 2
+0.01.600.777 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.01.615.853 I srv  server_run_i: model loaded
+0.01.615.865 I srv  server_on_li: listening on http://127.0.0.1:8099

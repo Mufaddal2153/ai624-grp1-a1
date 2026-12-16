@@ -1,0 +1,22 @@
+NIGHT0 START Wed 16 Dec 04:39:01 PKT 2026  governor=performance  throttled=0x0
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.6 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.09
+[PASS] background procs       none
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 2 WARN
+STREAM t=1: Copy: 9033.8 MB/s  Triad: 8856.0 MB/s    throttled=0x0
+STREAM t=4: Copy: 7188.0 MB/s  Triad: 6967.6 MB/s    throttled=0x0
+== output: /home/ai624-grp1/ai624-grp1-a1/results/bench/thr-t1_20261216_043943

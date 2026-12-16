@@ -1,0 +1,42 @@
+{
+  "tag": "thr-dec-t1",
+  "forced": false,
+  "runs": [
+    {
+      "model": "/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-Q8_0.gguf",
+      "model_bytes": 2165039488,
+      "model_mtime": 1796466696,
+      "exit_code": 0,
+      "t_start": 1797412389.8403103,
+      "t_end": 1797412504.9126272,
+      "wall_s": 115.07,
+      "temp_start_c": 50.7,
+      "temp_end_c": 57.3,
+      "throttled_after": "0x0",
+      "throttle_flag": false,
+      "cooldown_ok": true,
+      "peak_rss_kb": 3962032,
+      "cmd": [
+        "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench",
+        "-m",
+        "models/Qwen3-1.7B-Q8_0.gguf",
+        "-p",
+        "0",
+        "-n",
+        "256",
+        "-d",
+        "0",
+        "-t",
+        "1",
+        "-r",
+        "3",
+        "-ctk",
+        "f16",
+        "-ctv",
+        "f16",
+        "-o",
+        "jsonl"
+      ]
+    }
+  ]
+}

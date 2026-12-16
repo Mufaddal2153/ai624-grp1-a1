@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI624 A1 — the story so far</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0e1116;--panel:#161a21;--panel2:#1c212a;--line:#272e38;--text:#e8ebf0;--body:#cfd5de;--mute:#97a0ad;--faint:#6b7480;
+--lap:#6fb3ff;--pi:#f08fc8;--ok:#4cc98a;--run:#6fb3ff;--warn:#e9b44c;--bad:#ef6461;--acc:#b39dff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0e1116f2;border-bottom:1px solid var(--line);padding:12px 28px;display:flex;gap:18px;align-items:center}
+header h1{font-size:16px;margin:0;font-weight:650}
+header .live{margin-left:auto;color:var(--mute);font-size:13px;display:flex;gap:14px}
+header a{color:var(--mute);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block;margin-right:5px;vertical-align:1px}
+.dot.ok{background:var(--ok)}.dot.run{background:var(--run);animation:pulse 1.4s infinite}.dot.bad{background:var(--bad)}
+@keyframes pulse{50%{opacity:.3}}
+.layout{display:grid;grid-template-columns:230px 1fr;max-width:1320px;margin:0 auto}
+aside{position:sticky;top:52px;align-self:start;height:calc(100vh - 52px);overflow:auto;padding:28px 10px 28px 24px;border-right:1px solid var(--line)}
+aside a{display:block;color:var(--mute);text-decoration:none;font-size:13.5px;padding:5px 10px;border-radius:7px;line-height:1.4}
+aside a:hover{background:var(--panel2);color:var(--text)}
+aside a b{color:var(--faint);font-weight:600;margin-right:6px}
+main{padding:36px 48px 120px;min-width:0}
+.chapter{max-width:980px;margin:0 0 84px;scroll-margin-top:70px}
+.kicker{color:var(--acc);font-size:12.5px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700}
+h2{font-size:30px;line-height:1.25;margin:6px 0 16px;font-weight:750}
+h3{font-size:19px;margin:30px 0 10px;font-weight:700}
+p{color:var(--body);margin:0 0 14px;max-width:820px}
+p.lead{font-size:18px;color:#dde2ea}
+b,strong{color:var(--text)}
+.plain{border-left:3px solid var(--acc);background:#1a1726;padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;max-width:820px}
+.plain .t{font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:3px}
+.plain p{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h4{margin:0 0 6px;font-size:16px}
+.box p,.box li{font-size:15px}
+.box ul{margin:6px 0 0;padding-left:20px;color:var(--body)}
+.box ul li{margin:4px 0}
+.box.lap{border-top:3px solid var(--lap)}.box.pi{border-top:3px solid var(--pi)}
+.lapc{color:var(--lap)}.pic{color:var(--pi)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.fig .k{color:var(--mute);font-size:13px}
+.fig .v{font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px}
+.fig .s{color:var(--mute);font-size:12.5px;line-height:1.45;margin-top:3px}
+/* technique cards */
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:22px 0}
+.step .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.step .id{font-weight:800;font-size:15px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 10px}
+.step h3{margin:0;font-size:21px}
+.verdict{margin-left:auto;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:99px;text-transform:uppercase;letter-spacing:.6px}
+.verdict.kept{background:#1e3b2c;color:#7fe0ab}.verdict.prov{background:#26361f;color:#c7e58a}
+.verdict.drop{background:#47201f;color:#ff9b98}.verdict.pend{background:#262b33;color:#aab3bf}.verdict.run{background:#1b3150;color:#8cc4ff}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.grid3 > div{background:var(--panel2);border-radius:10px;padding:12px 14px}
+.grid3 .t{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin-bottom:4px}
+.grid3 p{font-size:14.5px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums;margin:12px 0}
+th,td{padding:8px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right}
+.better{color:var(--ok);font-weight:600}.worse{color:var(--bad);font-weight:600}.same{color:var(--mute)}
+.why{margin-top:12px;font-size:14.5px;color:var(--body)}
+.why b{color:var(--warn)}
+.scroll{overflow-x:auto}
+/* lineage chain */
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.node{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-width:120px}
+.node .n{font-weight:800}.node .d{font-size:12.5px;color:var(--mute);line-height:1.35}
+.node.kept{border-color:#2f6b4c}.node.prov{border-color:#5f7a33}.node.run{border-color:#2d5d96}.node.pend{border-style:dashed}
+.node .st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.node.kept .st{color:var(--ok)}.node.prov .st{color:#c7e58a}.node.run .st{color:var(--run)}.node.pend .st{color:var(--faint)}
+.arrow{color:var(--faint)}
+.era{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:1px;width:100%;margin-top:8px}
+/* live */
+.livebox{background:#141d29;border:1px solid #2d4a6e;border-radius:12px;padding:16px 18px;margin:12px 0}
+.livebox h4{margin:0 0 4px;font-size:16px}
+.bar{height:9px;background:#0e1116;border-radius:99px;overflow:hidden;margin:10px 0 6px;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3d8ee8,#6fb3ff);border-radius:99px;transition:width .8s}
+.prog{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--body)}
+.small{font-size:13.5px;color:var(--mute)}
+.idle{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mute);text-align:center}
+ol.reasons{padding-left:22px;color:var(--body)}ol.reasons li{margin:10px 0;max-width:820px}
+dl.gloss{display:grid;grid-template-columns:170px 1fr;gap:8px 18px;max-width:880px}
+dl.gloss dt{font-weight:700}dl.gloss dd{margin:0;color:var(--body);font-size:15px}
+.tag{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#3d3220;color:#f0c674;margin-left:6px}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}aside{display:none}.two,.grid3{grid-template-columns:1fr}main{padding:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI624 A1 · the story of our on-device agent</h1>
+  <div class="live">
+    <span><span class="dot" id="d-lap"></span><span id="s-lap">laptop</span></span>
+    <span><span class="dot" id="d-pi"></span><span id="s-pi">Pi</span></span>
+    <a href="/status">status board →</a>
+  </div>
+</header>
+<div class="layout">
+<aside>
+  <a href="#c0"><b>0</b>The assignment</a>
+  <a href="#c1"><b>1</b>Laptop vs Pi: who measures what</a>
+  <a href="#c2"><b>2</b>Setting up</a>
+  <a href="#c3"><b>3</b>The baseline</a>
+  <a href="#c4"><b>4</b>Why sessions fail</a>
+  <a href="#c5"><b>5</b>What is the lineage?</a>
+  <a href="#c6"><b>6</b>Presentation 2: four steps</a>
+  <a href="#c7"><b>7</b>Since then</a>
+  <a href="#c8"><b>8</b>Right now (live)</a>
+  <a href="#c9"><b>9</b>Why we keep repeating runs</a>
+  <a href="#c10"><b>10</b>Until the demo</a>
+  <a href="#c11"><b>11</b>Past · present · future</a>
+  <a href="#c12"><b>12</b>Glossary</a>
+</aside>
+<main>
+
+<!-- 0 -->
+<section class="chapter" id="c0">
+  <div class="kicker">Chapter 0</div>
+  <h2>The assignment: a tool-using AI agent that runs entirely on a Raspberry Pi</h2>
+  <p class="lead">Project A1 asks for an AI agent that finishes multi-step tasks by calling software tools — "check this stock price, then message my colleague, then place an order" — with <b>every token computed on a Raspberry Pi 5</b>. Nothing may run on a server.</p>
+  <p>Each turn works like this: the model writes a structured tool call, the tool runs on the Pi, and the tool's output is pasted back into the conversation. The tools in this benchmark return <b>huge outputs</b> (price histories, watchlists, message logs), so a conversation quickly grows to tens of thousands of tokens, and the agent still has to pick the right tool at the end.</p>
+  <div class="plain"><div class="t">In plain words</div><p>A small language model has to act like an assistant that uses apps, on a credit-card-sized computer with 8 GB of memory and no graphics card. The hard part is that the "apps" talk a lot, and everything they say has to be read by the model.</p></div>
+  <h3>What the course gave us</h3>
+  <div class="two">
+    <div class="box"><h4>The rules</h4><ul>
+      <li>One agent, a fixed set of about <b>20–30 tools</b> from the BFCL benchmark's multi-turn backends in "long-context" mode. TradingBot is mandatory.</li>
+      <li>BFCL sessions of <b>10k–20k tokens</b>; our own custom tasks of <b>16k–32k tokens</b>, at least two of which need a detail from early in the conversation.</li>
+      <li>One model family, fixed for the whole project. We chose <b>Qwen3</b>.</li>
+      <li>Start from a <b>deliberately unoptimized 16-bit baseline</b>, then improve it one measured step at a time.</li>
+    </ul></div>
+    <div class="box"><h4>How it is graded</h4><ul>
+      <li>Not on hitting a speed target — the Pi is slow, so <b>progress is judged against our own baseline</b>.</li>
+      <li>On the <b>causal chain</b>: a measured problem → a precise change → its effect on <b>every</b> metric → an explanation of why.</li>
+      <li>Breadth and rigor beat one big win. <b>Well-explained negative results earn credit.</b></li>
+      <li>Ends with a live demo on the Pi on a task we never used for tuning.</li>
+    </ul></div>
+  </div>
+  <h3>The established benchmark and what we must measure</h3>
+  <p>The benchmark is <b>BFCL</b> (Berkeley Function-Calling Leaderboard), category <span class="tag" style="margin:0">multi_turn_long_context</span>. BFCL ships the tasks, the tool backends (simulated trading account, messaging app) and an official checker that compares the model's tool calls and the resulting state with an answer key.</p>
+  <table>
+    <tr><th>Metric</th><th>What it means</th><th>Measured on</th></tr>
+    <tr><td><b>Per-turn accuracy</b></td><td>Share of user turns where the agent's calls produce the correct result (BFCL checker)</td><td>laptop (allowed), spot-checked on Pi</td></tr>
+    <tr><td><b>Session success</b></td><td>Every turn of a task correct — the whole job done</td><td>laptop, spot-checked on Pi</td></tr>
+    <tr><td><b>Call validity</b></td><td>Well-formed call to a tool that exists, with arguments that fit its schema</td><td>both</td></tr>
+    <tr><td><b>Per-turn latency</b></td><td>From tool output available to the next call, split into prefill / decode / tool time</td><td class="pic">Pi only</td></tr>
+    <tr><td><b>Time to first call</b></td><td>Cold (from process start, model loaded from storage) and warm</td><td class="pic">Pi only</td></tr>
+    <tr><td><b>Peak memory</b></td><td>Largest memory footprint during a session</td><td class="pic">Pi only</td></tr>
+    <tr><td><b>Energy per session</b></td><td>Power read from the Pi's power chip (PMIC), integrated over the session</td><td class="pic">Pi only</td></tr>
+    <tr><td><b>Thermal state</b></td><td>Temperature and the throttling flags; a throttled run is invalid</td><td class="pic">Pi only</td></tr>
+  </table>
+  <p class="small">Required work packages: tool subset + long tasks + frozen test split · measurement harness · baseline characterization · runtime tuning and prompt caching · quantization (weights and KV cache) · one further compression method · one context-management method · integration and demo.</p>
+</section>
+
+<!-- 1 -->
+<section class="chapter" id="c1">
+  <div class="kicker">Chapter 1</div>
+  <h2>Laptop vs Pi: who is expected to measure what</h2>
+  <p>The spec draws one clear line: <b>accuracy may be measured on a host computer</b> with identical model files and pipeline, but <b>latency, memory and power must be measured on the Pi</b>. We use that line for everything.</p>
+  <div class="two">
+    <div class="box lap"><h4 class="lapc">💻 The laptop answers: "is the agent still correct?"</h4><ul>
+      <li>Runs the same model file, same harness, same llama.cpp version, on all 15 test tasks — in about an hour instead of days.</li>
+      <li>Builds new model files (conversion, quantization, calibration).</li>
+      <li>Runs the analysis scripts that turn run logs into the lineage table.</li>
+      <li>Its speed numbers mean nothing for the project and are never reported.</li>
+    </ul></div>
+    <div class="box pi"><h4 class="pic">🍓 The Pi answers: "how fast, how big, how much energy?"</h4><ul>
+      <li>Every reported speed, memory, power and temperature number.</li>
+      <li>Runs a fixed set of 5 BFCL test tasks for each step (later 5 + 4 custom), because one baseline task took 3.7 hours on average.</li>
+      <li>Nothing else heavy runs on it during a measurement; every run is checked for throttling.</li>
+      <li>Spot-checks that its answers match the laptop's.</li>
+    </ul></div>
+  </div>
+  <div class="plain"><div class="t">Why this is trustworthy</div><p>We compared every Pi run with the same configuration on the laptop, task by task. Correctness and errors matched in <b>30 of 30</b> task pairs across 7 configurations. So "accuracy from the laptop, cost from the Pi" is a measured fact, not an assumption.</p></div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="c2">
+  <div class="kicker">Chapter 2 · before Presentation 1</div>
+  <h2>Setting up: the model, the tools, the tasks and the harness</h2>
+  <h3>Choosing the model size: Qwen3-1.7B</h3>
+  <p>Qwen3 comes in 0.6B, 1.7B, 4B and 8B parameters. The spec says the baseline must be genuinely hard to run, and ~1B is too easy. We picked the <b>largest size whose 16-bit baseline still fits</b> in 8 GB next to the operating system:</p>
+  <div class="figs">
+    <div class="fig"><div class="k">Qwen3-4B, 16-bit</div><div class="v worse">≈ 9.75 GiB</div><div class="s">7.5 GiB weights + 2.25 GiB conversation memory at 16k tokens → does not fit 8 GB</div></div>
+    <div class="fig"><div class="k">Qwen3-1.7B, 16-bit</div><div class="v better">≈ 5.6 GiB</div><div class="s">3.8 GiB weights + 1.75 GiB conversation memory at 16k → fits, but tightly</div></div>
+  </div>
+  <h3>Tools, tasks and the frozen test split</h3>
+  <p><b>TradingBot (20 tools) + MessageAPI (10 tools) = 30 tools</b>, covering 33 BFCL tasks. We split them once, with a fixed random seed, into <b>22 development tasks</b> and <b>11 test tasks</b>, balanced by backend and by whether the task needs the huge <span class="tag" style="margin:0">get_stock_info</span> output. We added <b>8 custom long tasks</b> (4 dev, 4 test) that reach 16k–32k tokens; two in each half need a detail mentioned early on.</p>
+  <div class="plain"><div class="t">Why freeze a test split</div><p>If we tuned on the same tasks we report, our improvements could just be memorizing those tasks. Test tasks are only ever <i>measured</i>; anything we design or debug uses the dev tasks.</p></div>
+  <h3>The harness</h3>
+  <p><span class="tag" style="margin:0">harness/run.py</span> plays the user, runs the tools, talks to the model server and writes one log line per model step and one per session: tokens sent, tokens actually processed, tokens reused from cache, prefill time, decode time, tool time, call validity, and — on the Pi — energy and temperature from a separate power-logging process. The same format on both machines is what makes laptop and Pi runs comparable.</p>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="c3">
+  <div class="kicker">Chapter 3 · Presentation 1 (29 Nov)</div>
+  <h2>The baseline (S0): as slow as promised</h2>
+  <p class="lead">The baseline is the most direct pipeline possible: Qwen3-1.7B in <b>BF16</b> (16-bit), a 16k-token context, a client that <b>re-sends the whole conversation every turn</b>, prompt caching switched off, default build settings.</p>
+  <div class="figs">
+    <div class="fig"><div class="k">Wall time, 5 Pi test tasks</div><div class="v">18 h 20 min</div><div class="s">about 3 h 40 min per task on average</div></div>
+    <div class="fig"><div class="k">Of which prefill (reading)</div><div class="v">17 h 54 min</div><div class="s">98% of the time; decode (writing) only 25 min 41 s</div></div>
+    <div class="fig"><div class="k">Energy</div><div class="v">402 kJ</div><div class="s">≈ 112 Wh, at 6.1 W average</div></div>
+    <div class="fig"><div class="k">Peak memory</div><div class="v">5.67 GiB</div><div class="s">3.8 GiB weights + 1.75 GiB conversation memory (KV cache)</div></div>
+    <div class="fig"><div class="k">Cold time to first call</div><div class="v">≈ 36 min</div><div class="s">2,171–2,195 s, before the agent does anything</div></div>
+    <div class="fig"><div class="k">Accuracy (laptop, 15 tasks)</div><div class="v">27/71 turns</div><div class="s">38% of turns right, but only 1 of 15 sessions fully done</div></div>
+  </div>
+  <h3>What the measurements told us</h3>
+  <ol class="reasons">
+    <li><b>Reading, not writing, is the cost.</b> 98% of the time is prefill, because the client re-sends the entire history and the model re-reads all of it every step. Work grows with the square of the number of steps.</li>
+    <li><b>BF16 is unusually slow on this chip.</b> Prefill ran at 1.45 tokens/s. Decode reached only 4.7 GB/s of memory traffic, a third of what the chip can do — so decode was limited by arithmetic, not memory. The Pi's Cortex-A76 has no BF16 instructions, so every weight is converted in software.</li>
+    <li><b>Bandwidth check.</b> The spec says decode should be memory-bandwidth-bound. We measured the memory bandwidth with STREAM (8.5 GB/s at the time) and showed BF16 decode used only about 55% of it — BF16 was compute-bound, which pointed straight at step S1.</li>
+  </ol>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="c4">
+  <div class="kicker">Chapter 4 · Presentation 1</div>
+  <h2>Why 38% of turns are right but only 1 in 15 sessions succeeds</h2>
+  <p>The spec asks us to find the cause of this gap <b>by experiment</b>. Our experiment: replay every test task with the <b>perfect history</b> from the answer key (an "oracle"), and ask two questions per turn — does the model get it right from a clean history, and does that history even fit in 16k tokens?</p>
+  <div class="figs">
+    <div class="fig"><div class="k">One get_stock_info output</div><div class="v worse">31,665 tokens</div><div class="s">Long number arrays; every digit is one token. Alone, it is bigger than the 16k context. 28 of 33 tasks need it.</div></div>
+    <div class="fig"><div class="k">Sessions that ran out of context</div><div class="v worse">10 of 15</div><div class="s">in the baseline free run</div></div>
+    <div class="fig"><div class="k">Tasks that fit 16k even with a perfect history</div><div class="v worse" id="o-base">3 of 15</div><div class="s">so most tasks could not succeed whatever the model did</div></div>
+  </div>
+  <div class="plain"><div class="t">The conclusion that drives the rest of the project</div><p>The model is not mainly failing because it is too small or too compressed. It fails because <b>the tools' outputs don't fit in its memory</b>. Speed steps (Chapter 6) make it faster without changing that, which is why accuracy stays at 27/71 through all of them. The fix for accuracy is <b>context management</b> (Chapter 7–8).</p></div>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="c5">
+  <div class="kicker">Chapter 5</div>
+  <h2>What exactly is the "lineage"?</h2>
+  <p class="lead">The lineage is the <b>single chain of changes</b> from the baseline to the final system. Every change is applied on top of the <b>last accepted</b> configuration, measured on the <b>same tasks</b> with the <b>full metric set</b>, and marked <b>kept</b> or <b>discarded</b> — discarded ones stay in the table with the reason.</p>
+  <p>For each step the spec wants four things: <b>(a)</b> the measurement that motivated it, <b>(b)</b> the exact change, reproducible by another group, <b>(c)</b> the effect on <i>every</i> metric, not just the one we targeted, and <b>(d)</b> why it had that effect, argued from profiles, memory layout or arithmetic.</p>
+  <div class="plain"><div class="t">In plain words</div><p>It is a lab notebook for one machine: "we noticed X, changed Y, here is what happened to speed, memory, energy and accuracy, and here is why." Each line builds on the previous kept line, so you can trace the final system back to the baseline one decision at a time.</p></div>
+  <h3>How the chain has grown</h3>
+  <div class="chain" id="chain"></div>
+  <p class="small">The lineage table itself is generated by <span class="tag" style="margin:0">analysis/lineage.py</span> from the raw run logs into <span class="tag" style="margin:0">results/lineage.md</span>; nobody types numbers into it. At Presentation 1 it had one row (S0); at Presentation 2 it had five (S0, S1, S2, S3, S2a). Status of future steps on this page updates itself as results arrive.</p>
+</section>
+
+<!-- 6 -->
+<section class="chapter" id="c6">
+  <div class="kicker">Chapter 6 · Presentation 2 (6 Dec)</div>
+  <h2>Four steps: from 18 hours to 22 minutes</h2>
+  <p>All numbers below are the same 5 Pi test tasks (101, 111, 113, 120, 130), so every row is directly comparable. Accuracy is checked on all 15 test tasks on the laptop.</p>
+
+  <div class="step">
+    <div class="top"><span class="id">S1</span><h3>Switch the weights from BF16 to F16</h3><span class="verdict kept">kept</span></div>
+    <div class="grid3">
+      <div><div class="t">The problem we measured</div><p>BF16 prefill at 1.45 tokens/s; decode used only a third of the memory bandwidth, so the chip was busy converting numbers, not moving them.</p></div>
+      <div><div class="t">Technical change</div><p>Converted the same checkpoint to F16 (<span class="tag" style="margin:0">convert_hf_to_gguf.py --outtype f16</span>). Same file size, same flags. The A76 has native FP16 SIMD but no BF16, so F16 uses fast hardware kernels.</p></div>
+      <div><div class="t">In plain words</div><p>Both are 16-bit number formats. The Pi's processor understands one of them natively and has to translate the other one in software — we switched to the one it speaks.</p></div>
+    </div>
+    <table>
+      <tr><th>Metric</th><th class="n">S0 (before)</th><th class="n">S1 (after)</th><th>Change</th></tr>
+      <tr><td>Wall time</td><td class="n">18 h 20 min</td><td class="n">1 h 05 min</td><td class="better">17× faster</td></tr>
+      <tr><td>Prefill speed (benchmark)</td><td class="n">1.45 tok/s</td><td class="n">38.6 tok/s</td><td class="better">27× faster</td></tr>
+      <tr><td>Decode speed (benchmark, empty context)</td><td class="n">1.15 tok/s</td><td class="n">3.39 tok/s</td><td class="better">2.9× faster</td></tr>
+      <tr><td>Energy</td><td class="n">402 kJ</td><td class="n">31.8 kJ</td><td class="better">−92%</td></tr>
+      <tr><td>Average power</td><td class="n">6.1 W</td><td class="n">8.1 W</td><td class="worse">+32% (busier CPU, but for far less time)</td></tr>
+      <tr><td>Peak memory</td><td class="n">5.67 GiB</td><td class="n">5.65 GiB</td><td class="same">same</td></tr>
+      <tr><td>Cold time to first call</td><td class="n">≈ 36 min</td><td class="n">2–2.5 min</td><td class="better">≈ 15× faster</td></tr>
+      <tr><td>Accuracy</td><td class="n">27/71 turns, 1/15</td><td class="n">27/71 turns, 1/15</td><td class="same">unchanged</td></tr>
+    </table>
+    <div class="why"><b>Why kept:</b> huge gain on time and energy, accuracy identical, no extra memory. Open caveat for the viva: F16 has a smaller range than BF16, so a check for weights that overflow F16 is still listed as to-do.</div>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="id">S2</span><h3>Keep one server running and turn on prompt caching</h3><span class="verdict kept">kept</span></div>
+    <div class="grid3">
+      <div><div class="t">The problem we measured</div><p>Even after S1, 81% of the time was prefill: the client re-sends the whole conversation every step, so the model re-reads thousands of tokens it has already read.</p></div>
+      <div><div class="t">Technical change</div><p>One persistent llama-server for all tasks; requests send <span class="tag" style="margin:0">cache_prompt: true</span> to slot 0, so the server reuses the KV cache for the matching prefix and only prefills new tokens.</p></div>
+      <div><div class="t">In plain words</div><p>Instead of re-reading the whole chat before every reply, the model remembers what it has already read and only reads the new message.</p></div>
+    </div>
+    <table>
+      <tr><th>Metric</th><th class="n">S1</th><th class="n">S2</th><th>Change</th></tr>
+      <tr><td>Wall time</td><td class="n">1 h 05 min</td><td class="n">19 min 50 s</td><td class="better">3.3× faster</td></tr>
+      <tr><td>Tokens the model had to read</td><td class="n">92,952</td><td class="n">9,833</td><td class="better">−89%</td></tr>
+      <tr><td>Energy</td><td class="n">31.8 kJ</td><td class="n">8.0 kJ</td><td class="better">−75%</td></tr>
+      <tr><td>Average power</td><td class="n">8.1 W</td><td class="n">6.7 W</td><td class="better">−17% (more time in lighter, memory-bound decode)</td></tr>
+      <tr><td>Peak memory</td><td class="n">5.65 GiB</td><td class="n">5.66 GiB</td><td class="same">same</td></tr>
+      <tr><td>Warm time to first call</td><td class="n">—</td><td class="n">108–110 s first task, 16–29 s later tasks</td><td class="better">system prompt stays cached</td></tr>
+      <tr><td>Accuracy / outputs</td><td class="n" colspan="2">byte-identical outputs on all 24 steps</td><td class="same">unchanged</td></tr>
+    </table>
+    <div class="why"><b>Why kept:</b> pure saving, identical behaviour. <b>Defect found:</b> the cache still missed on 19 of 19 steps after the first; 34% of processed tokens were avoidable. That became step S2a.</div>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="id">S3</span><h3>8-bit weights (Q8_0)</h3><span class="verdict prov">kept · provisional</span></div>
+    <div class="grid3">
+      <div><div class="t">The problem we measured</div><p>After S2, decode (writing) was 64% of the time. Benchmarks showed decode speed tracks how many bytes of weights are read per token.</p></div>
+      <div><div class="t">Technical change</div><p><span class="tag" style="margin:0">llama-quantize F16 → Q8_0</span>, stock, no calibration. Each block of 32 weights is stored as 8-bit integers plus one scale. File 4.07 → 2.17 GB. llama.cpp repacks it at load for the A76's dot-product instructions.</p></div>
+      <div><div class="t">In plain words</div><p>Store each number with half as many bits. Every word the model writes requires reading the whole model from memory, so a model half the size can be read twice as fast.</p></div>
+    </div>
+    <table>
+      <tr><th>Metric</th><th class="n">S2</th><th class="n">S3</th><th>Change</th></tr>
+      <tr><td>Decode speed (benchmark, empty context)</td><td class="n">3.39 tok/s</td><td class="n">6.33 tok/s</td><td class="better">1.9× faster</td></tr>
+      <tr><td>Decode speed (inside real sessions)</td><td class="n">1.82 tok/s</td><td class="n">2.37 tok/s</td><td class="better">+30%</td></tr>
+      <tr><td>Wall time, all 5 tasks</td><td class="n">19 min 50 s</td><td class="n">20 min 36 s</td><td class="worse">+4%</td></tr>
+      <tr><td>Wall time, 4 tasks that took the same path</td><td class="n">17 min 43 s</td><td class="n">13 min 02 s</td><td class="better">−26%</td></tr>
+      <tr><td>Energy (5 tasks)</td><td class="n">7.96 kJ</td><td class="n">7.78 kJ</td><td class="better">−2% (−30% on same-path tasks)</td></tr>
+      <tr><td>Peak memory</td><td class="n">5.66 GiB</td><td class="n">5.13 GiB</td><td class="better">−0.53 GiB</td></tr>
+      <tr><td>Model load time</td><td class="n">3–4 s</td><td class="n">19–20 s</td><td class="worse">slower (repacking)</td></tr>
+      <tr><td>Accuracy (laptop, 15 tasks)</td><td class="n">27/71, 1/15</td><td class="n">27/71, 1/15</td><td class="same">unchanged</td></tr>
+    </table>
+    <div class="why"><b>Why the total barely moved:</b> on task 120 the 8-bit model made a different choice at one step (place an order instead of fetching the giant stock output), so that session ran much longer instead of crashing out of context. Same prompt, different decision — a rounding effect at a near-tie, seen identically on the laptop. <b>Why "provisional":</b> 9–10 of 15 sessions overflow before quantization can matter, so accuracy can't yet tell F16 and Q8_0 apart; and peak memory double-counts the file and its repacked copy.</div>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="id">S2a</span><h3>Append-only prompts (fixing the cache misses)</h3><span class="verdict kept">kept, with explanation</span></div>
+    <div class="grid3">
+      <div><div class="t">The problem we measured</div><p>In S3, 24 of 24 steps after the first missed the cache; 28% of processed tokens were avoidable. Each miss started exactly where an earlier reply began.</p></div>
+      <div><div class="t">Technical change</div><p>Qwen3's chat template re-renders old replies <i>without</i> their empty <span class="tag" style="margin:0">&lt;think&gt;&lt;/think&gt;</span> block, so the text no longer matches the cache. <span class="tag" style="margin:0">--append-prompt</span> builds each prompt as previous prompt + model output + new message, never re-rendering history.</p></div>
+      <div><div class="t">In plain words</div><p>The chat software was quietly rewriting old messages, so the model's memory no longer matched and it had to re-read. We stopped rewriting history.</p></div>
+    </div>
+    <table>
+      <tr><th>Metric</th><th class="n">S3</th><th class="n">S2a</th><th>Change</th></tr>
+      <tr><td>Steps that reused the cache</td><td class="n">0 of 24</td><td class="n">20 of 20</td><td class="better">fixed</td></tr>
+      <tr><td>Avoidable re-reading</td><td class="n">28%</td><td class="n">6%</td><td class="better">−22 points</td></tr>
+      <tr><td>Tokens the model had to read</td><td class="n">11,918</td><td class="n">10,046</td><td class="better">−16%</td></tr>
+      <tr><td>Wall time</td><td class="n">20 min 36 s</td><td class="n">22 min 13 s</td><td class="worse">+8%</td></tr>
+      <tr><td>Energy</td><td class="n">7.78 kJ</td><td class="n">8.35 kJ</td><td class="worse">+7%</td></tr>
+      <tr><td>Peak memory</td><td class="n">5.13 GiB</td><td class="n">5.28 GiB</td><td class="worse">+0.15 GiB (one longer prompt)</td></tr>
+      <tr><td>Accuracy (laptop, 15 tasks)</td><td class="n">27/71, 1/15</td><td class="n">27/71, 1/15</td><td class="same">unchanged in total</td></tr>
+    </table>
+    <div class="why"><b>Why slower even though the fix works:</b> (1) the model now sees slightly different history, so on task 113 it fetched a giant watchlist and wrote a 599-token answer instead of 112 tokens (+8 min 39 s on one task) — the same happens with F16, so it's the prompt, not quantization; (2) prefills of fewer than ~64 new tokens hit a slow path in llama.cpp (≈ 6.7 tok/s instead of ≈ 23 tok/s), and the fix makes most prefills that small. <b>Why kept:</b> it removes a real bug — the client was showing the model a history different from what it had produced. It is kept for correctness, and we say openly that it did not make these 5 tasks faster.</div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="c7">
+  <div class="kicker">Chapter 7 · 6 Dec → today</div>
+  <h2>Since Presentation 2: fixing the bench, then attacking the real problem</h2>
+  <h3>Making the measurements trustworthy</h3>
+  <table>
+    <tr><th>What we found</th><th>What we did</th><th>Result</th></tr>
+    <tr><td>The old power supply sagged to 4.84 V under load (that triggers throttling, which invalidates numbers)</td><td>Switched to the official 27 W supply; 10-minute 4-core stress test</td><td class="better">5.08–5.12 V, max 65 °C, throttle flags 0x0</td></tr>
+    <tr><td>Models loaded from the SD card at ~70 MB/s; cold start slow</td><td>Moved the Pi to boot and store models on a USB 3.0 drive (175–200 MB/s)</td><td class="better">model load 21.6–32.1 s → 16.6 s. But ~86 s of the 1 min 50 s cold start is reading the 3k-token system prompt, so storage is a small lever.</td></tr>
+    <tr><td>STREAM said 8.5 GB/s, yet our decode moves ~13.7 GB/s — the reference must be wrong</td><td>Re-ran STREAM with an optimized build (Night 0)</td><td id="stream-res">9.0 GB/s on 1 thread, 7.2 GB/s on 4 — still lower than decode; must be explained in the viva</td></tr>
+    <tr><td>The first overnight run hung for hours on a password prompt (setting the CPU governor needs sudo)</td><td>Scripts now <i>check</i> the governor and abort instead of asking</td><td class="better">Night 0 relaunched and ran unattended</td></tr>
+  </table>
+  <h3>Analysis that chose the next steps</h3>
+  <ol class="reasons">
+    <li><b>Context is the bottleneck for accuracy</b> (Chapter 4). → Tool-output compaction, S5.</li>
+    <li><b>81% of decode time is spent writing final answers</b>, which BFCL does not score; some answers re-list whole watchlists up to the 512-token limit. Tool calls themselves never exceed 69 tokens. → Answer cap, S6.</li>
+    <li><b>At long context, decode slows sharply</b>: with our setting (Q8_0, 16-bit KV, flash attention on, which is llama.cpp's default here), the model writes 6.3 tokens/s with an empty context but under 1 token/s (0.87) with 15k tokens already in memory, because every token reads the whole KV cache (Night 0 llama-bench). Turning flash attention off keeps 2.4 tokens/s at 15k. → Flash attention off (S4b) and KV-cache experiments (S8).</li>
+    <li>Threads and core pinning were never measured; we always used 4 threads. → S4 (required by the spec).</li>
+  </ol>
+  <h3>S5: tool-output compaction (written, measured on the laptop)</h3>
+  <div class="grid3">
+    <div><div class="t">Technical change</div><p><span class="tag" style="margin:0">harness/compact.py</span>: any list of more than 8 numbers becomes {count, first 3, last 3, min, max, mean}. One rule for every tool, no per-task tricks. S5b also shortens any other list longer than 32 items (first 29, a marker, last 3). Only what the model <i>sees</i> changes; tool backends and scoring don't.</p></div>
+    <div><div class="t">In plain words</div><p>Instead of pasting 2,000 daily prices into the chat, paste "2,000 prices, from X to Y, average Z". The model rarely needs every number, and now the conversation fits in its memory.</p></div>
+    <div><div class="t">What it does to the size</div><p>One get_stock_info output: <b>31.7k characters → about 350</b>. Total tool output on the test split: 340k → 153k characters.</p></div>
+  </div>
+  <p style="margin-top:16px"><b>Does the correct history now fit in 16k?</b> (perfect-history replay on the 15 test tasks)</p>
+  <div id="oracle-table"></div>
+</section>
+
+<!-- 8 -->
+<section class="chapter" id="c8">
+  <div class="kicker">Chapter 8 · live</div>
+  <h2>Right now: what each machine is doing, and why</h2>
+  <p>This chapter updates itself every few seconds from the laptop's run folders and the Pi (over SSH).</p>
+  <div class="two">
+    <div><h3 class="lapc" style="margin-top:0">💻 Laptop</h3><div id="now-lap"></div></div>
+    <div><h3 class="pic" style="margin-top:0">🍓 Raspberry Pi</h3><div id="pi-health" class="small"></div><div id="now-pi"></div></div>
+  </div>
+  <h3>Results arriving now</h3>
+  <div id="live-results"></div>
+</section>
+
+<!-- 9 -->
+<section class="chapter" id="c9">
+  <div class="kicker">Chapter 9</div>
+  <h2>Why we keep running the same things again</h2>
+  <p>Repeating runs is not wasted effort; each repeat answers a specific question the grading asks for.</p>
+  <ol class="reasons">
+    <li><b>The same 5 tasks run on the Pi for every step.</b> A lineage delta only means something if "before" and "after" ran the same tasks on top of the last kept configuration. Change the tasks and you can't tell whether the change or the tasks made the difference.</li>
+    <li><b>Every configuration runs again on the laptop on all 15 test tasks.</b> The Pi can't afford 15 tasks per step (the baseline alone averaged 3 h 40 min per task). The laptop gives the accuracy; the 30/30 Pi–laptop agreement shows that's valid.</li>
+    <li><b>S5a runs on dev tasks first, then on test tasks.</b> Dev is where we check the idea works and fix bugs; test is only measured, never tuned on. Running both is how we prove we didn't tune on test.</li>
+    <li><b>S2a was also run on F16, not just Q8_0.</b> To prove the task-113 slowdown came from the prompt change and not from 8-bit rounding (it happened on F16 too).</li>
+    <li><b>Night 0 ran twice.</b> The first attempt hung on a password prompt; nothing it produced is used.</li>
+    <li><b>STREAM and cold start were re-measured.</b> The old bandwidth number contradicted decode speed, and the Pi's storage changed from SD card to USB, which changes cold start.</li>
+    <li><b>Each new step re-runs the Pi tasks again</b> because the previous step changed the base. S5 will be measured on top of S2a; S6 on top of S5; and so on.</li>
+  </ol>
+</section>
+
+<!-- 10 -->
+<section class="chapter" id="c10">
+  <div class="kicker">Chapter 10 · until the demo (20 Dec)</div>
+  <h2>What we will do next, on which machine, and why</h2>
+  <p>Status badges update themselves when result files appear. "Expected" effects are predictions from measurements so far, not results.</p>
+  <div id="future"></div>
+  <h3>Options we considered but are not pursuing (and why)</h3>
+  <table>
+    <tr><th>Option</th><th>Why not (for now)</th></tr>
+    <tr><td>Per-turn tool-schema retrieval (show only relevant tools)</td><td>Changes the start of the prompt every turn, which breaks prompt caching — the biggest win we have.</td></tr>
+    <tr><td>Summarizing the conversation</td><td>Needs extra model calls on a slow device; compaction gets the size down without any model work.</td></tr>
+    <tr><td>Speculative decoding / grammar-constrained calls</td><td>Optional in the spec; calls are short (≤ 69 tokens) and already 100% valid in most runs, so the payoff is in answers and context, not calls.</td></tr>
+    <tr><td>Larger model (4B / 8B) at low precision</td><td>Optional size-selection experiment; only if time remains after the required steps.</td></tr>
+    <tr><td>Thinking mode on</td><td>Suggested by the TA; would multiply generated tokens on a device where decode is the slow part. Open team decision.</td></tr>
+  </table>
+</section>
+
+<!-- 11 -->
+<section class="chapter" id="c11">
+  <div class="kicker">Chapter 11</div>
+  <h2>Past · present · future: the setup side by side</h2>
+  <div class="scroll"><table id="compare">
+    <tr><th></th><th>Start (S0, Presentation 1)</th><th>Now (S2a, accepted since Presentation 2)</th><th>Target for the demo</th></tr>
+    <tr><td><b>Weights</b></td><td>BF16, 4.07 GB</td><td>Q8_0, 2.17 GB</td><td>best of Q8_0 / 4-bit (≈ 1.1 GB) by S7's rule; possibly AWQ (S9)</td></tr>
+    <tr><td><b>Server and cache</b></td><td>re-send everything, no cache</td><td>persistent server, prompt cache, append-only prompts</td><td>same, plus saved system-prompt cache for cold start (optional)</td></tr>
+    <tr><td><b>Tool outputs</b></td><td>raw (one output = 31,665 tokens)</td><td>raw</td><td>compacted (S5a or S5b)</td></tr>
+    <tr><td><b>Answer length</b></td><td>up to 512 tokens</td><td>up to 512 tokens</td><td>capped at 160 if accuracy holds (S6)</td></tr>
+    <tr><td><b>Threads</b></td><td>4</td><td>4</td><td>chosen by S4's energy rule</td></tr>
+    <tr><td><b>KV cache</b></td><td>16-bit, 16k</td><td>16-bit, 16k</td><td>16-bit or 8-bit, decided on early-detail tasks (S8)</td></tr>
+    <tr><td><b>Wall time, 5 Pi tasks</b></td><td>18 h 20 min</td><td>22 min 13 s <span class="better">(50× faster)</span></td><td id="fut-wall">to be measured — sessions should run <i>further</i> once they stop overflowing, so time per task may go up while success goes up</td></tr>
+    <tr><td><b>Energy, 5 Pi tasks</b></td><td>402 kJ</td><td>8.35 kJ <span class="better">(48× less)</span></td><td>to be measured</td></tr>
+    <tr><td><b>Peak memory</b></td><td>5.67 GiB</td><td>5.28 GiB</td><td>expected lower: smaller weights, smaller prompts</td></tr>
+    <tr><td><b>Cold time to first call</b></td><td>≈ 36 min</td><td>1 min 50 s (USB storage)</td><td>expected lower with a saved system-prompt cache</td></tr>
+    <tr><td><b>Accuracy (laptop, 15 test tasks)</b></td><td>27/71 turns (38%), 1/15 sessions</td><td>27/71 turns (38%), 1/15 sessions</td><td id="fut-acc">expected higher: compaction removes most context overflows</td></tr>
+  </table></div>
+  <div class="plain"><div class="t">The one-line summary</div><p>So far we made the agent about <b>50× faster and 48× cheaper in energy without changing a single answer</b>. The final stretch is about making it <b>answer more tasks correctly</b> (by fitting the conversation in memory) while keeping, and ideally extending, those savings.</p></div>
+</section>
+
+<!-- 12 -->
+<section class="chapter" id="c12">
+  <div class="kicker">Chapter 12</div>
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>Token</dt><dd>A piece of text the model reads or writes, roughly ¾ of a word. Numbers are expensive: Qwen3 uses one token per digit.</dd>
+    <dt>Prefill</dt><dd>The model reading the prompt. Limited by arithmetic (compute-bound). Many tokens are processed together, so it's much faster per token than decode.</dd>
+    <dt>Decode</dt><dd>The model writing its answer, one token at a time. Each token reads all the weights and the whole KV cache from memory, so it's limited by memory bandwidth.</dd>
+    <dt>KV cache</dt><dd>The model's working memory of the conversation so far: 112 KiB per token for Qwen3-1.7B at 16-bit, 1.75 GiB at 16k tokens.</dd>
+    <dt>Context (16k)</dt><dd>The maximum conversation length the model can hold. Going over it ends the session ("context overflow").</dd>
+    <dt>Prompt caching</dt><dd>Reusing the KV cache for the part of the prompt that hasn't changed, so only new tokens are read.</dd>
+    <dt>BF16 / F16 / Q8_0 / Q4</dt><dd>Number formats for the weights: two 16-bit formats, 8-bit and 4-bit. Fewer bits = smaller, faster, slightly less precise.</dd>
+    <dt>imatrix</dt><dd>Calibration data telling the quantizer which weights matter most, so they're rounded more carefully.</dd>
+    <dt>BFCL</dt><dd>Berkeley Function-Calling Leaderboard: the benchmark whose tasks, tools and checker we use.</dd>
+    <dt>Turn / session</dt><dd>A turn is one user request; a session is a whole task with several turns.</dd>
+    <dt>Oracle replay</dt><dd>Running each turn from the perfect history in the answer key, to separate "the model can't" from "the history doesn't fit".</dd>
+    <dt>Throttling</dt><dd>The Pi slowing itself down when too hot or under-powered. Any throttled run is thrown out.</dd>
+    <dt>PMIC</dt><dd>The Pi's power-management chip; we read voltage × current on its rails to measure power.</dd>
+  </dl>
+</section>
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (n, d=0) => n == null || isNaN(n) ? "–" : Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const dur = s => { if (s == null || isNaN(s)) return "–"; if (s < 60) return Math.round(s) + " s";
+  s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? `${h} h ${String(m).padStart(2,"0")} min` : `${m} min ${String(x).padStart(2,"0")} s`; };
+const ago = t => { if(!t) return "–"; const s = Date.now()/1000 - t; return s < 60 ? Math.round(s)+" s ago" : s < 3600 ? Math.round(s/60)+" min ago" : dur(s)+" ago"; };
+const task = t => String(t||"").replace("multi_turn_long_context_","BFCL task ").replace("custom_long_context_","custom task ");
+const pct = (a,b) => b ? Math.round(100*a/b) + "%" : "–";
+
+/* lineage chain: past steps fixed, future steps take their status from the plan items */
+const CHAIN = [
+  {era:"Presentation 1"},
+  {id:"S0", d:"BF16 baseline, no cache", st:"kept", label:"baseline"},
+  {era:"Presentation 2"},
+  {id:"S1", d:"BF16 → F16 weights", st:"kept", label:"kept"},
+  {id:"S2", d:"persistent server + prompt cache", st:"kept", label:"kept"},
+  {id:"S3", d:"Q8_0 weights", st:"prov", label:"kept (provisional)"},
+  {id:"S2a", d:"append-only prompts", st:"kept", label:"kept"},
+  {era:"Toward the final (20 Dec)"},
+  {id:"S4", d:"threads / core pinning", match:"Write up S4"},
+  {id:"S5", d:"tool-output compaction", match:"S5 on the Pi"},
+  {id:"S6", d:"answer cap 160 tokens", match:"S6 on the Pi"},
+  {id:"S7", d:"4-bit + own-trace imatrix", match:"S7 on the Pi"},
+  {id:"S8", d:"KV-cache quantization", match:"S8:"},
+  {id:"S9", d:"AWQ / LoRA compression", match:"S9:"},
+  {id:"Final", d:"full test split + demo", match:"Final stack"},
+];
+const stMap = {done:["kept","measured"], running:["run","measuring now"], partial:["run","in progress"], pending:["pend","planned"]};
+
+function renderChain(st){
+  const items = (st.plan && st.plan.items) || [];
+  let h = "", first = true;
+  for (const c of CHAIN) {
+    if (c.era) { h += `<div class="era">${esc(c.era)}</div>`; first = true; continue; }
+    let cls = c.st, label = c.label;
+    if (c.match) {
+      const it = items.find(i => i.title.startsWith(c.match));
+      const s = it ? it.auto_status : "pending";
+      [cls, label] = stMap[s] || stMap.pending;
+    }
+    h += `${first ? "" : '<span class="arrow">→</span>'}<div class="node ${cls}"><div class="n">${esc(c.id)}</div><div class="d">${esc(c.d)}</div><div class="st">${esc(label)}</div></div>`;
+    first = false;
+  }
+  $("chain").innerHTML = h;
+}
+
+function renderOracle(st){
+  const or = (st.laptop.runs||[]).filter(r=>r.oracle && r.oracle.turns===71).sort((a,b)=>a.mtime-b.mtime);
+  const label = n => /s5b/.test(n) ? "S5b: + list cap 32" : /s5a/.test(n) ? "S5a: numbers compacted" : /16k/.test(n) ? "Baseline (raw outputs), 16k run" : "Baseline (raw outputs)";
+  $("oracle-table").innerHTML = `<table><tr><th>Tool outputs</th><th class="n">Turns that fit 16k</th><th class="n">Tasks that fit completely</th><th class="n">Largest prompt</th></tr>${
+    or.filter(r=>!/16k/.test(r.name)).map(r=>{const o=r.oracle; return `<tr><td>${label(r.name)}</td><td class="n"><b>${o.fit16}/${o.turns}</b> (${pct(o.fit16,o.turns)})</td><td class="n">${o.tasks_fit}/${o.tasks}</td><td class="n">${fmt(o.max_tokens)} tokens</td></tr>`}).join("")}</table>
+    <p class="small">With S5b every turn of every test task fits; the largest prompt drops from ~43k to ~7k tokens. Whether the model then <i>answers</i> correctly is what the runs in Chapter 8 measure.</p>`;
+}
+
+function liveCard(it){
+  const l = it.live || {};
+  let p = "";
+  if (l.type === "run") {
+    const c = l.current || {};
+    p = `<div class="bar"><i style="width:${l.total ? (100*l.done/l.total).toFixed(1) : 0}%"></i></div>
+      <div class="prog"><span><b>${l.done} of ${l.total ?? "?"}</b> tasks finished</span><span>${l.eta_s ? "about <b>"+dur(l.eta_s)+"</b> left" : ""}</span></div>
+      ${c.task ? `<div class="small">Working on ${esc(task(c.task))}, turn ${(c.turn??0)+1} · last step ${ago(c.t_end)}</div>` : ""}
+      ${l.turns != null ? `<div class="small">So far: ${l.success}/${l.done} sessions fully done, ${l.turns_ok}/${l.turns} turns right (${pct(l.turns_ok,l.turns)}), ${l.overflows} ran out of context.</div>` : ""}`;
+  } else if (l.type === "bench") {
+    const f = (l.done + (l.tests ? (l.tests_done||0)/l.tests : 0)) / Math.max(1,l.total);
+    p = `<div class="bar"><i style="width:${(100*f).toFixed(1)}%"></i></div>
+      <div class="prog"><span><b>${l.done} of ${l.total}</b> benchmarks finished</span><span>now ${esc(l.now)} (${l.tests_done||0}/${l.tests||"?"} measurements)</span></div>`;
+  }
+  return `<div class="livebox"><h4>${esc(it.title)}</h4>${p}<p class="small" style="margin-top:8px"><b>Why:</b> ${esc(it.why)}</p></div>`;
+}
+
+function renderNow(st){
+  const items = (st.plan.items||[]).filter(i=>i.auto_status==="running");
+  const pi = st.pi || {};
+  for (const m of ["laptop","pi"]) {
+    const xs = items.filter(i=>i.machine===m);
+    let h = xs.map(liveCard).join("");
+    if (m === "laptop") {
+      const known = new Set(xs.map(i=>i.live && i.live.run));
+      for (const r of (st.laptop.runs||[]).filter(r=>r.status==="running" && !known.has(r.name)))
+        h += `<div class="livebox"><h4>Harness run ${esc(r.tag)}</h4><div class="prog"><span>${r.summary.done} of ${r.expected??"?"} tasks</span></div></div>`;
+    }
+    if (!h) h = `<div class="idle">${m === "pi" ? (pi.ok ? "Idle — the Pi is free for the next measurement." : "Can't reach the Pi right now.") : "Idle — nothing running on the laptop."}</div>`;
+    $(m === "laptop" ? "now-lap" : "now-pi").innerHTML = h;
+  }
+  $("pi-health").innerHTML = pi.ok ? `<p class="small">${fmt(pi.temp_c,1)} °C · throttling ${pi.throttled==="0x0" ? "none" : esc(pi.throttled)} · ${fmt(pi.power_w,1)} W · governor ${esc(pi.governor)} · checked ${ago(pi.t)}</p>` : "";
+}
+
+function renderLiveResults(st){
+  const runs = st.laptop.runs || [];
+  const s5 = runs.filter(r=>r.where==="laptop" && /^s5|^s6|^s7|^s8/.test(r.tag) && !r.oracle && r.summary.done);
+  const base = runs.find(r=>r.name.startsWith("q8-cache-append-host"));
+  let h = "";
+  if (s5.length) {
+    h += `<p><b>Accuracy with the new steps (laptop)</b>, compared with the accepted configuration S2a on the same split.</p><table><tr><th>Run</th><th>Split</th><th class="n">Tasks done</th><th class="n">Sessions fully done</th><th class="n">Turns right</th><th class="n">Ran out of context</th></tr>`;
+    if (base) { const s = base.summary; h += `<tr><td>S2a (accepted, raw outputs)</td><td>test</td><td class="n">${s.done}/15</td><td class="n">${s.success}/${s.done}</td><td class="n">${s.turns_ok}/${s.turns} (${pct(s.turns_ok,s.turns)})</td><td class="n">${s.overflows}</td></tr>`; }
+    for (const r of s5) { const s = r.summary;
+      h += `<tr><td>${esc(r.tag)}${r.status==="running" ? '<span class="tag">running</span>' : ""}</td><td>${esc(r.split)}</td><td class="n">${s.done}/${r.expected??"?"}</td><td class="n">${s.success}/${s.done}</td><td class="n">${s.turns_ok}/${s.turns} (${pct(s.turns_ok,s.turns)})</td><td class="n">${s.overflows}</td></tr>`; }
+    h += `</table><p class="small">A partial run covers only the tasks finished so far, so compare the final numbers once it reaches 15/15.</p>`;
+  }
+  // Night 0 benches
+  const br = (st.pi && st.pi.bench_results) || {}, latest = pre => { const o = {}; for (const [n,v] of Object.entries(br)) { const t = n.replace(/_\d{8}_\d{6}$/,""); if (pre(t) && (!o[t] || n > o[t].n)) o[t] = {n, ...v}; } return o; };
+  const get = (b, test, d) => { const x = (b.tests||[]).find(z=>z.test.startsWith(test) && z.depth===d); return x ? x.tps : null; };
+  const dec = latest(t=>t.startsWith("thr-dec-")), pp = latest(t=>t.startsWith("thr-") && !t.startsWith("thr-dec"));
+  if (Object.keys(dec).length) {
+    const name = k => k.replace(/thr-(dec-)?t/,"").replace("3-pin123","3 pinned to cores 1–3") + (/pin/.test(k) ? "" : " thread" + (k.endsWith("t1") ? "" : "s"));
+    h += `<p style="margin-top:22px"><b>S4 · threads (Pi, Night 0)</b> — decode should be memory-bound, so fewer threads might write just as fast for less energy.</p>
+    <table><tr><th>Threads</th><th class="n">Reading speed (prefill)</th><th class="n">Writing speed (decode)</th><th class="n">Energy per written token</th></tr>${
+      Object.keys(dec).sort().map(k=>{const b=dec[k], p=pp[k.replace("thr-dec-","thr-")]||{}, e=(b.energy||[])[0]||{}, tg=get(b,"tg",0);
+        return `<tr><td>${esc(name(k))}</td><td class="n">${fmt(get(p,"pp",0),1)} tok/s</td><td class="n">${fmt(tg,2)} tok/s</td><td class="n">${e.mean_w&&tg?fmt(e.mean_w/tg,2)+" J":"–"}</td></tr>`}).join("")}</table>
+    <p class="small">Writing speed is nearly flat from 1 to 3 threads (memory-bound, as expected), so 1 thread uses the least energy per token. But reading is ~2.7× slower on 1 thread, and agent turns read a lot — the S4 decision has to weigh both, using whole-session energy.</p>`;
+  }
+  const kv = latest(t=>t.startsWith("kv-"));
+  if (Object.keys(kv).length) {
+    const lab = k => k.replace("kv-","").replace("fa0","flash attention off").replace("fa1","flash attention on").replace("-f16-32k",", 16-bit KV, 28k").replace("-q8q8-32k",", 8-bit KV, 28k").replace("-q8q8",", 8-bit KV").replace("-q8q4",", 8/4-bit KV").replace("-f16",", 16-bit KV");
+    const ds = [...new Set(Object.values(kv).flatMap(b=>(b.tests||[]).map(x=>x.depth)))].sort((a,b)=>a-b);
+    h += `<p style="margin-top:22px"><b>KV cache vs conversation length (Pi, Night 0)</b> — writing speed (tokens/s) after the given number of tokens is already in memory.</p>
+    <table><tr><th>Setting</th>${ds.map(d=>`<th class="n">${fmt(d)} tokens</th>`).join("")}</tr>${
+      Object.keys(kv).sort().map(k=>`<tr><td>${esc(lab(k))}</td>${ds.map(d=>`<td class="n">${fmt(get(kv[k],"tg",d),2)}</td>`).join("")}</tr>`).join("")}</table>
+    <p class="small">Every written token reads the whole KV cache, so writing slows as the conversation grows. These benchmarks decide whether a smaller KV cache (S8) is worth testing in real sessions.</p>`;
+  }
+  $("live-results").innerHTML = h || `<p class="small">No new results yet.</p>`;
+}
+
+const FUTURE = [
+  {match:"Write up S4", id:"S4", expect:"A thread setting chosen by a rule fixed before the data: lowest energy per token among settings within 5% of the fastest — now also weighing prefill, which favours 3–4 threads."},
+  {match:"S5a accuracy on the frozen", id:"S5a (laptop)", expect:"Fewer sessions ending in context overflow, so more turns and sessions right."},
+  {match:"S5b accuracy", id:"S5b (laptop)", expect:"Every turn fits 16k; check that shortened name lists don't hide something the model needs."},
+  {match:"S5 on the Pi", id:"S5 (Pi)", expect:"Less to read per step and a smaller KV cache → faster steps; but sessions run longer instead of crashing, so total time may rise. Success per kJ is the fair comparison."},
+  {match:"S6: cap answer", id:"S6 (laptop)", expect:"No accuracy change (answers aren't scored); dropped if any answer that was right becomes wrong."},
+  {match:"S6 on the Pi", id:"S6 (Pi)", expect:"≈ 20% less wall time, since most decode time is spent on long answers."},
+  {match:"S7: build 4-bit", id:"S7 (laptop)", expect:"Weights ≈ 1.1 GB; own-trace imatrix should drift less from F16 than generic text (that comparison is a spec requirement either way)."},
+  {match:"S7 on the Pi", id:"S7 (Pi)", expect:"Faster decode at short context if the 4-bit kernels are efficient without i8mm; kept only if accuracy stays within 1 turn of Q8_0."},
+  {match:"S8:", id:"S8 (Pi)", expect:"Less memory; speed effect depends on Night 0. Any KV type that loses an early detail is discarded."},
+  {match:"S9:", id:"S9 (laptop → Pi)", expect:"AWQ compared with plain quantization at the same format, on quality and speed."},
+  {match:"Cold start", id:"optional", expect:"Cold time to first call well below the current 1 min 50 s by skipping the system-prompt prefill."},
+  {match:"Final stack", id:"Final (Pi)", expect:"All 15 test tasks with the final stack, cold start measured, then the live demo on an unseen task."},
+  {match:"Plots, slides", id:"Write-up", expect:"Pareto plots (energy vs success, time vs accuracy), slides for 20 Dec, report for 24 Dec."},
+];
+function renderFuture(st){
+  const items = st.plan.items || [];
+  $("future").innerHTML = FUTURE.map(f => {
+    const it = items.find(i => i.title.startsWith(f.match)); if (!it) return "";
+    const s = it.auto_status, v = {done:["kept","done"], running:["run","running now"], partial:["run","started"], pending:["pend","planned"]}[s] || ["pend","planned"];
+    return `<div class="step"><div class="top"><span class="id">${esc(f.id)}</span><h3>${esc(it.title)}</h3><span class="verdict ${v[0]}">${v[1]}</span></div>
+      <div class="grid3"><div><div class="t">Where and what</div><p><b class="${it.machine==="pi"?"pic":"lapc"}">${it.machine==="pi"?"🍓 Pi":"💻 Laptop"}</b> — ${esc(it.what)}</p></div>
+      <div><div class="t">Why</div><p>${esc(it.why)}</p></div>
+      <div><div class="t">Expected</div><p>${esc(f.expect)}</p></div></div>
+      ${it.needs ? `<div class="why"><b>Waits for:</b> ${esc(it.needs)}</div>` : ""}</div>`;
+  }).join("");
+}
+
+function renderHeader(st){
+  const pi = st.pi || {};
+  $("d-lap").className = "dot " + ((st.laptop.runs||[]).some(r=>r.status==="running") ? "run" : "ok");
+  $("s-lap").textContent = "laptop " + ((st.laptop.runs||[]).filter(r=>r.status==="running").length || "idle") + ((st.laptop.runs||[]).some(r=>r.status==="running") ? " running" : "");
+  $("d-pi").className = "dot " + (!pi.ok ? "bad" : pi.busy ? "run" : "ok");
+  $("s-pi").textContent = !pi.ok ? "Pi unreachable" : pi.busy ? "Pi measuring" : "Pi idle";
+}
+
+async function tick(){
+  try {
+    const st = await (await fetch("/api/state", {cache:"no-store"})).json();
+    for (const f of [renderHeader, renderChain, renderOracle, renderNow, renderLiveResults, renderFuture]) { try { f(st); } catch (e) { console.error(f.name, e); } }
+  } catch (e) { $("s-pi").textContent = "dashboard server stopped"; }
+}
+tick(); setInterval(tick, 8000);
+</script>
+</body>
+</html>

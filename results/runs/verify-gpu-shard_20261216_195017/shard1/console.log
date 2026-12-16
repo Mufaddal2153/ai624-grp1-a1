@@ -1,0 +1,5 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\verify-gpu-shard_20261216_195017\shard1
+   1 tasks, 0 already done, 1 to run
+   server ready in 45.3s
+-- [1/1] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=164.42s error=None

@@ -1,0 +1,24 @@
+Command terminated by signal 9
+	Command being timed: "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench -m models/Qwen3-1.7B-Q8_0.gguf -p 512 -n 128 -d 28672 -t 4 -r 1 -ctk f16 -ctv f16 -o jsonl -fa on"
+	User time (seconds): 9118.93
+	System time (seconds): 2.94
+	Percent of CPU this job got: 394%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 38:33.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7846656
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 38
+	Minor (reclaiming a frame) page faults: 544304
+	Voluntary context switches: 21032
+	Involuntary context switches: 295338
+	Swaps: 0
+	File system inputs: 13152
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 16384
+	Exit status: 0

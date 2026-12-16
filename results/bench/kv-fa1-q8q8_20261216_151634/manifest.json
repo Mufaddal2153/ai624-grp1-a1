@@ -1,0 +1,44 @@
+{
+  "tag": "kv-fa1-q8q8",
+  "forced": false,
+  "runs": [
+    {
+      "model": "/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-Q8_0.gguf",
+      "model_bytes": 2165039488,
+      "model_mtime": 1796466696,
+      "exit_code": 0,
+      "t_start": 1797416221.888166,
+      "t_end": 1797422137.85113,
+      "wall_s": 5915.96,
+      "temp_start_c": 51.8,
+      "temp_end_c": 65.0,
+      "throttled_after": "0x0",
+      "throttle_flag": false,
+      "cooldown_ok": true,
+      "peak_rss_kb": 6043280,
+      "cmd": [
+        "/home/ai624-grp1/ai624-grp1-a1/llama.cpp/build/bin/llama-bench",
+        "-m",
+        "models/Qwen3-1.7B-Q8_0.gguf",
+        "-p",
+        "512",
+        "-n",
+        "128",
+        "-d",
+        "0,8192,15360",
+        "-t",
+        "4",
+        "-r",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "-o",
+        "jsonl",
+        "-fa",
+        "on"
+      ]
+    }
+  ]
+}

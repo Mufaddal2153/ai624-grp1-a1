@@ -1,0 +1,11 @@
+0.00.002.205 I srv  llama_server: initializing ...
+0.00.013.333 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.013.683 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.021.481 I srv    load_model: loading model 'C:\Dev\Personal\ai624-grp1-a1\models\Qwen3-1.7B-Q8_0.gguf'
+0.00.314.807 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.512.543 W llama_context: n_ctx_seq (65536) > n_ctx_train (40960) -- possible training context overflow
+0.02.957.477 I cmn          init: llama threadpool init, n_threads = 4
+0.03.703.469 W srv    load_model: the slot context (65536) exceeds the training context of the model (40960) - capping
+0.04.644.628 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 40960, kv_unified = 'false'
+0.04.652.940 I srv  server_run_i: model loaded
+0.04.652.950 I srv  server_on_li: listening on http://127.0.0.1:8081

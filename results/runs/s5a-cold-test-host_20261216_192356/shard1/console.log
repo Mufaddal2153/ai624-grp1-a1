@@ -1,0 +1,8 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\s5a-cold-test-host_20261216_192356\shard1
+   5 tasks, 0 already done, 5 to run
+   server ready in 5.6s
+-- [1/5] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3786 wall=705.97s error=None
+-- [2/5] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=721.86s error=None
+-- [3/5] multi_turn_long_context_120 (3 turns)

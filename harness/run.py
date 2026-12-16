@@ -156,8 +156,11 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                     diverge_at = next((i for i, (a, b) in enumerate(zip(prompt, expected)) if a != b),
                                       min(len(prompt), len(expected)))
             try:
+                # --cold-task-start: the task's first request reuses nothing from the previous task, so a task's
+                # output does not depend on which task ran before it (task order, sharding, resume).
+                cold = getattr(cfg, "cold_task_start", False) and prev_prompt is None
                 resp = srv.complete(prompt, n_predict=cfg.n_predict, temperature=cfg.temperature, seed=cfg.seed,
-                                    cache_prompt=cfg.cache_prompt, id_slot=0)
+                                    cache_prompt=cfg.cache_prompt and not cold, id_slot=0)
             except ServerError as e:
                 error = "context_overflow" if e.context_overflow else f"server_error: {e}"
                 break
@@ -269,6 +272,8 @@ def main():
                     help="S5a: show the model compacted tool outputs (numeric lists > 8 -> summary; harness/compact.py)")
     ap.add_argument("--compact-lists", type=int, metavar="N",
                     help="S5b (with --compact-outputs): also cap any other list at N items (first N-3, marker, last 3)")
+    ap.add_argument("--cold-task-start", action="store_true",
+                    help="no prompt-cache reuse across tasks: each task's first request is processed from scratch")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")
     ap.add_argument("--n-predict", type=int, default=512)
     ap.add_argument("--temperature", type=float, default=0.0)

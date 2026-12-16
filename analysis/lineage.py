@@ -68,7 +68,24 @@ HOST_TABLE = [
     ("Q8_0 stateless (S3 twin)", "q8-0-host_p2"),
     ("Q8_0 + cache + append (S2a)", "q8-cache-append-host_p2"),
     ("F16 + cache + append (ref)", "f16-cache-append-host_p2"),
+    ("S2a + numeric compaction (S5a), CPU", "s5a-compact-test-host_20261216_145518"),
 ]
+# Host-only steps (no Pi run yet): id -> host run dir. Used by HOST_CHANGES ("S2a>S5a").
+HOST_ONLY = {"S5a": "s5a-compact-test-host_20261216_145518", "S5a-GPU": "s5a-gpu-test-host_20261216_194730",
+             "S5b": "s5b32-gpu-test-host_20261216_211102"}
+# Dev split (design only): S5a on CPU (warm) vs S5b on GPU (cold). Mixed backend; see template.
+DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
+             ("S5b dev (cap 32), Arc GPU, cold", "s5b32-gpu-dev-host_20261216_202817")]
+# S5a on the Arc GPU (Vulkan build of the same llama.cpp commit), cold task start. Added to the host table once
+# all 15 tasks are in; compared with the CPU S5a run in GPU_VS_CPU.
+GPU_S5A = "s5a-gpu-test-host_20261216_194730"
+# S5a CPU re-run with --cold-task-start, stopped after 5 tasks (enough to compare with the warm CPU run).
+COLD_S5A_PARTIAL = "s5a-cold-test-host_20261216_192356"
+# Oracle prompt sizes on the test split (answer-key history, no generation): raw, S5a, S5b cap 32.
+ORACLE_SIZES = [("Raw tool outputs", "oracle-bf16-host-sizes_20261124_115022"),
+                ("S5a: numeric lists summarized", "oracle-s5a-host-sizes_20261216_133531"),
+                ("S5b: + lists capped at 32", "oracle-s5b32-host-sizes_20261216_133541")]
+KV_BENCH = ["kv-fa0-f16", "kv-fa1-f16", "kv-fa1-q8q8", "kv-fa1-q8q4", "kv-fa1-f16-32k", "kv-fa1-q8q8-32k"]
 CACHE_RUNS = ["f16-cache_p2", "q8-cache_p2", "q8-cache-append_p2", "f16-cache-append_p2",
               "f16-cache-host_p2", "q8-cache-append-host_p2", "f16-cache-append-host_p2"]
 MICROBENCH = [("BF16", "baseline-bf16_20261122_002017"), ("F16", "f16_20261205_154326"),
@@ -77,6 +94,7 @@ MEMORY_LOGS = [("BF16", "memory_breakdown_bf16.log"), ("F16", "memory_breakdown_
                ("Q8_0", "memory_breakdown_Q8_0.log")]
 S4_SETTINGS = ["t1", "t2", "t3", "t4", "t3-pin123"]  # Night 0 tags: thr-<s> and thr-dec-<s>
 S4_TOLERANCE = 0.05
+S4_PREV, S4_CHOSEN = "t4", "t3"   # team decision 2026-12-16: depth-4096 rule (see template, S4)
 
 
 # ----------------------------------------------------------------------------------------------- loading
@@ -346,20 +364,38 @@ def t_prefill_regime(_=None):
 
 
 def t_host(_=None):
+    rows = HOST_TABLE + ([("S5a on Arc GPU (Vulkan), cold task start", GPU_S5A)] if _gpu_done() else []) + \
+        [("S5b: S5a + list cap 32, Arc GPU, cold task start", HOST_ONLY["S5b"])]
+    return _host_rows(rows)
+
+
+def t_dev(_=None):
+    return _host_rows(DEV_TABLE, split=True)
+
+
+def _host_rows(rows, split=False):
     out = ["| Config | Run | Sessions ok | Turn acc | Validity | Context overflows | Prompt tok processed "
            "| Generated tok |", "|" + "---|" * 8]
-    for label, d in HOST_TABLE:
-        a = agg(list(sessions(d).values()))
-        out.append(f"| {label} | `{d}` | {a['success']}/{a['n']} | {a['turn_ok']}/{a['turns']} = "
-                   f"{a['turn_ok'] / a['turns']:.3f} | {a['valid']}/{a['calls']} | {a['overflows']} "
-                   f"| {a['processed']:,} | {a['generated']:,} |")
+    for label, d in rows:
+        allr = list(sessions(d).values())
+        groups = [("", allr)] + ([(" — BFCL", [r for r in allr if not r["task"].startswith("custom")]),
+                                  (" — custom", [r for r in allr if r["task"].startswith("custom")])] if split else [])
+        for suffix, rs in groups:
+            a = agg(rs)
+            out.append(f"| {label}{suffix} | `{d}` | {a['success']}/{a['n']} | {a['turn_ok']}/{a['turns']} = "
+                       f"{a['turn_ok'] / a['turns']:.3f} | {a['valid']}/{a['calls']} | {a['overflows']} "
+                       f"| {a['processed']:,} | {a['generated']:,} |")
     return "\n".join(out)
+
+
+def host_dir(sid):
+    return STEPS[sid]["host"] if sid in STEPS else HOST_ONLY.get(sid, sid)
 
 
 def host_task_changes(pa, pb):
     """Host tasks where per-turn correctness, error or route differ between two steps' host twins."""
-    A, B = sessions(STEPS[pa]["host"]), sessions(STEPS[pb]["host"])
-    SA, SB = steps(STEPS[pa]["host"]), steps(STEPS[pb]["host"])
+    A, B = sessions(host_dir(pa)), sessions(host_dir(pb))
+    SA, SB = steps(host_dir(pa)), steps(host_dir(pb))
     rows = []
     for t in A:
         a, b = A[t], B[t]
@@ -498,18 +534,119 @@ def t_s4(_=None):
                    f"| {g('tg@0')} | {g('tg@4096')} | {r['tmax'] or 0:.1f} | {r['thr']}{' FORCED' if r['forced'] else ''} "
                    f"| `{r['dir']}`{', `' + r['mdir'] + '`' if 'mdir' in r else ''} |")
     fastest, frugal, keep = s4_verdict(res)
+    rr = {r["s"]: r for r in res}
     out.append("")
-    out.append(f"Rule result: fastest decode = **{fastest['s']}** ({fastest['tg']:.2f} t/s); lowest decode J/token = "
+    out.append(f"Pre-registered rule (depth 0) result: fastest decode = **{fastest['s']}** ({fastest['tg']:.2f} t/s); lowest decode J/token = "
                f"**{frugal['s']}** ({frugal['jpt']:.3f} J/token, {frugal['tg']:.2f} t/s = "
-               f"{frugal['tg'] / fastest['tg']:.1%} of the fastest). Keep **{keep['s']}**.")
+               f"{frugal['tg'] / fastest['tg']:.1%} of the fastest). It would keep **{keep['s']}**, rejected by the depth check below.")
+    # Depth check: the rule above only looks at depth 0. Sessions decode at 3-7k tokens of context.
+    deep = [r for r in res if "tg@4096" in r]
+    if deep:
+        f4 = max(deep, key=lambda r: r["tg@4096"])
+        near = [r for r in deep if r["tg@4096"] >= (1 - S4_TOLERANCE) * f4["tg@4096"]]
+        k4 = min(near, key=lambda r: (_mean_w(r["mdir"]), r["s"] != r["s"].split("-")[0]))
+        out.append(f"\nDepth check (tg at 4096 tokens of context, from the `thr-*` runs): {keep['s']} decodes at "
+                   f"{rr[keep['s']].get('tg@4096', float('nan')):.2f} t/s vs {f4['tg@4096']:.2f} for the fastest "
+                   f"({f4['s']}), {rr[keep['s']].get('tg@4096', 0) / f4['tg@4096']:.0%} of it. Same rule applied at "
+                   f"4096 (speed = tg@4096, tie-break = lower mean W of the `thr-*` run, unpinned first): within 5% are "
+                   f"{', '.join(r['s'] for r in near)}; keep **{k4['s']}** ({k4['tg@4096']:.2f} t/s, "
+                   f"{_mean_w(k4['mdir']):.2f} W).")
+    if S4_CHOSEN in rr and S4_PREV in rr:
+        a, b = rr[S4_PREV], rr[S4_CHOSEN]
+        d = lambda k: f"{b[k]:.2f} vs {a[k]:.2f} ({(b[k] - a[k]) / a[k]:+.0%})" if k in a and k in b else "n/a"
+        out.append(f"\n**Kept: {S4_CHOSEN}** (was {S4_PREV} in S0–S2a). {S4_CHOSEN} vs {S4_PREV}: tg@4096 {d('tg@4096')} t/s, "
+                   f"pp@4096 {d('pp@4096')} t/s, tg@0 {d('tg@0')} t/s, pp@0 {d('pp@0')} t/s; decode-only mean W "
+                   f"{d('w')}, decode J/token {d('jpt')}; `thr-*` run mean W {_mean_w(b['mdir']):.2f} vs "
+                   f"{_mean_w(a['mdir']):.2f}.")
     if any(r["thr"] not in (None, "0x0") or r["forced"] for r in res):
         out.append("\n**Warning:** at least one run was throttled or forced; do not accept S4 until it is re-run.")
     return "\n".join(out)
 
 
+def _mean_w(bench_dir):
+    e = BENCH / bench_dir / "energy.jsonl"
+    return load(e)[0]["mean_w"] if e.exists() else float("nan")
+
+
+def t_kv(_=None):
+    """Night 0 KV-cache / flash-attention benches (Q8_0, 4 threads, pp512 / tg128, one rep)."""
+    out = ["| Bench | Flash attn | K / V cache | Depth | pp t/s | tg t/s | Mean W | Peak RSS GiB | Exit | Throttled |",
+           "|" + "---|" * 10]
+    for tag in KV_BENCH:
+        ds = sorted(BENCH.glob(f"{tag}_2*"))
+        if not ds:
+            out.append(f"| `{tag}` | | | | *not copied yet* | | | | | |")
+            continue
+        d = ds[-1]
+        man = json.loads((d / "manifest.json").read_text()) if (d / "manifest.json").exists() else {"runs": [{}]}
+        run = man["runs"][-1]
+        cmd = " ".join(run.get("cmd", []))
+        fa = "off" if "-fa off" in cmd else "on"
+        kv = "q8_0 / q4_0" if "q8q4" in tag else "q8_0 / q8_0" if "q8q8" in tag else "f16 / f16"
+        rs = load(next(d.glob("bench_*.jsonl"))) if next(d.glob("bench_*.jsonl")).stat().st_size else []
+        by = {}
+        for r in rs:
+            by.setdefault(r["n_depth"], {})["pp" if r["n_prompt"] else "tg"] = r["avg_ts"]
+        rss = (run.get("peak_rss_kb") or 0) / 1024 ** 2
+        ex = run.get("exit_code")
+        e = d / "energy.jsonl"
+        mins = load(e)[0]["duration_s"] / 60 if e.exists() and e.stat().st_size else float("nan")
+        why = {137: f" (killed: out of memory after {mins:.0f} min)",
+               143: f" (stopped by us after {mins:.0f} min, depth fill unfinished)"}.get(ex, "")
+        common = (f"{_mean_w(d.name):.2f} | {rss:.2f} | {ex if ex != 0 else 'ok'}"
+                  f"{why} | {run.get('throttled_after')} |")
+        if not by:
+            out.append(f"| `{d.name}` | {fa} | {kv} | {','.join(map(str, sorted(set(int(x) for x in cmd.split('-d ')[1].split()[0].split(',')))))} "
+                       f"| — | — | {common}")
+        for dep in sorted(by):
+            out.append(f"| `{d.name}` | {fa} | {kv} | {dep} | {by[dep].get('pp', float('nan')):.2f} "
+                       f"| {by[dep].get('tg', float('nan')):.2f} | {common}")
+    return "\n".join(out)
+
+
+def t_oracle_sizes(_=None):
+    out = ["| Tool outputs shown to the model | Turns | Turns over 16k (BFCL / custom) | Largest prompt (BFCL / custom) | Run |",
+           "|---|---|---|---|---|"]
+    for label, d in ORACLE_SIZES:
+        R = load(RUNS / d / "oracle_turns.jsonl")
+        big = lambda r: (r["max_prompt_tokens"] or 0) >= 16384
+        b = [r for r in R if not r["custom"]]
+        c = [r for r in R if r["custom"]]
+        mx = lambda X: max((r["max_prompt_tokens"] or 0) for r in X) if X else 0
+        out.append(f"| {label} | {len(R)} | {sum(map(big, R))} ({sum(map(big, b))} / {sum(map(big, c))}) "
+                   f"| {mx(b):,} / {mx(c):,} | `{d}` |")
+    return "\n".join(out)
+
+
+def _gpu_done():
+    p = RUNS / GPU_S5A / "sessions.jsonl"
+    return p.exists() and len(load(p)) == 15
+
+
+def t_gpu_vs_cpu(_=None):
+    """Same tasks, CPU vs Arc GPU (and warm vs cold task start): per-task scores."""
+    cpu, cold = sessions(HOST_ONLY["S5a"]), sessions(COLD_S5A_PARTIAL)
+    gpu = sessions(GPU_S5A) if (RUNS / GPU_S5A / "sessions.jsonl").exists() else {}
+    out = ["| Task | CPU warm (S5a) | CPU cold | GPU cold | Same score? |", "|---|---|---|---|---|"]
+    sc = lambda r: f"{sum(map(bool, r['per_turn_correct']))}/{r['turns']}{' ok' if r['session_success'] else ''}"
+    same = n = 0
+    for t, a in cpu.items():
+        cells = [sc(a), sc(cold[t]) if t in cold else "—", sc(gpu[t]) if t in gpu else "—"]
+        others = [x for x in cells[1:] if x != "—"]
+        eq = all(x == cells[0] for x in others) if others else None
+        if eq is not None:
+            n += 1
+            same += eq
+        out.append(f"| {t} | " + " | ".join(cells) + f" | {'—' if eq is None else 'yes' if eq else '**no**'} |")
+    out.append(f"\n{same}/{n} compared tasks have identical per-turn scores and session result."
+               + ("" if _gpu_done() else f" GPU run in progress ({len(gpu)}/15 tasks)."))
+    return "\n".join(out)
+
+
 TABLES = {"PI_TABLE": t_pi_table, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
           "MATCHED": t_matched, "HOST_TABLE": t_host, "HOST_CHANGES": t_host_changes, "SPOT_TABLE": t_spot,
-          "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4}
+          "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4,
+          "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev}
 
 
 # ---------------------------------------------------------------------------------------------- values

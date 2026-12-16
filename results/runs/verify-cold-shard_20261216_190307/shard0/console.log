@@ -1,0 +1,5 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\verify-cold-shard_20261216_190307\shard0
+   1 tasks, 0 already done, 1 to run
+   server ready in 8.7s
+-- [1/1] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3786 wall=807.86s error=None
