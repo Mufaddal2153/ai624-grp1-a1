@@ -2,6 +2,7 @@
 
   python -m harness.selftest            # all dev + test tasks (BFCL and custom)
   python -m harness.selftest ID,ID      # selected tasks
+  python -m harness.selftest --compact  # same, with S5a+S5b compaction on (must not change scoring)
 
 A perfect agent must score session success, per-turn accuracy and call validity of 1.0 on every task.
 Run it after any change to the harness, tasks, or checks. No model or server needed."""
@@ -36,11 +37,14 @@ class FakeServer:
     def peak_rss_kb(self): return None
 
 
-cfg = types.SimpleNamespace(max_steps=20, n_predict=512, temperature=0.0, seed=1, cache_prompt=False)
+args = [a for a in sys.argv[1:] if a != "--compact"]
+COMPACT = "--compact" in sys.argv[1:]
+cfg = types.SimpleNamespace(max_steps=20, n_predict=512, temperature=0.0, seed=1, cache_prompt=False, append_prompt=False,
+                            compact_outputs=COMPACT, compact_lists=32 if COMPACT else None)
 raw = bfcl.load_schemas()
 schemas = {s["name"]: s for s in raw}
 tools = bfcl.to_openai_tools(raw)
-ids = sys.argv[1].split(",") if len(sys.argv) > 1 else [t["id"] for s in ("dev", "test") for t in bfcl.load_tasks(s)]
+ids = args[0].split(",") if args else [t["id"] for s in ("dev", "test") for t in bfcl.load_tasks(s)]
 bad = 0
 for task in bfcl.load_tasks(",".join(ids)):
     s = run.run_session(task, FakeServer(task), cfg, tools, schemas, GORILLA_TO_OPENAPI, io.StringIO(), "t1", None)

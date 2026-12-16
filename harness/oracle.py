@@ -28,11 +28,17 @@ import time
 from pathlib import Path
 
 from . import bfcl
+from .compact import compact
 from .server import LlamaServer, ServerError
 from .validity import parse_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 DONE_TEXT = "Done."
+
+
+def shown(output, cfg):
+    """What the model sees for one tool output (same rule as harness.run, --compact-outputs / --compact-lists)."""
+    return compact(output, getattr(cfg, "compact_lists", None)) if getattr(cfg, "compact_outputs", False) else output
 
 
 def gt_messages(calls, outputs):
@@ -42,7 +48,7 @@ def gt_messages(calls, outputs):
             + [{"role": "assistant", "content": DONE_TEXT}])
 
 
-def build_prefix(task, k, key):
+def build_prefix(task, k, key, cfg=None):
     """Messages and live backend after the answer key's turns 0..k-1."""
     backend = bfcl.Backend(task, key)
     messages = []
@@ -50,7 +56,7 @@ def build_prefix(task, k, key):
         messages += task["question"][t]
         calls = task["ground_truth"][t]
         if calls:
-            messages += gt_messages(calls, backend.run(calls))
+            messages += gt_messages(calls, [shown(o, cfg) for o in backend.run(calls)])
         else:                               # irrelevance turn in the answer key: just answer
             messages.append({"role": "assistant", "content": DONE_TEXT})
     return messages, backend
@@ -83,7 +89,7 @@ def score_turn(task, k, model_steps, key):
 
 def run_turn(task, k, srv, cfg, tools, schemas, mapping, steps_f, run_id):
     key = re.sub(r"\W", "_", f"o{run_id}_{task['id']}_{k}")
-    messages, backend = build_prefix(task, k, key)
+    messages, backend = build_prefix(task, k, key, cfg)
     messages += task["question"][k]
     model_steps, max_prompt, n_calls, n_valid, error = [], 0, 0, 0, None
     for step in range(cfg.max_steps):
@@ -111,7 +117,7 @@ def run_turn(task, k, srv, cfg, tools, schemas, mapping, steps_f, run_id):
         outs = []
         for c in calls:
             outs.append(next(results) if c["valid"] else "Error: invalid tool call: " + "; ".join(c["errors"]))
-            messages.append({"role": "tool", "content": outs[-1]})
+            messages.append({"role": "tool", "content": shown(outs[-1], cfg)})
         if valid:
             model_steps.append(valid)
         n_calls += len(calls)
@@ -151,6 +157,8 @@ def main():
     ap.add_argument("--n-predict", type=int, default=512)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=624)
+    ap.add_argument("--compact-outputs", action="store_true", help="S5a compaction (see harness/compact.py)")
+    ap.add_argument("--compact-lists", type=int, metavar="N", help="S5b list cap (with --compact-outputs)")
     ap.add_argument("--sizes-only", action="store_true", help="only measure each turn's prompt size")
     cfg = ap.parse_args()
     if not cfg.url and not (cfg.server_bin and cfg.model):

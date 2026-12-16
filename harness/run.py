@@ -14,6 +14,11 @@ Persistent server with prompt caching and append-only prompts (cached prefix sta
       --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-F16.gguf \
       --ctx 16384 --server-args "--cache-ram 0"
 
+Tool-output compaction (S5a numbers; S5b adds the list cap; see harness/compact.py):
+  python -m harness.run --split dev --url http://127.0.0.1:8080 --cache-prompt --append-prompt --compact-outputs
+  python -m harness.run --split dev --url http://127.0.0.1:8080 --cache-prompt --append-prompt --compact-outputs \
+      --compact-lists 32
+
 Output (results/runs/<tag>_<timestamp>/, or --out DIR to resume a run):
   run.json        settings, server command, /props, git commits
   steps.jsonl     one line per model request (= one step): tokens, prefill/decode/tool ms, calls, validity
@@ -32,6 +37,7 @@ import time
 from pathlib import Path
 
 from . import bfcl
+from .compact import compact
 from .server import LlamaServer, ServerError
 from .validity import parse_reply
 
@@ -167,11 +173,15 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
             tool_ms = (time.time() - t_tool) * 1000
 
             messages.append({"role": "assistant", "content": text})
-            tool_outputs = []
+            tool_outputs, chars_raw, chars_shown = [], [], []
             for c in calls:
                 content = next(results) if c["valid"] else "Error: invalid tool call: " + "; ".join(c["errors"])
-                messages.append({"role": "tool", "content": content})
-                tool_outputs.append(content)
+                shown = (compact(content, getattr(cfg, "compact_lists", None))
+                         if getattr(cfg, "compact_outputs", False) else content)
+                messages.append({"role": "tool", "content": shown})
+                tool_outputs.append(content)            # raw output: what the backend returned
+                chars_raw.append(len(content))
+                chars_shown.append(len(shown))          # what the model saw
             if valid:
                 turn_calls.append(valid)
 
@@ -184,7 +194,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                    "prefix_identical": prefix_ok,
                    "prefix_diverge_at": diverge_at, "prefix_diverge_text": (prompt[diverge_at:diverge_at + 60]
                                                                           if diverge_at is not None else None),
-                   "tool_outputs": tool_outputs,
+                   "tool_outputs": tool_outputs, "tool_chars_raw": chars_raw, "tool_chars_shown": chars_shown,
                    "stop_type": resp.get("stop_type"), "truncated": resp.get("truncated"),
                    "calls": [{"name": c["name"], "args": c["args"], "valid": c["valid"], "errors": c["errors"]}
                              for c in calls],
@@ -255,6 +265,10 @@ def main():
     ap.add_argument("--append-prompt", action="store_true",
                     help="build each prompt by appending to the previous prompt+output instead of re-rendering the "
                          "whole history (keeps the cached prefix byte-identical; see splice_prompt)")
+    ap.add_argument("--compact-outputs", action="store_true",
+                    help="S5a: show the model compacted tool outputs (numeric lists > 8 -> summary; harness/compact.py)")
+    ap.add_argument("--compact-lists", type=int, metavar="N",
+                    help="S5b (with --compact-outputs): also cap any other list at N items (first N-3, marker, last 3)")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")
     ap.add_argument("--n-predict", type=int, default=512)
     ap.add_argument("--temperature", type=float, default=0.0)
@@ -262,6 +276,8 @@ def main():
     ap.add_argument("--power", action="store_true", help="run pi/power_logger.py and report energy per session")
     ap.add_argument("--bfcl", type=Path, help="BFCL checkout (default external/gorilla/...)")
     cfg = ap.parse_args()
+    if cfg.compact_lists and not cfg.compact_outputs:
+        ap.error("--compact-lists needs --compact-outputs")
     if not cfg.url and not (cfg.server_bin and cfg.model):
         ap.error("give --url, or --server-bin and --model")
 
