@@ -12,6 +12,10 @@ set -u
 cd ~/ai624-grp1-a1
 M=models/Qwen3-1.7B-Q8_0.gguf
 echo "NIGHT0 START $(date)  governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)  $(vcgencmd get_throttled)"
+# Nothing here may need a password (it would hang unattended). The governor needs sudo, so check, don't set.
+for g in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do
+  [[ "$(cat "$g")" == performance ]] || { echo "ABORT: $g is $(cat "$g"); run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor"; exit 1; }
+done
 
 python3 pi/check_setup.py --models-dir models --llama-dir llama.cpp || echo "WARN: check_setup reported a FAIL"
 

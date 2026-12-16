@@ -98,7 +98,12 @@ def check_governor(fix):
     cpus = sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq"))
     if fix:
         for c in cpus:
-            subprocess.run(["sudo", "tee", f"{c}/scaling_governor"], input="performance", text=True, capture_output=True)
+            if read(f"{c}/scaling_governor") == "performance":
+                continue
+            # sudo -n: never prompt. Without it, sudo asks for a password on the terminal (e.g. inside tmux)
+            # and the whole unattended queue hangs (Night 0, 2026-12-16, lost ~9 h this way).
+            subprocess.run(["sudo", "-n", "tee", f"{c}/scaling_governor"], input="performance", text=True,
+                           capture_output=True)
     govs = {os.path.basename(os.path.dirname(c)): read(f"{c}/scaling_governor") for c in cpus}
     env["governor"] = govs
     env["cpu_max_khz"] = read(cpus[0] + "/cpuinfo_max_freq") if cpus else None
