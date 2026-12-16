@@ -16,8 +16,9 @@ below wall power, consistent between steps).
 append-only prompts). The name S2a says what it fixes (the S2 cache), the position says where it was measured.
 A reference run of the same fix directly on S2 (F16) is in the side tables as "S2a-F16"; it is not a lineage step.
 
-> **Coverage caveat.** The Pi runs cover 5 of the 15 frozen test tasks (101, 111, 113, 120, 130). None of the custom
-> 16k–32k / early-detail tasks have run on the Pi yet. A full BF16 baseline rerun on the Pi was not feasible: the
+> **Coverage caveat.** The Pi runs cover 5 of the 15 frozen test tasks (101, 111, 113, 120, 130). From S5a on, two
+> custom test tasks also run on the Pi (01, early detail; 03); they are reported separately (S5b notes), so the main
+> table stays comparable across all steps. A full BF16 baseline rerun on the Pi was not feasible: the
 > measured S0 wall clock is 3.7 h per task on average (median 1.8 h, range
 > 0.6–9.6 h), so the other 10 tasks would take about 37 h at the
 > mean, and 4 of them are the long custom tasks. Accuracy on the full split comes from the host. That is valid
@@ -32,9 +33,13 @@ A reference run of the same fix directly on S2 (F16) is in the side tables as "S
 | S2 S1 + prompt caching | kept | 1/5 | 7/17 | 15/15 | 3 | 24 | 1,190 | 433 | 756 | 1.82 | 9,833 | 83,119 | 1,380 | 8.0 | 6.69 | 5.66 | 79.8 | 0x0 |
 | S3 S2 with Q8_0 weights | kept (provisional) | 1/5 | 7/17 | 17/17 | 2 | 29 | 1,236 | 497 | 738 | 2.37 | 11,918 | 102,036 | 1,745 | 7.8 | 6.30 | 5.13 | 76.5 | 0x0 |
 | S2a S3 + append-only prompts | kept | 1/5 | 7/17 | 16/16 | 3 | 25 | 1,333 | 515 | 817 | 2.07 | 10,046 | 93,537 | 1,693 | 8.3 | 6.27 | 5.28 | 76.0 | 0x0 |
+| S4 S2a with 3 threads | kept | 1/5 | 7/17 | 16/16 | 3 | 25 | 1,313 | 529 | 780 | 2.17 | 10,044 | 93,535 | 1,692 | 8.0 | 6.11 | 5.28 | 72.7 | 0x0 |
+| S4b S4 + flash attention off | kept | 1/5 | 7/17 | 16/16 | 3 | 25 | 750 | 363 | 385 | 4.38 | 10,044 | 93,483 | 1,688 | 5.0 | 6.69 | 5.58 | 71.0 | 0x0 |
+| S5a S4b + numeric compaction | kept | 2/5 | 9/17 | 27/27 | 1 | 40 | 1,487 | 969 | 511 | 4.39 | 20,818 | 181,598 | 2,240 | 10.2 | 6.83 | 5.85 | 70.5 | 0x0 |
+| S5b S5a + list cap 32 | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,377 | 933 | 441 | 4.61 | 18,387 | 197,429 | 2,035 | 9.4 | 6.84 | 5.96 | 70.0 | 0x0 |
 
 Turn acc = per-turn correct / turns (BFCL checker). Validity = valid calls / calls. Overflows = sessions that hit
-the 16k context limit (on the Pi tasks, the last call before every overflow is `get_stock_info`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
+the 16k context limit (on the Pi tasks, the last call before every overflow is `get_available_stocks`, `get_order_details`, `get_stock_info`, `get_watchlist`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
 
 ## Host accuracy (frozen test split, 15 tasks)
 
@@ -65,12 +70,16 @@ the spot check below confirms this.
 | S3 | `q8-cache_p2` | `q8-0-host_p2` | 120,113,111,101,130 | 5/5 | 5/5 | 5/5 | 2/5 | 1.6% (task 111: 311 vs 306) |
 | S2a | `q8-cache-append_p2` | `q8-cache-append-host_p2` | 101,111,113,120,130 | 5/5 | 5/5 | 5/5 | 4/5 | 0.9% (task 130: 657 vs 651) |
 | S2a-F16 | `f16-cache-append_p2` | `f16-cache-append-host_p2` | 101,111,113,120,130 | 5/5 | 5/5 | 5/5 | 4/5 | 1.2% (task 130: 649 vs 657) |
-| **All** | 7 Pi runs | | 30 task pairs | **30/30** | **30/30** | **30/30** | 25/30 | 1.6% |
+| S4 | `s4-t3_n1` | `q8-cache-append-host_p2` | 101,111,113,120,130 | 5/5 | 5/5 | 5/5 | 3/5 | 0.9% (task 130: 657 vs 651) |
+| S4b | `s4b-fa0_n1` | `q8-cache-append-host_p2` | 101,111,113,120,130 | 5/5 | 5/5 | 5/5 | 4/5 | 0.2% (task 130: 652 vs 651) |
+| S5a | `s5a_n1` | `s5a-compact-test-host_20261216_145518` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 0.2% (task 130: 652 vs 651) |
+| S5b | `s5b32_n1` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 2/7 | 8.4% (task 113: 350 vs 323) |
+| **All** | 11 Pi runs | | 54 task pairs | **54/54** | **54/54** | **54/54** | 39/54 | 8.4% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**30/30** task pairs across 7 Pi runs, and the call route is identical in
-30/30. Generated token counts are identical in 25/30 pairs. The rest
-differ by at most 1.6%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
+**54/54** task pairs across 11 Pi runs, and the call route is identical in
+54/54. Generated token counts are identical in 39/54 pairs. The rest
+differ by at most 8.4%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
 latency, energy, memory and thermals on 5 tasks**. Caveat: agreement is only checked on the 5 Pi tasks; nothing
@@ -103,6 +112,10 @@ tail that must be prefilled anyway. Avoidable re-prefill = processed − truly n
 | f16-cache-append_p2 | >64 | 5 | 74–3978 | 6,201 | 296.3 | 20.7 | 21.0 |
 | q8-cache-append_p2 | ≤64 | 19 | 25–62 | 780 | 148.7 | 6.6 | 3.7 |
 | q8-cache-append_p2 | >64 | 5 | 74–3978 | 6,204 | 278.4 | 22.0 | 22.4 |
+| s4-t3_n1 | ≤64 | 19 | 25–62 | 780 | 159.0 | 6.1 | 3.5 |
+| s4-t3_n1 | >64 | 5 | 74–3978 | 6,202 | 294.2 | 21.3 | 21.0 |
+| s4b-fa0_n1 | ≤64 | 19 | 25–62 | 780 | 31.1 | 27.6 | 21.4 |
+| s4b-fa0_n1 | >64 | 5 | 74–3978 | 6,202 | 255.4 | 27.5 | 23.2 |
 
 Cached steps that process **≤62 new tokens** run at 6.7 t/s at depth 3–4k and
 3.7 t/s at ≥5k (pooled over the four cached Pi runs). Steps with **≥71** run at
@@ -384,7 +397,7 @@ Cold time to first call: 2,171–2,195 s.
   time loss. The time benefit of the fix only shows once (ii) is fixed. **Say this explicitly in the viva:** S2a is
   kept for correctness and cache reuse, not because it made the 5 Pi tasks faster (it did not).
 
-### S4: Threads and core pinning (Night 0, 2026-12-16). **Kept: 3 threads, unpinned (Pi harness confirmation pending).**
+### S4: Threads and core pinning (Night 0 bench, Night 1 harness run). **Kept: 3 threads, unpinned.**
 - **(a)** The S0–S2a runs all used `-t 4` on all 4 cores, never measured against alternatives. Decode is
   bandwidth-bound at short context, so fewer threads might reach the same tok/s at lower power.
 - **(b)** Night 0 (`pi/night0.sh`), Q8_0: llama-bench pp/tg at depth 0 and 4096 for `-t 1/2/3/4` and `-t 3` pinned to
@@ -405,9 +418,8 @@ Cold time to first call: 2,171–2,195 s.
   on 4 cores one thread always shares its core with the OS, the power logger and (in real runs) the harness client.
   That straggler effect is the likely reason 4 threads is *slower* than 3 at depth 0 (prefill above all); it is a
   plausible mechanism, not a measured one. With 3 threads the 4th core absorbs the background work.
-- **Status:** kept on bench evidence; to be confirmed by a Pi harness run with `--threads 3` (per-turn latency and
-  energy vs S2a), run on its own, before flash attention off is tested on top of it (S4b), so the two effects stay
-  separate. If per-turn latency is worse than S2a, S4 reverts to 4 threads and that is reported.
+- **Status:** chosen on bench evidence, then confirmed by a Pi harness run (`s4-t3_n1`, Night 1) on its own, before
+  flash attention off was tested on top of it (S4b), so the two effects stay separate.
 
 | Setting | Decode-only tg t/s @0 | Mean W (decode-only run) | Decode J/token | pp t/s @0 | pp @4096 | tg t/s @0 | tg @4096 | Tmax °C | Throttled | Runs |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -422,6 +434,80 @@ Pre-registered rule (depth 0) result: fastest decode = **t2** (6.94 t/s); lowest
 Depth check (tg at 4096 tokens of context, from the `thr-*` runs): t1 decodes at 1.51 t/s vs 2.49 for the fastest (t4), 61% of it. Same rule applied at 4096 (speed = tg@4096, tie-break = lower mean W of the `thr-*` run, unpinned first): within 5% are t3, t4, t3-pin123; keep **t3** (2.47 t/s, 6.77 W).
 
 **Kept: t3** (was t4 in S0–S2a). t3 vs t4: tg@4096 2.47 vs 2.49 (-1%) t/s, pp@4096 24.56 vs 25.15 (-2%) t/s, tg@0 6.82 vs 6.32 (+8%) t/s, pp@0 58.66 vs 43.41 (+35%) t/s; decode-only mean W 6.25 vs 6.43 (-3%), decode J/token 0.93 vs 1.02 (-8%); `thr-*` run mean W 6.77 vs 7.02.
+
+- **Pi harness confirmation (Night 1, `pi/night1.sh`).** Rule fixed before the run (`pi/night1_decide.py`): keep 3
+  threads unless session prefill or decode tok/s is more than 5% below S2a's. Session prefill 19.5 → 19.0 tok/s
+  (−2.6%), decode 2.07 → 2.17 tok/s → **kept**. Every metric on the 5 Pi tasks:
+
+| Metric (Pi, 5 tasks) | S2a | S4 | Change |
+|---|---|---|---|
+| Session success | 1/5 | 1/5 | same |
+| Per-turn correct | 7/17 | 7/17 | same |
+| Valid calls | 16/16 | 16/16 | same |
+| Context overflows | 3 | 3 | same |
+| Steps | 25 | 25 | same |
+| Wall time s | 1,333 | 1,313 | -1% |
+| Prefill time s | 515 | 529 | +3% |
+| Decode time s | 817 | 780 | -5% |
+| Prompt tokens processed | 10,046 | 10,044 | -0% |
+| Prompt tokens cached | 93,537 | 93,535 | -0% |
+| Generated tokens | 1,693 | 1,692 | -0% |
+| Decode tok/s (session avg) | 2.07 | 2.17 | +5% |
+| Energy kJ | 8.35 | 8.02 | -4% |
+| Mean power W | 6.27 | 6.11 | -3% |
+| Peak RSS GiB | 5.28 | 5.28 | +0% |
+| Tmax °C | 76.0 | 72.7 | -4% |
+| get_throttled | 0x0 | 0x0 | |
+
+  Same steps, same calls and the same per-turn results as S2a. Wall time -1%, energy -4%,
+  in line with the bench (same speed at session context, less power).
+
+### S4b: Flash attention off (Night 1), on top of S4. **Kept.**
+- **(a) Motivation.** Night 0 (KV table below): with flash attention on, which is llama.cpp's default (`-fa auto`
+  resolves to on; the server logs `Flash Attention enabled`), decode at depth is 2.4× slower at 8k and 2.8× slower at
+  15k than with it off, while prefill of a 512-token batch is about the same.
+- **(b) Change.** llama-server `-fa off` (harness `--server-args "--cache-ram 0 -fa off"`). Everything else as S4.
+- **Keep rule (fixed before the run, `pi/night1_decide.py`):** keep off if session decode tok/s is higher than S4's,
+  session prefill tok/s is not more than 5% lower, and correct turns are not fewer. Result: **kept**.
+- **(c) Delta, every metric on the 5 Pi tasks:**
+
+| Metric (Pi, 5 tasks) | S4 | S4b | Change |
+|---|---|---|---|
+| Session success | 1/5 | 1/5 | same |
+| Per-turn correct | 7/17 | 7/17 | same |
+| Valid calls | 16/16 | 16/16 | same |
+| Context overflows | 3 | 3 | same |
+| Steps | 25 | 25 | same |
+| Wall time s | 1,313 | 750 | -43% |
+| Prefill time s | 529 | 363 | -31% |
+| Decode time s | 780 | 385 | -51% |
+| Prompt tokens processed | 10,044 | 10,044 | +0% |
+| Prompt tokens cached | 93,535 | 93,483 | -0% |
+| Generated tokens | 1,692 | 1,688 | -0% |
+| Decode tok/s (session avg) | 2.17 | 4.38 | +102% |
+| Energy kJ | 8.02 | 5.01 | -37% |
+| Mean power W | 6.11 | 6.69 | +10% |
+| Peak RSS GiB | 5.28 | 5.58 | +6% |
+| Tmax °C | 72.7 | 71.0 | -2% |
+| get_throttled | 0x0 | 0x0 | |
+
+- **(d) Why.** Two separate effects, both from the CPU flash-attention code path (`ggml-cpu/ops.cpp`):
+  1. **Decode** has one query per step, so flash attention runs its one-query-at-a-time kernel
+     (`flash_attn_ext_f16_one_chunk`), which walks the whole KV cache with vector dot products. With flash attention off,
+     attention is two ordinary matrix multiplications (K·Q and V·softmax), which use llama.cpp's optimized NEON
+     kernels. Session decode 2.17 → 4.38 tok/s.
+  2. **Small prefill batches.** The fast *tiled* flash-attention kernel is used only for batches of at least
+     `GGML_FA_TILE_Q` = 64 queries (`ggml-cpu/common.h`). Smaller batches fall back to the one-query-at-a-time kernel.
+     That is exactly the "small-batch slow path" found in S2 (≤62 new tokens slow, ≥71 fast; prefill-speed table
+     above, rows `s4-t3_n1` and `s4b-fa0_n1`). With flash attention off, the 19 small cached steps in these tasks
+     prefill at ~25 tok/s instead of ~5 tok/s, the same speed as large batches. This resolves "next candidate 1"
+     below; its cause is now known.
+  Peak RSS +0.3 GiB: without flash attention the attention scores of a batch are materialized (KQ matrix), so the
+  compute buffer is larger. Mean power rises a little (faster work per second), but energy falls with wall time.
+  Accuracy is unchanged on the Pi, and the Pi output matches the S2a host run (flash attention on) in all 5 tasks
+  (spot check), so flash attention off does not change the model's choices here. **Consequence for S8:** quantizing
+  the V cache requires flash attention in llama.cpp, so after S4b the only S8 candidate that keeps this speed is a
+  quantized K cache with 16-bit V.
 
 ### Night 0: KV-cache type and flash attention (llama-bench on the Pi)
 Q8_0 weights, 4 threads, pp512 / tg128, one rep per depth. "Exit 137" = killed by the kernel (out of memory);
@@ -447,7 +533,12 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 
 - **Flash attention is the default (`-fa auto` resolves to on on this CPU) and every S0–S2a run used it.** Compare
   the `kv-fa0-f16` and `kv-fa1-f16` rows: prefill is about the same, decode at long context is much slower with it on.
-  This is the motivation for an S4b step (flash attention off), to be confirmed in a Pi harness run.
+  This was the motivation for S4b (flash attention off), confirmed by the Night 1 Pi harness run (S4b notes above).
+- **Why the quantized KV rows prefill so slowly.** The fast tiled flash-attention kernel only accepts 16-bit (or 32-bit)
+  K and V of the same type. With q8_0 KV every batch falls back to the one-query-at-a-time kernel, which converts each
+  cached V row back to float once per query, so the cost per batch grows with batch size × context length. Decode has
+  a single query either way and reads fewer bytes with q8_0, which is why q8_0 decode is *faster* than f16 with flash
+  attention on (2.32 vs 1.51 tok/s at 8k) while its prefill is about 5× slower. Read from the code; not yet profiled.
 - The 32k rows are the memory side of the "custom tasks at 32k" option (Story X) and of S8 (KV-cache quantization).
   At depth 28,672 with flash attention on, f16 KV ran out of memory while filling the context. q8_0 KV fit, with peak RSS
   held flat for the whole run, but had not finished filling 28,672 tokens when we stopped it after almost 4 h
@@ -455,7 +546,7 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
   the 32k memory problem but is far too slow there on the A76. That speed result is the main input for S8, and it
   points to keeping contexts under 16k (S5b) instead of running at 32k.
 
-### S5a: Tool-output compaction, numeric lists (host accuracy; Pi run pending)
+### S5a: Tool-output compaction, numeric lists (host accuracy; Pi run on Night 1, on top of S4b). **Kept.**
 - **(a) Motivation.** Every config S0–S2a has the same host accuracy, because the same turns overflow 16k. With the
   answer-key history (oracle, no generation), most of those turns do not fit even when the model makes no mistake
   (first row below); the cause is the long-context `get_stock_info` output (two 2,000-float moving-average arrays).
@@ -487,6 +578,32 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
   floats are never used by the answer key. The custom tasks do not change at all: their size comes from long lists
   of ticker strings, which S5a does not touch (motivation for S5b). Prompt tokens processed go *up*, because
   sessions that used to end at the first overflow now run to the end.
+- **(c) Pi delta (Night 1, `s5a_n1`), every metric on the 5 Pi tasks, S4b → S5a:**
+
+| Metric (Pi, 5 tasks) | S4b | S5a | Change |
+|---|---|---|---|
+| Session success | 1/5 | 2/5 | +1 |
+| Per-turn correct | 7/17 | 9/17 | +2 |
+| Valid calls | 16/16 | 27/27 | +11 |
+| Context overflows | 3 | 1 | -2 |
+| Steps | 25 | 40 | +15 |
+| Wall time s | 750 | 1,487 | +98% |
+| Prefill time s | 363 | 969 | +167% |
+| Decode time s | 385 | 511 | +33% |
+| Prompt tokens processed | 10,044 | 20,818 | +107% |
+| Prompt tokens cached | 93,483 | 181,598 | +94% |
+| Generated tokens | 1,688 | 2,240 | +33% |
+| Decode tok/s (session avg) | 4.38 | 4.39 | +0% |
+| Energy kJ | 5.01 | 10.15 | +102% |
+| Mean power W | 6.69 | 6.83 | +2% |
+| Peak RSS GiB | 5.58 | 5.85 | +5% |
+| Tmax °C | 71.0 | 70.5 | -1% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On the Pi, task 101 now succeeds (3/3 instead of overflowing at its first step) and two overflows disappear, the
+  same changes as on the host. Wall time and energy roughly double. That is not a slowdown: sessions that used to end at
+  their first overflow now run all their turns, so there are 40 steps instead of 25, and prompt
+  tokens processed double. Decode speed per token is unchanged (4.38 → 4.39 tok/s).
 - **Order effect check (`--cold-task-start`) and CPU vs GPU.** With a persistent server, a task's first request
   reuses the previous task's cached system prompt, so results depended slightly on task order (wording changed, not
   scores). `--cold-task-start` removes that. The comparison below covers the warm CPU run, a cold CPU re-run (stopped
@@ -512,7 +629,7 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 
 15/15 compared tasks have identical per-turn scores and session result.
 
-### S5b: List cap 32 on top of S5a (host accuracy on the Arc GPU; Pi run pending). **Kept.**
+### S5b: List cap 32 on top of S5a (host accuracy on the Arc GPU; Pi run on Night 1). **Kept.**
 - **(a) Motivation (dev only).** After S5a, every remaining overflow on dev came from long string lists
   (`get_watchlist`, `get_available_stocks`, ~1,000 padded symbols each), and the custom tasks did not change at all
   (oracle sizes above: S5a leaves the custom tasks over 16k).
@@ -546,12 +663,71 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 9 of 15 host tasks have the same route, the same per-turn correctness and the same error; the 6 listed above differ in at least one of these.
 
 - **Keep rule result:** sessions, correct turns and the early-detail tasks 01/02 (no turn lost) all pass → **kept**.
-- **(d) Why.** The custom tasks now fit in 16k, so they run to the end; both early-detail tasks keep their early detail.
+  The rule only checks that no turn correct under S5a is lost. It does not show that the early detail is recalled:
+  see the next point.
+- **Early-detail turns: reached, but failed in both tasks.** Under S5a, custom 01 and 02 overflowed before their
+  last turn, the one that needs the early detail. Under S5b they reach it, and the model gets it wrong in both. Custom 01
+  must message Jane the order ID and share count of the order placed in turn 1 (ID 12446, 20 shares). The model sends
+  `send_message(receiver_id="jane", message="Order ID: 12345, Number of shares: 20")`. That keeps the share count but takes
+  the ID of order 12345, which the user asked about in turn 5, and it skips `get_user_id`. Custom 02 withdraws from the
+  wrong balance (80,000 instead of 102,500). The Pi S5b run (`s5b32_n1`) makes the identical custom-01 call. This is a
+  recall error by the 1.7B model, not lost context: the session ends at 6.7k tokens and the turn-1 order is still in
+  the prompt, about 3,500 tokens back. The model prefers the most recent matching number. **Consequence for S8:**
+  the 16-bit KV baseline already fails the early-detail turn itself, so a KV type cannot be judged on "losing" it.
+  S8 is judged on the other turns of the early-detail tasks and on the part of the detail recalled correctly
+  (custom 01's share count).
+- **(d) Why.** The custom tasks now fit in 16k, so they run to the end (and reach their early-detail turn, failed above).
   BFCL is unchanged except task 141: after the capped `get_watchlist`, the model's reply listing the watchlist
   changes, the route diverges and two later turns are lost. That is a real side effect of hiding list items the user
   asked to see, not noise. Prompt tokens processed fall because the lists are shorter. **Limits:** the cap is safe
   here because of where BFCL puts real entries; task 120 still overflows, now on `get_order_details` (a ~7k-character
   company description per call, which neither rule touches) — the motivation for a possible S5c.
+- **(c) Pi delta (Night 1, `s5b32_n1`), every metric on the 5 Pi tasks, S5a → S5b:**
+
+| Metric (Pi, 5 tasks) | S5a | S5b | Change |
+|---|---|---|---|
+| Session success | 2/5 | 2/5 | same |
+| Per-turn correct | 9/17 | 9/17 | same |
+| Valid calls | 27/27 | 31/31 | +4 |
+| Context overflows | 1 | 1 | same |
+| Steps | 40 | 44 | +4 |
+| Wall time s | 1,487 | 1,377 | -7% |
+| Prefill time s | 969 | 933 | -4% |
+| Decode time s | 511 | 441 | -14% |
+| Prompt tokens processed | 20,818 | 18,387 | -12% |
+| Prompt tokens cached | 181,598 | 197,429 | +9% |
+| Generated tokens | 2,240 | 2,035 | -9% |
+| Decode tok/s (session avg) | 4.39 | 4.61 | +5% |
+| Energy kJ | 10.15 | 9.41 | -7% |
+| Mean power W | 6.83 | 6.84 | +0% |
+| Peak RSS GiB | 5.85 | 5.96 | +2% |
+| Tmax °C | 70.5 | 70.0 | -1% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On the 5 BFCL Pi tasks the cap only matters for task 113 (its watchlist): 394 → 93 s, peak context 8,127 → 3,895
+  tokens, same result. Task 120 takes longer (626 → 820 s) because the model repeats `get_order_details` seven times
+  before overflowing; it scores 0/3 either way.
+- **Custom long tasks on the Pi** (first time any custom task ran on the Pi), S5a vs S5b:
+
+| Step | Tasks | Success | Turn acc | Validity | Overflows | Steps | Wall s | Prefill s | Decode s | Decode tok/s | Prompt tok processed | Prompt tok cached | Generated tok | Energy kJ | Mean W | Peak RSS GiB | Tmax °C | Throttled |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S5a S4b + numeric compaction | all 7 | 2/7 | 16/31 | 37/37 | 3 | 55 | 3,535 | 2,252 | 1,275 | 3.80 | 42,107 | 273,502 | 4,850 | 24.1 | 6.81 | 6.00 | 71.0 | 0x0 |
+| S5a S4b + numeric compaction | custom 01 + 03 | 0/2 | 7/14 | 10/10 | 2 | 15 | 2,048 | 1,283 | 765 | 3.41 | 21,289 | 91,904 | 2,610 | 13.9 | 6.80 | 6.00 | 71.0 | 0x0 |
+| S5b S5a + list cap 32 | all 7 | 3/7 | 22/31 | 49/49 | 1 | 75 | 2,451 | 1,232 | 1,212 | 4.37 | 25,052 | 347,793 | 5,304 | 16.4 | 6.69 | 5.96 | 70.0 | 0x0 |
+| S5b S5a + list cap 32 | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,075 | 298 | 771 | 4.24 | 6,665 | 150,364 | 3,269 | 7.0 | 6.50 | 5.96 | 70.0 | 0x0 |
+
+| Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |
+|---|---|---|---|---|---|---|---|
+| custom 01 | S5a | ✓✓✓✓✗✗ (4/6) | failed | context_overflow | 12,467 | 806 | 5.4 |
+| custom 01 | S5b | ✓✓✓✓✓✗ (5/6) | failed | — | 6,754 | 419 | 2.7 |
+| custom 03 | S5a | ✓✓✓✗✗✗✗✗ (3/8) | failed | context_overflow | 16,135 | 1,242 | 8.5 |
+| custom 03 | S5b | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 656 | 4.3 |
+
+  The cap is what lets the custom tasks run: custom 03 goes from 3/8 with an overflow at 16,135 tokens to 8/8 and
+  success. Under S5a its three list-reading steps each prefilled ~4,000 new tokens (165, 254 and 354 s, growing with
+  depth); under S5b no step of the task prefills more than ~1,600 tokens.
+  Custom 01 reaches its last turn and fails it (early-detail note above). Over all 7 tasks, S5b is faster and uses
+  less energy than S5a while getting more turns right. These Pi results match the host run turn for turn (spot check).
 
 ## Model files (exact commands)
 

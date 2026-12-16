@@ -583,7 +583,7 @@ const FUTURE = [
   {match:"S6 on the Pi", id:"S6 (Pi)", expect:"≈ 20% less wall time, since most decode time is spent on long answers."},
   {match:"S7: build 4-bit", id:"S7 (laptop)", expect:"Weights ≈ 1.1 GB; own-trace imatrix should drift less from F16 than generic text (that comparison is a spec requirement either way)."},
   {match:"S7 on the Pi", id:"S7 (Pi)", expect:"Faster decode at short context if the 4-bit kernels are efficient without i8mm; kept only if accuracy stays within 1 turn of Q8_0."},
-  {match:"S8:", id:"S8 (Pi)", expect:"Less memory; speed effect depends on Night 0. Any KV type that loses an early detail is discarded."},
+  {match:"S8:", id:"S8 (Pi)", expect:"Less memory; speed effect depends on Night 0. Any KV type that loses a turn the 16-bit cache gets right on the early-detail tasks is discarded (with 16-bit KV the model already fails the early-detail turn itself: it reports the wrong order ID)."},
   {match:"S9:", id:"S9 (laptop → Pi)", expect:"AWQ compared with plain quantization at the same format, on quality and speed."},
   {match:"Cold start", id:"optional", expect:"Cold time to first call well below the current 1 min 50 s by skipping the system-prompt prefill."},
   {match:"Final stack", id:"Final (Pi)", expect:"All 15 test tasks with the final stack, cold start measured, then the live demo on an unseen task."},

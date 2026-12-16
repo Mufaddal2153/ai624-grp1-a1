@@ -302,8 +302,8 @@ echo '@@git'; git log --oneline -1; git rev-parse --abbrev-ref HEAD
 echo '@@runs'; for d in results/runs/*/; do d=${d%%/}; n=$(cat "$d"/sessions.jsonl 2>/dev/null | wc -l); m=$(stat -c %%Y "$d" "$d"/* 2>/dev/null | sort -n | tail -1); sp=$(grep -o '"split": "[^"]*"' "$d"/run_*.json 2>/dev/null | head -1 | cut -d'"' -f4); echo "$(basename "$d") $n $m $sp"; done
 echo '@@bench'; for d in results/bench/*/; do d=${d%%/}; n=$(cat "$d"/bench_*.jsonl 2>/dev/null | wc -l); echo "$(basename "$d") $(stat -c %%Y "$d") $n"; done
 echo '@@newest'; d=$(ls -td results/runs/*/ 2>/dev/null | head -1); echo "$d"; tail -n1 "$d"/steps.jsonl 2>/dev/null | cut -c1-1500; echo; tail -n1 "$d"/sessions.jsonl 2>/dev/null | cut -c1-3000
-echo '@@logs'; for f in $(ls -t results/night*.log 2>/dev/null | head -3); do echo "## $f $(stat -c %%Y $f) $(wc -l < $f)"; grep -E '^(== (output|done)|NIGHT|ABORT|STREAM)' $f | tail -60; echo '#tail'; tail -n 12 $f | cut -c1-300; done
-echo '@@scripts'; for f in pi/night*.sh; do echo "## $f"; grep -nE '(pi/run_llama_bench.sh|-m harness\.|^\s*for [a-z]+ in )' $f | grep -v '^[0-9]*:\s*#'; done
+echo '@@logs'; for f in $(ls -t results/night*.log 2>/dev/null | head -3); do echo "## $f $(stat -c %%Y $f) $(wc -l < $f)"; grep -E '^(== (output|done)|NIGHT|ABORT|STREAM|DECISION)|^== [0-9]{2}:[0-9]{2}:[0-9]{2} |^ +[0-9]{2}:[0-9]{2}:[0-9]{2} [^ ]+ done' $f | tail -60; echo '#tail'; tail -n 12 $f | cut -c1-300; done
+echo '@@scripts'; for f in pi/night*.sh; do echo "## $f"; grep -nE '(pi/run_llama_bench.sh|-m harness\.|^\s*for [a-z]+ in |^run [a-z0-9_-]+ )' $f | grep -v '^[0-9]*:\s*#'; done
 echo '@@models'; ls -l models/*.gguf 2>/dev/null | awk '{print $5, $9}'
 echo '@@end'
 """
@@ -406,10 +406,16 @@ def parse_pi(out):
         seen_base.add(os.path.basename(lg["file"]).split("_")[0].replace(".log", ""))
         base = os.path.basename(lg["file"]).split("_")[0].replace(".log", "")   # night0
         script = scripts.get(f"pi/{base}.sh", [])
-        planned, ntests = [], {}
+        planned, ntests, harness_tags = [], {}, set()
         for l in script:
             body = l.split(":", 1)[1] if ":" in l else l
+            m = re.match(r"\s*run\s+([a-z0-9_-]+)\s", body)   # night1-style: run <out dir> <threads> ...
+            if m:
+                planned.append(m.group(1)); harness_tags.add(m.group(1))
+                continue
             m = re.search(r"--tag\s+(\S+)", body)
+            if m and m.group(1).startswith('"'):   # e.g. --tag "$out" inside night1's run() helper
+                continue
             if m:
                 planned.append(m.group(1))
                 dm = re.search(r"--depths\s+(\S+)", body)
@@ -435,10 +441,19 @@ def parse_pi(out):
         dones = [re.search(r"/(bench|runs)/([^/\s]+)$", e) for e in lg["events"] if e.startswith("== done")]
         started = [m.group(2) for m in outputs if m]
         finished = {m.group(2) for m in dones if m}
+        # night1-style harness runs: "== HH:MM:SS <dir> ..." starts, "   HH:MM:SS <dir> done" finishes
+        for e in lg["events"]:
+            m = re.match(r"== \d\d:\d\d:\d\d (\S+)", e)
+            if m and m.group(1) in harness_tags:
+                started.append(m.group(1))
+            m = re.match(r"\s+\d\d:\d\d:\d\d (\S+) done", e)
+            if m and m.group(1) in harness_tags:
+                finished.add(m.group(1))
+        lg["decisions"] = [e[len("DECISION "):] for e in lg["events"] if e.startswith("DECISION ")]
         finished_done = any(e.startswith("NIGHT") and "DONE" in e for e in lg["events"])
         items = []
         for tag in dict.fromkeys(expanded):
-            dirs = [s for s in started if s.rsplit("_", 2)[0] == tag]
+            dirs = [s for s in started if s == tag or s.rsplit("_", 2)[0] == tag]
             d = dirs[-1] if dirs else None
             if d and d in finished:
                 st = "done"
@@ -454,9 +469,18 @@ def parse_pi(out):
             if it["status"] == "running" and not active:
                 it["status"] = "stopped"
         lines_now = {b["name"]: b["lines"] for b in benches}
+        runs_now = {r["name"]: r for r in runs}
         for it in items:
             if it["status"] == "running" and it["dir"]:
                 it["bench_lines"] = lines_now.get(it["dir"])
+            if it["tag"] in harness_tags:
+                it["kind"] = "run"
+                r = runs_now.get(it["dir"] or it["tag"])
+                if r:
+                    it["sessions_done"], it["sessions_total"] = r["done"], r["expected"]
+                if it["status"] == "running" and pi["newest_run"].get("dir") == it["dir"]:
+                    it["current"] = pi["newest_run"].get("last_step")
+                    it["last_session"] = pi["newest_run"].get("last_session")
         lg["items"] = items
         lg["finished"] = finished_done
         lg["active"] = active
@@ -567,6 +591,20 @@ def eval_plan(plan, laptop, pi):
             if len(have) == len(tags):
                 return "done", None
             return ("partial" if have else "pending"), None
+        if k == "pi_queue":   # a night script of harness runs: live per-run progress and the decisions it made
+            q = next((q for q in (pi.get("queues") or []) if os.path.basename(q["file"]).startswith(c["queue"])), None)
+            if not q:
+                return "pending", None
+            its = q["items"]
+            live = {"type": "queue", "machine": "pi", "queue": q["file"], "finished": q["finished"],
+                    "log_age": time.time() - q["mtime"], "decisions": q.get("decisions", []),
+                    "runs": [{k2: i.get(k2) for k2 in ("tag", "status", "sessions_done", "sessions_total",
+                                                       "current", "last_session")} for i in its]}
+            if q["finished"]:
+                return "done", live
+            if q["active"]:
+                return "running", live
+            return ("partial" if any(i["status"] != "pending" for i in its) else "pending"), live
         if k == "file":
             return ("done" if glob.glob(os.path.join(ROOT, c["glob"])) else "pending"), None
         if k == "lineage":
@@ -587,7 +625,7 @@ def eval_plan(plan, laptop, pi):
             it["auto_status"] = "partial"
         else:
             it["auto_status"] = "pending"
-        it["live"] = next((l for l in live if l.get("type") in ("run", "bench")), None) or (live[0] if live else None)
+        it["live"] = next((l for l in live if l.get("type") in ("queue", "run", "bench")), None) or (live[0] if live else None)
     return plan
 
 

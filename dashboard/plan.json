@@ -96,11 +96,10 @@
      "what": "Same as S5a plus the 32-item cap on long lists.",
      "why": "S5a still leaves 7 turns that don't fit 16k; S5b makes all 71 fit.",
      "checks": [{"kind": "laptop_run", "tag": "s5b", "min": 15}]},
-    {"machine": "pi", "phase": "Final", "title": "S5 on the Pi: speed and energy with compaction",
-     "what": "5 BFCL test tasks + 4 custom long tasks with --power (Night 1).",
-     "why": "Smaller tool outputs mean less prefill and a smaller KV cache, so it should be faster and cheaper. The custom long tasks have never run on the Pi.",
-     "needs": "Pull the latest code on the Pi; S5a/S5b laptop result to pick the variant",
-     "checks": [{"kind": "pi_run", "tag": "s5", "min": 9}]},
+    {"machine": "pi", "phase": "Final", "title": "Night 1 on the Pi: S4 (3 threads), S4b (flash attention off), S5a, S5b",
+     "what": "pi/night1.sh: four harness runs with --power, each on top of the last kept one. S4 and S4b on the 5 Pi tasks; S5a and S5b on the 5 Pi tasks + custom tasks 01 (early detail) and 03. pi/night1_decide.py picks threads and flash attention with rules fixed before the runs.",
+     "why": "Gives the Pi wall time, energy and memory for steps so far measured only on llama-bench (S4, S4b) or on the laptop (S5a, S5b). The custom long tasks have never run on the Pi.",
+     "checks": [{"kind": "pi_queue", "queue": "night1"}]},
     {"machine": "laptop", "phase": "Final", "title": "S6: cap answer length (160 tokens) — accuracy check",
      "what": "Limit the final text answer per turn; tool calls are never longer than 69 tokens anyway.",
      "why": "Some answers run to 512 tokens re-listing watchlists, and decode is the slowest part on the Pi. Keep only if accuracy doesn't drop.",
@@ -153,7 +152,7 @@
   "risks": [
     "The Pi's fan reads 0 rpm — confirm airflow before trusting temperatures.",
     "STREAM (7–9 GB/s) is lower than the bandwidth decode achieves (~13 GB/s) — explain or re-measure.",
-    "The Pi's code checkout is behind the laptop — run git pull there before Night 1.",
+    "The Pi's git checkout is behind (files for Night 1 were copied by hand) — push final-lineage and git pull on the Pi once Night 1 has finished. pi/run_llama_bench.sh on the Pi lacks the sudo -n fix.",
     "After a reboot the Pi's governor resets to 'ondemand' — set 'performance' by hand (needs sudo)."
   ]
 }

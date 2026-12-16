@@ -221,6 +221,18 @@ function nowCard(it){
       <div class="prog"><span><b>${l.done} of ${l.total ?? "?"}</b> tasks finished</span><span>${l.eta_s ? "about <b>"+dur(l.eta_s)+"</b> left" : ""}</span></div>
       ${c.task ? `<div class="sofar">Working on ${esc(task(c.task))}, turn ${(c.turn??0)+1} · last step ${ago(c.t_end)}</div>` : ""}
       ${l.turns != null ? `<div class="sofar">So far: ${l.success} of ${l.done} sessions succeeded, ${l.turns_ok}/${l.turns} turns correct (${Math.round(100*l.turns_ok/Math.max(1,l.turns))}%), ${l.overflows} ran out of context.</div>` : ""}`;
+  } else if (l.type === "queue") {
+    const rs = l.runs || [], nd = rs.filter(r=>r.status==="done").length, cur = rs.find(r=>r.status==="running");
+    const sub = cur && cur.sessions_total ? (cur.sessions_done||0)/cur.sessions_total : 0, f = (nd + sub)/Math.max(1,rs.length);
+    const icon = s => s==="done" ? '<b class="ok">✓</b>' : s==="running" ? '<b class="warnc">▶</b>' : s==="stopped" ? '<b class="bad">■</b>' : '<span class="mute">·</span>';
+    const c = (cur && cur.current) || {}, ls = cur && cur.last_session;
+    prog = `<div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
+      <div class="prog"><span><b>${nd} of ${rs.length}</b> runs finished</span><span>${cur ? `now: <b class="mono">${esc(cur.tag)}</b>, task ${(cur.sessions_done||0)+1} of ${cur.sessions_total??"?"}` : (l.finished ? "queue finished" : "")}</span></div>
+      ${c.task ? `<div class="sofar">Working on ${esc(task(c.task))}, turn ${(c.turn??0)+1}, step ${(c.step??0)+1} (${fmt(c.prompt_tokens)} prompt tokens) · last step ${ago(c.t_end)}</div>` : ""}
+      ${ls ? `<div class="sofar">Last finished: ${esc(task(ls.task))} — ${ls.session_success ? "succeeded" : "failed"}, ${fmt(ls.wall_s)} s${ls.error ? ", "+esc(ls.error) : ""}</div>` : ""}
+      <ul class="plain small" style="margin:8px 0">${rs.map(r=>`<li>${icon(r.status)} <span class="mono">${esc(r.tag)}</span> ${r.sessions_total ? `${r.sessions_done||0}/${r.sessions_total} tasks` : ""}</li>`).join("")}</ul>
+      ${(l.decisions||[]).length ? `<div class="sofar">Decisions so far: ${(l.decisions||[]).map(d=>`<b>${esc(d)}</b>`).join(" · ")}</div>` : ""}
+      <div class="sofar">Log ${esc((l.queue||"").split("/").pop())} last changed ${dur(l.log_age)} ago.</div>`;
   } else if (l.type === "bench") {
     const sub = l.tests ? (l.tests_done||0)/l.tests : 0, f = (l.done + sub)/Math.max(1,l.total);
     prog = `<div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>

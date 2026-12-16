@@ -1,0 +1,152 @@
+NIGHT1 START Wed 16 Dec 23:09:04 PKT 2026  throttled=0x0
+   temp 49.6 C after 30s cooldown
+== 23:09:34 s4-t3_n1  threads=3  server-args='--cache-ram 0'  
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              50.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.00
+[WARN] background procs       365342 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130 --out results/runs/s4-t3_n1 --tag s4-t3_n1 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/s4-t3_n1
+   5 tasks, 0 already done, 5 to run
+   server ready in 5.1s
+-- [1/5] multi_turn_long_context_101 (3 turns)
+   success=False per_turn=0.3333 validity=1.0 steps=1 ctx=3062 wall=82.83s error=context_overflow
+-- [2/5] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=176.85s error=None
+-- [3/5] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=4 ctx=7659 wall=568.57s error=context_overflow
+-- [4/5] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=2 ctx=3094 wall=25.33s error=context_overflow
+-- [5/5] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5626 wall=459.73s error=None
+   23:31:36 s4-t3_n1 done  throttled=0x0
+threads: q8-cache-append_p2 {'n': 5, 'pp': 19.494582287532246, 'tg': 2.073308946827757, 'ok': 7, 'throttled': False}
+threads: s4-t3_n1 {'n': 5, 'pp': 18.983242129098745, 'tg': 2.1704969481042644, 'ok': 7, 'throttled': False}
+DECISION threads=3 (S4b compared against s4-t3_n1)
+   temp 49.6 C after 90s cooldown
+== 23:33:06 s4b-fa0_n1  threads=3  server-args='--cache-ram 0 -fa off'  
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 0.89
+[WARN] background procs       382559 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130 --out results/runs/s4b-fa0_n1 --tag s4b-fa0_n1 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/s4b-fa0_n1
+   5 tasks, 0 already done, 5 to run
+   server ready in 4.5s
+-- [1/5] multi_turn_long_context_101 (3 turns)
+   success=False per_turn=0.3333 validity=1.0 steps=1 ctx=3062 wall=80.79s error=context_overflow
+-- [2/5] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=89.98s error=None
+-- [3/5] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=4 ctx=7659 wall=345.78s error=context_overflow
+-- [4/5] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=2 ctx=3094 wall=11.92s error=context_overflow
+-- [5/5] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5621 wall=221.19s error=None
+   23:45:42 s4b-fa0_n1 done  throttled=0x0
+fa: s4-t3_n1 {'n': 5, 'pp': 18.983242129098745, 'tg': 2.1704969481042644, 'ok': 7, 'throttled': False}
+fa: s4b-fa0_n1 {'n': 5, 'pp': 27.66103630734088, 'tg': 4.380159093709794, 'ok': 7, 'throttled': False}
+DECISION flash-attn=off
+   temp 49.0 C after 50s cooldown
+== 23:46:33 s5a_n1  threads=3  server-args='--cache-ram 0 -fa off'  --compact-outputs
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 2.26
+[WARN] background procs       393308 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/s5a_n1 --tag s5a_n1 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off --compact-outputs
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/s5a_n1
+   7 tasks, 0 already done, 7 to run
+   server ready in 4.5s
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3786 wall=154.79s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=89.88s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=7 ctx=8127 wall=394.11s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=9 ctx=13208 wall=626.35s error=context_overflow
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5621 wall=221.79s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.6667 validity=1.0 steps=9 ctx=12467 wall=805.73s error=context_overflow
+-- [7/7] custom_long_context_03 (8 turns)
+   success=False per_turn=0.375 validity=1.0 steps=6 ctx=16135 wall=1242.27s error=context_overflow
+   00:45:35 s5a_n1 done  throttled=0x0
+   temp 49.0 C after 60s cooldown
+== 00:46:35 s5b32_n1  threads=3  server-args='--cache-ram 0 -fa off'  --compact-outputs --compact-lists 32
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              50.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 1.71
+[WARN] background procs       441079 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/s5b32_n1 --tag s5b32_n1 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off --compact-outputs --compact-lists 32
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/s5b32_n1
+   7 tasks, 0 already done, 7 to run
+   server ready in 4.5s
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3786 wall=154.15s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=89.93s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3895 wall=92.64s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=14 ctx=15114 wall=819.64s error=context_overflow
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5621 wall=220.46s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=6754 wall=418.9s error=None
+-- [7/7] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=17 ctx=8985 wall=655.7s error=None
+   01:27:34 s5b32_n1 done  throttled=0x0
+NIGHT1 DONE Thu 17 Dec 01:27:34 PKT 2026  threads=3 flash-attn=off  throttled=0x0

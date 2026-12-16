@@ -48,8 +48,20 @@ STEPS = {
     # prompt, not by Q8_0. Shown in the side tables only.
     "S2a-F16": dict(label="(ref) S2 + append-only prompts, F16", pi=["f16-cache-append_p2"],
                     host="f16-cache-append-host_p2", parent="S2", status="reference only"),
+    # Night 1 (pi/night1.sh, 2026-12-16/17). S4 and S4b change only runtime settings, so they have no host run of
+    # their own; their host twin is the S2a host run (threads and flash attention do not change the client).
+    "S4": dict(label="S4 S2a with 3 threads", pi=["s4-t3_n1"],
+               host="q8-cache-append-host_p2", parent="S2a", status="kept"),
+    "S4b": dict(label="S4b S4 + flash attention off", pi=["s4b-fa0_n1"],
+                host="q8-cache-append-host_p2", parent="S4", status="kept"),
+    "S5a": dict(label="S5a S4b + numeric compaction", pi=["s5a_n1"],
+                host="s5a-compact-test-host_20261216_145518", parent="S4b", status="kept"),
+    "S5b": dict(label="S5b S5a + list cap 32", pi=["s5b32_n1"],
+                host="s5b32-gpu-test-host_20261216_211102", parent="S5a", status="kept"),
 }
-LINEAGE = ["S0", "S1", "S2", "S3", "S2a"]
+LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b"]
+# Night 1 S5a/S5b also ran two custom test tasks on the Pi (01 early detail, 03), shown in PI_CUSTOM.
+PI_CUSTOM_TASKS = ["custom_long_context_01", "custom_long_context_03"]
 
 # (step, Pi run dir, host run dir): every Pi run and its host twin, for the accuracy spot check.
 SPOT_PAIRS = [
@@ -60,6 +72,13 @@ SPOT_PAIRS = [
     ("S3", "q8-cache_p2", "q8-0-host_p2"),
     ("S2a", "q8-cache-append_p2", "q8-cache-append-host_p2"),
     ("S2a-F16", "f16-cache-append_p2", "f16-cache-append-host_p2"),
+    # Night 1. Host twins differ from the Pi config in runtime settings only (S4: 4 threads; S4b: flash attention
+    # on; S5a: 4 threads, flash attention on; S5b: Arc GPU, cold task start), so these pairs also test that those
+    # settings do not change the model's output.
+    ("S4", "s4-t3_n1", "q8-cache-append-host_p2"),
+    ("S4b", "s4b-fa0_n1", "q8-cache-append-host_p2"),
+    ("S5a", "s5a_n1", "s5a-compact-test-host_20261216_145518"),
+    ("S5b", "s5b32_n1", "s5b32-gpu-test-host_20261216_211102"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -193,6 +212,27 @@ def t_pi_table(_=None):
         a = agg(pi_rows(sid))
         out.append(f"| {st['label']}{' (missing ' + ','.join(missing) + ')' if missing else ''} | {st['status']} | "
                    + " | ".join(pi_cells(a)) + " |")
+    return "\n".join(out)
+
+
+def t_pi_custom(_=None):
+    """S5a vs S5b on the Pi over all 7 Night-1 tasks (5 Pi tasks + 2 custom), plus the custom tasks per task."""
+    out = ["| Step | Tasks | " + " | ".join(h for h, _, _ in PI_COLS) + " |", "|" + "---|" * (len(PI_COLS) + 2)]
+    for sid in ("S5a", "S5b"):
+        rows = sessions(STEPS[sid]["pi"])
+        for name, ts in (("all 7", PI_TASKS + PI_CUSTOM_TASKS), ("custom 01 + 03", PI_CUSTOM_TASKS)):
+            a = agg([rows[t] for t in ts if t in rows])
+            out.append(f"| {STEPS[sid]['label']} | {name} | " + " | ".join(pi_cells(a)) + " |")
+    out += ["", "| Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |",
+            "|---|---|---|---|---|---|---|---|"]
+    for t in PI_CUSTOM_TASKS:
+        for sid in ("S5a", "S5b"):
+            r = sessions(STEPS[sid]["pi"])[t]
+            pt = "".join("✓" if x else "✗" for x in r["per_turn_correct"])
+            out.append(f"| {t.replace('custom_long_context_', 'custom ')} | {sid} | {pt} "
+                       f"({sum(map(bool, r['per_turn_correct']))}/{r['turns']}) | {'ok' if r['session_success'] else 'failed'} "
+                       f"| {r['error'] or '—'} | {r['final_context_tokens']:,} | {r['wall_s']:,.0f} "
+                       f"| {(r.get('energy') or {}).get('energy_j', 0) / 1e3:.1f} |")
     return "\n".join(out)
 
 
@@ -346,7 +386,7 @@ def regime_rows(d):
 def t_prefill_regime(_=None):
     out = [f"| Run | New tokens per step | Steps | Range of new tokens | Tokens | Prefill s | t/s at depth 3–4k "
            "| t/s at depth ≥5k |", "|" + "---|" * 8]
-    for d in ["f16-cache_p2", "q8-cache_p2", "f16-cache-append_p2", "q8-cache-append_p2"]:
+    for d in ["f16-cache_p2", "q8-cache_p2", "f16-cache-append_p2", "q8-cache-append_p2", "s4-t3_n1", "s4b-fa0_n1"]:
         for g, ss in regime_rows(d).items():
             if not ss:
                 continue
@@ -643,7 +683,7 @@ def t_gpu_vs_cpu(_=None):
     return "\n".join(out)
 
 
-TABLES = {"PI_TABLE": t_pi_table, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
+TABLES = {"PI_TABLE": t_pi_table, "PI_CUSTOM": t_pi_custom, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
           "MATCHED": t_matched, "HOST_TABLE": t_host, "HOST_CHANGES": t_host_changes, "SPOT_TABLE": t_spot,
           "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4,
           "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev}
