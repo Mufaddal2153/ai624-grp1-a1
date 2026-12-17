@@ -1,0 +1,24 @@
+{
+ "base": "hf/Qwen3-1.7B",
+ "adapter": "distill/runs/lora-r16/adapter",
+ "convert_cmd": [
+  "C:\\Users\\msbasit\\Documents\\Codex\\2026-10-20\\complete-this-assignment-end-to-end\\work\\venv-xpu\\Scripts\\python.exe",
+  "C:\\Dev\\Personal\\ai624-grp1-a1\\llama.cpp\\convert_hf_to_gguf.py",
+  "distill\\runs\\lora-r16\\merged",
+  "--outtype",
+  "f16",
+  "--outfile",
+  "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-lora-r16-F16.gguf"
+ ],
+ "quantize_cmd": [
+  "C:\\Dev\\Personal\\ai624-grp1-a1\\external\\llama-win-vulkan\\llama-quantize.exe",
+  "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-lora-r16-F16.gguf",
+  "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-lora-r16-Q8_0.gguf",
+  "Q8_0"
+ ],
+ "f16": "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-lora-r16-F16.gguf",
+ "f16_sha256": "c2692ebb958f375905daa8994b4ee0918d754d91582097e8a89e85ef44ab8df7",
+ "final": "C:\\Dev\\Personal\\ai624-grp1-a1\\models\\Qwen3-1.7B-lora-r16-Q8_0.gguf",
+ "final_sha256": "7703d0bf407ead03917191584f38ca1250fb11961f4a1de42d5ee0e60b9b00dd",
+ "final_bytes": 2165039008
+}

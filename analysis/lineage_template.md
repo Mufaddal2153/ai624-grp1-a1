@@ -411,6 +411,80 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
   Custom 01 reaches its last turn and fails it (early-detail note above). Over all 7 tasks, S5b is faster and uses
   less energy than S5a while getting more turns right. These Pi results match the host run turn for turn (spot check).
 
+### S8: q8_0 K cache, V stays F16 (Night 2, on top of S5b). **Kept.**
+- **(a) Motivation.** Night 0 showed that a q8_0 KV cache fits where F16 runs out of memory (32k rows of the KV
+  table), but only with flash attention, which S4b turned off because it made decode 2.4–2.8× slower. llama.cpp
+  requires flash attention for a quantized **V** cache (`llama-context.cpp:4131`), not for a quantized **K** cache.
+  So the KV saving still available after S4b is K only: half the cache, from 2 bytes to about 1.06 bytes per value.
+- **(b) Change.** llama-server `-ctk q8_0` (harness `--server-args "--cache-ram 0 -fa off -ctk q8_0"`). Everything
+  else as S5b. Pi command: `pi/run_one.sh s8-ctkq8_n2 models/Qwen3-1.7B-Q8_0.gguf "--cache-ram 0 -fa off -ctk q8_0"
+  <7 tasks> --compact-outputs --compact-lists 32`. Keep rule written before the run in
+  `results/overnight_preregistration.md`: turns not fewer than S5b on the 7 Pi tasks, custom 01 keeps its 5 correct
+  turns, wall time not more than 5% above S5b.
+- **(c) Delta, every metric on the 5 Pi tasks** (the 7-task totals and the custom tasks are in the custom table
+  under S5b):
+
+{{DELTA:S8}}
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 2,451 → 2,500 s (+2.0%), energy 16.4 → 16.4 kJ,
+  peak RSS 5.96 → **5.55 GiB**. The call route is identical to S5b on all 7 tasks; 5 tasks differ only in the
+  wording of prose answers. Custom 01 keeps 5/6 turns and its share count. → **kept**.
+- **(d) Why.** At 16k context the F16 KV cache is 1.75 GiB (112 KiB/token); K is half of it. q8_0 stores 32 values in
+  34 bytes, so K shrinks from 0.875 to 0.46 GiB at full size. The measured RSS saving (0.41 GiB) matches that, which is
+  consistent with the whole 16k cache buffer being resident from the start (`llama_kv_cache::clear` zeroes it;
+  not checked separately). Speed barely changes: decode reads the K
+  rows through `ggml_mul_mat` with a q8_0 source, which costs a dequantize per block but reads half the bytes, and at
+  these context lengths (≤ 9k) the cache is a small part of the bytes read per token (weights: 1.9 GiB). The
+  memory saved is what would let a longer context or a larger model fit; it is not needed at 16k today.
+
+### Full test split on the Pi (S8 config, Night 2)
+The S0 baseline finished only 5 of the 15 test tasks on the Pi (about 18 h of wall time); the rest were measured
+on the host. With the S8 stack the whole frozen test split (11 BFCL + 4 custom) ran on the Pi in 1.5 h
+(`results/runs/s8-full-test_n2`, same `pi/run_one.sh` settings, `--split test`):
+
+{{FULL_PI}}
+
+The Pi run matches the S5b host run (Arc GPU) task for task: 45/71 turns, 5/15 sessions, the same correct turns
+on every task, one overflow (task 120) in both. The q8_0 K cache, 3 threads and CPU kernels therefore change no
+scored outcome on the full split either. On the 5 tasks the baseline finished: wall 66,017 → 1,412 s (47× less),
+energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
+
+### S9: LoRA distillation from Qwen3-8B (host test split). **Discarded.**
+- **(a) Motivation.** On the dev split with the S5b client, Qwen3-8B Q8_0 got 86/122 turns and 10/26 sessions,
+  against 45/122 and 2/26 for the 1.7B (dev table above). Most 1.7B failures are wrong routes (wrong or missing
+  calls), not invalid calls (validity is already ≥ 99%), so a better policy is what is missing, and the 8B has it.
+  Spec task 6 lists LoRA distillation from Qwen3-8B traces as the leading candidate.
+- **(b) Change.** Teacher traces: the 8B dev run above (dev split only; the test split was never shown to training).
+  Turn-level rejection sampling: only model outputs from turns the BFCL checker (or the custom check) scored
+  correct are trained on. `distill/build_dataset.py` rebuilds each teacher session through the 1.7B chat template
+  exactly as the harness sends it (append-only splicing, compacted outputs), one session = one training sequence,
+  loss only on the teacher's outputs + `<|im_end|>` (24 sessions, 200 targets: 115 calls, 85 answers; 147,826
+  tokens, 18,698 of them targets; 0 token-count mismatches against llama-server). `distill/train_lora.py`: base
+  `Qwen/Qwen3-1.7B` @ 70d244cc, LoRA rank 16, alpha 32, dropout 0.05 on q/k/v/o/gate/up/down, lr 1e-4 cosine, 2
+  epochs, grad-accum 4 (12 optimizer steps), seed 624, bf16 on the laptop's Arc 140T GPU (PyTorch XPU), chunked
+  causal attention to stay under the XPU's 4 GiB single-allocation limit. 3,686 s, peak 9.24 GiB; training loss
+  0.55 → 0.21. `distill/merge_to_gguf.py`: merge, write `lm_head` back (tied embeddings; keeps the base GGUF's 311
+  tensors), `convert_hf_to_gguf.py --outtype f16`, `llama-quantize Q8_0` →
+  `models/Qwen3-1.7B-lora-r16-Q8_0.gguf` (2,165,039,008 B, same chat template). Keep rule, written before the eval
+  (`results/overnight_preregistration.md`): host test turns > 45/71, sessions ≥ 5/15, validity ≥ 99%; only then
+  the Pi.
+- **(c) Delta (host test split, Arc GPU, same client as S5b):**
+
+{{HOST_CHANGES:S5b>S9}}
+
+  Totals: turns 45/71 → **39/71**, sessions 5/15 → **3/15**, validity 96/96 → 160/160, overflows 1 → 4, wall
+  1,554 → 1,937 s. Tasks 130 and 142 (both solved by S5b) and custom 01 now overflow. On dev (in-sample: 24 of its
+  26 sessions are training data) the student goes 45 → 59/122 turns and 2 → 4/26 sessions, still far from the
+  teacher's 86/122. → **discarded by the rule**; no Pi run.
+- **(d) Why.** The extra calls are loops: the student repeats an identical read-only call (same tool, same
+  arguments) step after step: 78 repeats on test (S5b: 6; the teacher on dev: 0), mostly `get_watchlist` (37),
+  `get_order_details` (22) and `get_stock_info` (19), until the 20-step limit (3 turns) or the 16k context runs out
+  (all 4 overflowing tasks contain such loops: 120, 130, 142, custom 01). The teacher often checks state after acting (33 of its dev steps are `get_order_details`)
+  but then stops. Hypothesis, not tested: with 200 targets the student learned "check again after a tool result"
+  without the 8B's ability to see that the check already answered the question; the training loss of 0.21 on so
+  little data also points to memorizing the 24 sessions. What could be tested next: fewer steps (1 epoch or lower
+  lr), adding the base model's own correct turns, or a client-side guard that refuses an identical repeated call.
+
 ## Model files (exact commands)
 
 | File | Made with | Evidence |

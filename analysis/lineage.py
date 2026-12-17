@@ -58,8 +58,13 @@ STEPS = {
                 host="s5a-compact-test-host_20261216_145518", parent="S4b", status="kept"),
     "S5b": dict(label="S5b S5a + list cap 32", pi=["s5b32_n1"],
                 host="s5b32-gpu-test-host_20261216_211102", parent="S5a", status="kept"),
+    # Night 2 (pi/run_one.sh). S8 is a runtime setting (K-cache type): its host twin is the S5b host run.
+    "S8": dict(label="S8 S5b + q8_0 K cache", pi=["s8-ctkq8_n2"],
+               host="s5b32-gpu-test-host_20261216_211102", parent="S5b", status="kept"),
 }
-LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b"]
+LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b", "S8"]
+# Steps whose Pi runs include the two custom test tasks (shown in PI_CUSTOM).
+CUSTOM_STEPS = ["S5a", "S5b", "S8"]
 # Night 1 S5a/S5b also ran two custom test tasks on the Pi (01 early detail, 03), shown in PI_CUSTOM.
 PI_CUSTOM_TASKS = ["custom_long_context_01", "custom_long_context_03"]
 
@@ -79,6 +84,8 @@ SPOT_PAIRS = [
     ("S4b", "s4b-fa0_n1", "q8-cache-append-host_p2"),
     ("S5a", "s5a_n1", "s5a-compact-test-host_20261216_145518"),
     ("S5b", "s5b32_n1", "s5b32-gpu-test-host_20261216_211102"),
+    ("S8", "s8-ctkq8_n2", "s5b32-gpu-test-host_20261216_211102"),
+    ("S8", "s8-full-test_n2", "s5b32-gpu-test-host_20261216_211102"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -91,10 +98,18 @@ HOST_TABLE = [
 ]
 # Host-only steps (no Pi run yet): id -> host run dir. Used by HOST_CHANGES ("S2a>S5a").
 HOST_ONLY = {"S5a": "s5a-compact-test-host_20261216_145518", "S5a-GPU": "s5a-gpu-test-host_20261216_194730",
-             "S5b": "s5b32-gpu-test-host_20261216_211102"}
+             "S5b": "s5b32-gpu-test-host_20261216_211102",
+             # S9: LoRA distilled from Qwen3-8B (distill/). Discarded on the host test split, so no Pi run.
+             "S9": "s9-lora-r16-test-host_20261217_053430"}
 # Dev split (design only): S5a on CPU (warm) vs S5b on GPU (cold). Mixed backend; see template.
 DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
-             ("S5b dev (cap 32), Arc GPU, cold", "s5b32-gpu-dev-host_20261216_202817")]
+             ("S5b dev (cap 32), Arc GPU, cold", "s5b32-gpu-dev-host_20261216_202817"),
+             ("Teacher: Qwen3-8B Q8_0, S5b client, Arc GPU", "teacher-8b-q8-dev-host_20261217_020201"),
+             ("S9 LoRA student (trained on 24 of these sessions)", "s9-lora-r16-dev-host_20261217_060652")]
+# Full 15-task test split on the Pi. The S0 baseline only finished 5 test tasks (about 18 h); the S8 run is the first
+# full test split on the Pi.
+FULL_PI = [("S0 baseline (Pi, 5 tasks finished)", ["baseline-bf16_20261123_212743", "baseline-bf16-t130_20261127_003535"]),
+           ("S8 (Pi, full test split)", ["s8-full-test_n2"])]
 # S5a on the Arc GPU (Vulkan build of the same llama.cpp commit), cold task start. Added to the host table once
 # all 15 tasks are in; compared with the CPU S5a run in GPU_VS_CPU.
 GPU_S5A = "s5a-gpu-test-host_20261216_194730"
@@ -218,7 +233,7 @@ def t_pi_table(_=None):
 def t_pi_custom(_=None):
     """S5a vs S5b on the Pi over all 7 Night-1 tasks (5 Pi tasks + 2 custom), plus the custom tasks per task."""
     out = ["| Step | Tasks | " + " | ".join(h for h, _, _ in PI_COLS) + " |", "|" + "---|" * (len(PI_COLS) + 2)]
-    for sid in ("S5a", "S5b"):
+    for sid in CUSTOM_STEPS:
         rows = sessions(STEPS[sid]["pi"])
         for name, ts in (("all 7", PI_TASKS + PI_CUSTOM_TASKS), ("custom 01 + 03", PI_CUSTOM_TASKS)):
             a = agg([rows[t] for t in ts if t in rows])
@@ -226,7 +241,7 @@ def t_pi_custom(_=None):
     out += ["", "| Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |",
             "|---|---|---|---|---|---|---|---|"]
     for t in PI_CUSTOM_TASKS:
-        for sid in ("S5a", "S5b"):
+        for sid in CUSTOM_STEPS:
             r = sessions(STEPS[sid]["pi"])[t]
             pt = "".join("✓" if x else "✗" for x in r["per_turn_correct"])
             out.append(f"| {t.replace('custom_long_context_', 'custom ')} | {sid} | {pt} "
@@ -405,8 +420,23 @@ def t_prefill_regime(_=None):
 
 def t_host(_=None):
     rows = HOST_TABLE + ([("S5a on Arc GPU (Vulkan), cold task start", GPU_S5A)] if _gpu_done() else []) + \
-        [("S5b: S5a + list cap 32, Arc GPU, cold task start", HOST_ONLY["S5b"])]
+        [("S5b: S5a + list cap 32, Arc GPU, cold task start", HOST_ONLY["S5b"]),
+         ("S9: S5b client, LoRA-distilled Q8_0 weights, Arc GPU (discarded)", HOST_ONLY["S9"])]
     return _host_rows(rows)
+
+
+def t_full_pi(_=None):
+    """Pi runs over the full test split, and both runs restricted to the tasks the baseline finished."""
+    base = sessions(FULL_PI[0][1])
+    out = ["| Run | Tasks | " + " | ".join(h for h, _, _ in PI_COLS) + " |", "|" + "---|" * (len(PI_COLS) + 2)]
+    for label, dirs in FULL_PI:
+        rows = sessions(dirs)
+        groups = [("all", list(rows.values()))]
+        if dirs != FULL_PI[0][1]:
+            groups.append(("baseline's 5", [rows[t] for t in base if t in rows]))
+        for name, rs in groups:
+            out.append(f"| {label} | {name} ({len(rs)}) | " + " | ".join(pi_cells(agg(rs))) + " |")
+    return "\n".join(out)
 
 
 def t_dev(_=None):
@@ -686,7 +716,7 @@ def t_gpu_vs_cpu(_=None):
 TABLES = {"PI_TABLE": t_pi_table, "PI_CUSTOM": t_pi_custom, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
           "MATCHED": t_matched, "HOST_TABLE": t_host, "HOST_CHANGES": t_host_changes, "SPOT_TABLE": t_spot,
           "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4,
-          "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev}
+          "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev, "FULL_PI": t_full_pi}
 
 
 # ---------------------------------------------------------------------------------------------- values

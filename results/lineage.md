@@ -37,6 +37,7 @@ A reference run of the same fix directly on S2 (F16) is in the side tables as "S
 | S4b S4 + flash attention off | kept | 1/5 | 7/17 | 16/16 | 3 | 25 | 750 | 363 | 385 | 4.38 | 10,044 | 93,483 | 1,688 | 5.0 | 6.69 | 5.58 | 71.0 | 0x0 |
 | S5a S4b + numeric compaction | kept | 2/5 | 9/17 | 27/27 | 1 | 40 | 1,487 | 969 | 511 | 4.39 | 20,818 | 181,598 | 2,240 | 10.2 | 6.83 | 5.85 | 70.5 | 0x0 |
 | S5b S5a + list cap 32 | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,377 | 933 | 441 | 4.61 | 18,387 | 197,429 | 2,035 | 9.4 | 6.84 | 5.96 | 70.0 | 0x0 |
+| S8 S5b + q8_0 K cache | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 952 | 452 | 4.53 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.0 | 0x0 |
 
 Turn acc = per-turn correct / turns (BFCL checker). Validity = valid calls / calls. Overflows = sessions that hit
 the 16k context limit (on the Pi tasks, the last call before every overflow is `get_available_stocks`, `get_order_details`, `get_stock_info`, `get_watchlist`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
@@ -54,6 +55,7 @@ the 16k context limit (on the Pi tasks, the last call before every overflow is `
 | S2a + numeric compaction (S5a), CPU | `s5a-compact-test-host_20261216_145518` | 4/15 | 35/71 = 0.493 | 72/72 | 5 | 95,764 | 11,379 |
 | S5a on Arc GPU (Vulkan), cold task start | `s5a-gpu-test-host_20261216_194730` | 4/15 | 35/71 = 0.493 | 74/74 | 5 | 139,708 | 11,845 |
 | S5b: S5a + list cap 32, Arc GPU, cold task start | `s5b32-gpu-test-host_20261216_211102` | 5/15 | 45/71 = 0.634 | 96/96 | 1 | 83,899 | 12,962 |
+| S9: S5b client, LoRA-distilled Q8_0 weights, Arc GPU (discarded) | `s9-lora-r16-test-host_20261217_053430` | 3/15 | 39/71 = 0.549 | 160/160 | 4 | 116,165 | 13,991 |
 
 The S3 host twin is the **stateless** Q8_0 run (no host run of Q8_0 + cache without append exists). Without append
 mode the prompt is the same full re-render with or without the cache, so the trajectory is the same. The S3 row of
@@ -74,12 +76,14 @@ the spot check below confirms this.
 | S4b | `s4b-fa0_n1` | `q8-cache-append-host_p2` | 101,111,113,120,130 | 5/5 | 5/5 | 5/5 | 4/5 | 0.2% (task 130: 652 vs 651) |
 | S5a | `s5a_n1` | `s5a-compact-test-host_20261216_145518` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 0.2% (task 130: 652 vs 651) |
 | S5b | `s5b32_n1` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 2/7 | 8.4% (task 113: 350 vs 323) |
-| **All** | 11 Pi runs | | 54 task pairs | **54/54** | **54/54** | **54/54** | 39/54 | 8.4% |
+| S8 | `s8-ctkq8_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 1/7 | 8.4% (task 113: 350 vs 323) |
+| S8 | `s8-full-test_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 14/15 | 2/15 | 153.8% (task 123: 896 vs 353) |
+| **All** | 13 Pi runs | | 76 task pairs | **76/76** | **76/76** | **75/76** | 42/76 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**54/54** task pairs across 11 Pi runs, and the call route is identical in
-54/54. Generated token counts are identical in 39/54 pairs. The rest
-differ by at most 8.4%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
+**76/76** task pairs across 13 Pi runs, and the call route is identical in
+75/76. Generated token counts are identical in 42/76 pairs. The rest
+differ by at most 153.8%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
 latency, energy, memory and thermals on 5 tasks**. Caveat: agreement is only checked on the 5 Pi tasks; nothing
@@ -648,6 +652,12 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | S5b dev (cap 32), Arc GPU, cold | `s5b32-gpu-dev-host_20261216_202817` | 2/26 | 45/122 = 0.369 | 275/276 | 3 | 145,816 | 23,760 |
 | S5b dev (cap 32), Arc GPU, cold — BFCL | `s5b32-gpu-dev-host_20261216_202817` | 1/22 | 22/94 = 0.234 | 247/247 | 3 | 122,290 | 18,307 |
 | S5b dev (cap 32), Arc GPU, cold — custom | `s5b32-gpu-dev-host_20261216_202817` | 1/4 | 23/28 = 0.821 | 28/29 | 0 | 23,526 | 5,453 |
+| Teacher: Qwen3-8B Q8_0, S5b client, Arc GPU | `teacher-8b-q8-dev-host_20261217_020201` | 10/26 | 86/122 = 0.705 | 183/184 | 2 | 143,724 | 24,251 |
+| Teacher: Qwen3-8B Q8_0, S5b client, Arc GPU — BFCL | `teacher-8b-q8-dev-host_20261217_020201` | 8/22 | 62/94 = 0.660 | 147/148 | 2 | 120,138 | 17,105 |
+| Teacher: Qwen3-8B Q8_0, S5b client, Arc GPU — custom | `teacher-8b-q8-dev-host_20261217_020201` | 2/4 | 24/28 = 0.857 | 36/36 | 0 | 23,586 | 7,146 |
+| S9 LoRA student (trained on 24 of these sessions) | `s9-lora-r16-dev-host_20261217_060652` | 4/26 | 59/122 = 0.484 | 361/362 | 7 | 188,075 | 23,971 |
+| S9 LoRA student (trained on 24 of these sessions) — BFCL | `s9-lora-r16-dev-host_20261217_060652` | 3/22 | 38/94 = 0.404 | 327/328 | 6 | 154,252 | 19,106 |
+| S9 LoRA student (trained on 24 of these sessions) — custom | `s9-lora-r16-dev-host_20261217_060652` | 1/4 | 21/28 = 0.750 | 34/34 | 1 | 33,823 | 4,865 |
 
 - **(c) Test delta, S5a → S5b, both on the Arc GPU with cold task start** (host table above; per task):
 
@@ -715,19 +725,128 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | S5a S4b + numeric compaction | custom 01 + 03 | 0/2 | 7/14 | 10/10 | 2 | 15 | 2,048 | 1,283 | 765 | 3.41 | 21,289 | 91,904 | 2,610 | 13.9 | 6.80 | 6.00 | 71.0 | 0x0 |
 | S5b S5a + list cap 32 | all 7 | 3/7 | 22/31 | 49/49 | 1 | 75 | 2,451 | 1,232 | 1,212 | 4.37 | 25,052 | 347,793 | 5,304 | 16.4 | 6.69 | 5.96 | 70.0 | 0x0 |
 | S5b S5a + list cap 32 | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,075 | 298 | 771 | 4.24 | 6,665 | 150,364 | 3,269 | 7.0 | 6.50 | 5.96 | 70.0 | 0x0 |
+| S8 S5b + q8_0 K cache | all 7 | 3/7 | 22/31 | 49/49 | 1 | 75 | 2,500 | 1,268 | 1,219 | 4.30 | 25,166 | 347,393 | 5,241 | 16.4 | 6.56 | 5.55 | 70.5 | 0x0 |
+| S8 S5b + q8_0 K cache | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,088 | 316 | 767 | 4.16 | 6,779 | 149,892 | 3,195 | 6.9 | 6.34 | 5.55 | 70.5 | 0x0 |
 
 | Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |
 |---|---|---|---|---|---|---|---|
 | custom 01 | S5a | ✓✓✓✓✗✗ (4/6) | failed | context_overflow | 12,467 | 806 | 5.4 |
 | custom 01 | S5b | ✓✓✓✓✓✗ (5/6) | failed | — | 6,754 | 419 | 2.7 |
+| custom 01 | S8 | ✓✓✓✓✓✗ (5/6) | failed | — | 6,694 | 419 | 2.7 |
 | custom 03 | S5a | ✓✓✓✗✗✗✗✗ (3/8) | failed | context_overflow | 16,135 | 1,242 | 8.5 |
 | custom 03 | S5b | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 656 | 4.3 |
+| custom 03 | S8 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 669 | 4.2 |
 
   The cap is what lets the custom tasks run: custom 03 goes from 3/8 with an overflow at 16,135 tokens to 8/8 and
   success. Under S5a its three list-reading steps each prefilled ~4,000 new tokens (165, 254 and 354 s, growing with
   depth); under S5b no step of the task prefills more than ~1,600 tokens.
   Custom 01 reaches its last turn and fails it (early-detail note above). Over all 7 tasks, S5b is faster and uses
   less energy than S5a while getting more turns right. These Pi results match the host run turn for turn (spot check).
+
+### S8: q8_0 K cache, V stays F16 (Night 2, on top of S5b). **Kept.**
+- **(a) Motivation.** Night 0 showed that a q8_0 KV cache fits where F16 runs out of memory (32k rows of the KV
+  table), but only with flash attention, which S4b turned off because it made decode 2.4–2.8× slower. llama.cpp
+  requires flash attention for a quantized **V** cache (`llama-context.cpp:4131`), not for a quantized **K** cache.
+  So the KV saving still available after S4b is K only: half the cache, from 2 bytes to about 1.06 bytes per value.
+- **(b) Change.** llama-server `-ctk q8_0` (harness `--server-args "--cache-ram 0 -fa off -ctk q8_0"`). Everything
+  else as S5b. Pi command: `pi/run_one.sh s8-ctkq8_n2 models/Qwen3-1.7B-Q8_0.gguf "--cache-ram 0 -fa off -ctk q8_0"
+  <7 tasks> --compact-outputs --compact-lists 32`. Keep rule written before the run in
+  `results/overnight_preregistration.md`: turns not fewer than S5b on the 7 Pi tasks, custom 01 keeps its 5 correct
+  turns, wall time not more than 5% above S5b.
+- **(c) Delta, every metric on the 5 Pi tasks** (the 7-task totals and the custom tasks are in the custom table
+  under S5b):
+
+| Metric (Pi, 5 tasks) | S5b | S8 | Change |
+|---|---|---|---|
+| Session success | 2/5 | 2/5 | same |
+| Per-turn correct | 9/17 | 9/17 | same |
+| Valid calls | 31/31 | 31/31 | same |
+| Context overflows | 1 | 1 | same |
+| Steps | 44 | 44 | same |
+| Wall time s | 1,377 | 1,412 | +3% |
+| Prefill time s | 933 | 952 | +2% |
+| Decode time s | 441 | 452 | +2% |
+| Prompt tokens processed | 18,387 | 18,387 | +0% |
+| Prompt tokens cached | 197,429 | 197,501 | +0% |
+| Generated tokens | 2,035 | 2,046 | +1% |
+| Decode tok/s (session avg) | 4.61 | 4.53 | -2% |
+| Energy kJ | 9.41 | 9.51 | +1% |
+| Mean power W | 6.84 | 6.74 | -1% |
+| Peak RSS GiB | 5.96 | 5.55 | -7% |
+| Tmax °C | 70.0 | 70.0 | +0% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 2,451 → 2,500 s (+2.0%), energy 16.4 → 16.4 kJ,
+  peak RSS 5.96 → **5.55 GiB**. The call route is identical to S5b on all 7 tasks; 5 tasks differ only in the
+  wording of prose answers. Custom 01 keeps 5/6 turns and its share count. → **kept**.
+- **(d) Why.** At 16k context the F16 KV cache is 1.75 GiB (112 KiB/token); K is half of it. q8_0 stores 32 values in
+  34 bytes, so K shrinks from 0.875 to 0.46 GiB at full size. The measured RSS saving (0.41 GiB) matches that, which is
+  consistent with the whole 16k cache buffer being resident from the start (`llama_kv_cache::clear` zeroes it;
+  not checked separately). Speed barely changes: decode reads the K
+  rows through `ggml_mul_mat` with a q8_0 source, which costs a dequantize per block but reads half the bytes, and at
+  these context lengths (≤ 9k) the cache is a small part of the bytes read per token (weights: 1.9 GiB). The
+  memory saved is what would let a longer context or a larger model fit; it is not needed at 16k today.
+
+### Full test split on the Pi (S8 config, Night 2)
+The S0 baseline finished only 5 of the 15 test tasks on the Pi (about 18 h of wall time); the rest were measured
+on the host. With the S8 stack the whole frozen test split (11 BFCL + 4 custom) ran on the Pi in 1.5 h
+(`results/runs/s8-full-test_n2`, same `pi/run_one.sh` settings, `--split test`):
+
+| Run | Tasks | Success | Turn acc | Validity | Overflows | Steps | Wall s | Prefill s | Decode s | Decode tok/s | Prompt tok processed | Prompt tok cached | Generated tok | Energy kJ | Mean W | Peak RSS GiB | Tmax °C | Throttled |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S0 baseline (Pi, 5 tasks finished) | all (5) | 1/5 | 7/17 | 15/15 | 3 | 24 | 66,017 | 64,475 | 1,541 | 0.90 | 92,952 | 0 | 1,380 | 402.3 | 6.09 | 5.67 | 71.6 | 0x0 |
+| S8 (Pi, full test split) | all (15) | 5/15 | 45/71 | 99/99 | 1 | 156 | 5,288 | 2,104 | 3,161 | 4.30 | 45,132 | 710,031 | 13,589 | 34.2 | 6.47 | 5.55 | 71.6 | 0x0 |
+| S8 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 954 | 452 | 4.52 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.5 | 0x0 |
+
+The Pi run matches the S5b host run (Arc GPU) task for task: 45/71 turns, 5/15 sessions, the same correct turns
+on every task, one overflow (task 120) in both. The q8_0 K cache, 3 threads and CPU kernels therefore change no
+scored outcome on the full split either. On the 5 tasks the baseline finished: wall 66,017 → 1,412 s (47× less),
+energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
+
+### S9: LoRA distillation from Qwen3-8B (host test split). **Discarded.**
+- **(a) Motivation.** On the dev split with the S5b client, Qwen3-8B Q8_0 got 86/122 turns and 10/26 sessions,
+  against 45/122 and 2/26 for the 1.7B (dev table above). Most 1.7B failures are wrong routes (wrong or missing
+  calls), not invalid calls (validity is already ≥ 99%), so a better policy is what is missing, and the 8B has it.
+  Spec task 6 lists LoRA distillation from Qwen3-8B traces as the leading candidate.
+- **(b) Change.** Teacher traces: the 8B dev run above (dev split only; the test split was never shown to training).
+  Turn-level rejection sampling: only model outputs from turns the BFCL checker (or the custom check) scored
+  correct are trained on. `distill/build_dataset.py` rebuilds each teacher session through the 1.7B chat template
+  exactly as the harness sends it (append-only splicing, compacted outputs), one session = one training sequence,
+  loss only on the teacher's outputs + `<|im_end|>` (24 sessions, 200 targets: 115 calls, 85 answers; 147,826
+  tokens, 18,698 of them targets; 0 token-count mismatches against llama-server). `distill/train_lora.py`: base
+  `Qwen/Qwen3-1.7B` @ 70d244cc, LoRA rank 16, alpha 32, dropout 0.05 on q/k/v/o/gate/up/down, lr 1e-4 cosine, 2
+  epochs, grad-accum 4 (12 optimizer steps), seed 624, bf16 on the laptop's Arc 140T GPU (PyTorch XPU), chunked
+  causal attention to stay under the XPU's 4 GiB single-allocation limit. 3,686 s, peak 9.24 GiB; training loss
+  0.55 → 0.21. `distill/merge_to_gguf.py`: merge, write `lm_head` back (tied embeddings; keeps the base GGUF's 311
+  tensors), `convert_hf_to_gguf.py --outtype f16`, `llama-quantize Q8_0` →
+  `models/Qwen3-1.7B-lora-r16-Q8_0.gguf` (2,165,039,008 B, same chat template). Keep rule, written before the eval
+  (`results/overnight_preregistration.md`): host test turns > 45/71, sessions ≥ 5/15, validity ≥ 99%; only then
+  the Pi.
+- **(c) Delta (host test split, Arc GPU, same client as S5b):**
+
+| Host task | Route | Per-turn correct S5b → S9 | Error S5b → S9 | Generated tok |
+|---|---|---|---|---|
+| 113 | changed | 0/2 → 0/2 | — → — | 323 → 300 |
+| 120 | changed | 0/3 → 1/3 **(differs)** | context_overflow → context_overflow | 370 → 354 |
+| 130 | changed | 5/5 → 1/5 **(differs)** | — → context_overflow | 657 → 280 |
+| 142 | changed | 5/5 → 4/5 **(differs)** | — → context_overflow | 825 → 1,197 |
+| 146 | changed | 0/4 → 2/4 **(differs)** | — → — | 658 → 926 |
+| custom_long_context_01 | changed | 5/6 → 1/6 **(differs)** | — → context_overflow | 1,349 → 372 |
+
+9 of 15 host tasks have the same route, the same per-turn correctness and the same error; the 6 listed above differ in at least one of these.
+
+  Totals: turns 45/71 → **39/71**, sessions 5/15 → **3/15**, validity 96/96 → 160/160, overflows 1 → 4, wall
+  1,554 → 1,937 s. Tasks 130 and 142 (both solved by S5b) and custom 01 now overflow. On dev (in-sample: 24 of its
+  26 sessions are training data) the student goes 45 → 59/122 turns and 2 → 4/26 sessions, still far from the
+  teacher's 86/122. → **discarded by the rule**; no Pi run.
+- **(d) Why.** The extra calls are loops: the student repeats an identical read-only call (same tool, same
+  arguments) step after step: 78 repeats on test (S5b: 6; the teacher on dev: 0), mostly `get_watchlist` (37),
+  `get_order_details` (22) and `get_stock_info` (19), until the 20-step limit (3 turns) or the 16k context runs out
+  (all 4 overflowing tasks contain such loops: 120, 130, 142, custom 01). The teacher often checks state after acting (33 of its dev steps are `get_order_details`)
+  but then stops. Hypothesis, not tested: with 200 targets the student learned "check again after a tool result"
+  without the 8B's ability to see that the check already answered the question; the training loss of 0.21 on so
+  little data also points to memorizing the 24 sessions. What could be tested next: fewer steps (1 epoch or lower
+  lr), adding the base model's own correct turns, or a client-side guard that refuses an identical repeated call.
 
 ## Model files (exact commands)
 

@@ -1,0 +1,12 @@
+{"step": 1, "loss": 0.5525, "target_tokens": 2494, "grad_norm": 2.848, "lr": 6.553086087630227e-05, "elapsed_s": 306.1, "peak_mem_gib": 5.83, "last_task": "multi_turn_long_context_126", "last_len": 6261}
+{"step": 2, "loss": 0.3091, "target_tokens": 2186, "grad_norm": 2.238, "lr": 9.330127018922194e-05, "elapsed_s": 508.2, "peak_mem_gib": 6.26, "last_task": "multi_turn_long_context_127", "last_len": 3852}
+{"step": 3, "loss": 0.3753, "target_tokens": 4577, "grad_norm": 1.651, "lr": 8.535533905932738e-05, "elapsed_s": 804.1, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_100", "last_len": 4168}
+{"step": 4, "loss": 0.2619, "target_tokens": 1777, "grad_norm": 1.935, "lr": 7.500000000000001e-05, "elapsed_s": 998.1, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_149", "last_len": 4676}
+{"step": 5, "loss": 0.3169, "target_tokens": 3108, "grad_norm": 1.206, "lr": 6.294095225512603e-05, "elapsed_s": 1262.0, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_118", "last_len": 6248}
+{"step": 6, "loss": 0.2108, "target_tokens": 4556, "grad_norm": 0.837, "lr": 5e-05, "elapsed_s": 1847.6, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_115", "last_len": 15542}
+{"step": 7, "loss": 0.2899, "target_tokens": 2505, "grad_norm": 0.648, "lr": 3.705904774487397e-05, "elapsed_s": 2141.7, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_132", "last_len": 5671}
+{"step": 8, "loss": 0.1638, "target_tokens": 3717, "grad_norm": 0.627, "lr": 2.500000000000001e-05, "elapsed_s": 2434.8, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_105", "last_len": 3620}
+{"step": 9, "loss": 0.1856, "target_tokens": 1813, "grad_norm": 0.579, "lr": 1.4644660940672627e-05, "elapsed_s": 2683.1, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_127", "last_len": 3852}
+{"step": 10, "loss": 0.2219, "target_tokens": 2633, "grad_norm": 0.596, "lr": 6.698729810778065e-06, "elapsed_s": 3172.8, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_122", "last_len": 5684}
+{"step": 11, "loss": 0.2736, "target_tokens": 3874, "grad_norm": 0.737, "lr": 1.70370868554659e-06, "elapsed_s": 3424.7, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_104", "last_len": 4217}
+{"step": 12, "loss": 0.214, "target_tokens": 4156, "grad_norm": 0.509, "lr": 0.0, "elapsed_s": 3685.7, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_103", "last_len": 6536}

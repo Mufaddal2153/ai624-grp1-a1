@@ -1,0 +1,38 @@
+# Overnight steps after S5b: pre-registered keep rules (written 2026-12-17 04:05, before any of these runs)
+
+Last accepted config: **S5b** = Qwen3-1.7B Q8_0, 16k context, prompt cache + append-only prompts, `--cache-ram 0`,
+3 threads (S4), flash attention off (S4b), `--compact-outputs --compact-lists 32`.
+Pi task set (as Night 1 S5a/S5b): BFCL 101, 111, 113, 120, 130 + custom 01 (early detail), 03.
+Host accuracy: frozen test split (15 tasks) on the Arc GPU, cold task start (as the S5b host run).
+
+## S8: quantized K cache (`-ctk q8_0`, V stays F16; flash attention stays off)
+- Why K only: a quantized V cache requires flash attention in llama.cpp (`llama-context.cpp:4131`), and S4b
+  turned flash attention off (it was 2.4–2.8× slower at decode). Night 0 measured q8_0 K+V *with* flash attention.
+- Parent: S5b. Pi run only (KV type is a runtime setting; the Pi run is checked against the S5b host run).
+- **Keep if:** turns correct on the 7 Pi tasks not fewer than S5b (22/31), custom 01 keeps its 5 correct turns,
+  and wall time not more than 5% above S5b (2,451 s). Peak RSS is reported either way.
+  Otherwise **discarded** (reported with its memory saving).
+
+## S9: LoRA distillation from Qwen3-8B (teacher) traces
+- Motivation (dev split, same S5b settings, Arc GPU): teacher 8B vs student 1.7B, measured before training.
+- Data: teacher outputs from **dev** tasks only, only in turns the checker marks correct; test never seen.
+- Fixed hyper-parameters (no tuning on test): rank 16, alpha 32, dropout 0.05, all attention + MLP projections,
+  lr 1e-4 cosine, 3 warm-up steps, 2 epochs, 4 sessions per optimizer step, seed 624. Sessions longer than the
+  memory limit found in the smoke test are dropped and reported.
+- Deployed as: adapter merged into BF16 weights → `convert_hf_to_gguf.py --outtype f16` → `llama-quantize Q8_0`
+  (same format as the parent, so the comparison is weights only).
+- Dev results are reported but are **in-sample** (trained on dev traces). **Test decides.**
+- **Keep if (host test split, 15 tasks):** turns correct > S5b's 45/71, sessions not fewer than S5b's 5/15,
+  call validity ≥ 99%. Then run on the Pi (7 tasks) for latency/energy and the Pi/host spot check.
+  Otherwise **discarded**, with the per-task changes reported.
+
+## S7: 4-bit weights (Q4_K_M), plain vs imatrix (own traces) vs imatrix (generic text)
+- Parent: the last accepted step at the time (S9 if kept, else S8/S5b). Three GGUFs from the same F16 file.
+- imatrix "own traces": the dev-split teacher/student prompt chains (no test tasks). "Generic": wikitext-2 train
+  (already in the local Hugging Face cache), same token budget.
+- **Choose among the three** by host test turns correct (ties: sessions, then validity). **Keep the chosen Q4 if**
+  its turns correct are not more than 2 below the parent's on host test and sessions not fewer by more than 1, and
+  the Pi run (7 tasks) is faster in wall time. Otherwise discarded (quality loss or no speed gain reported).
+
+## Final stack
+- The kept chain run on the Pi on **all 15 test tasks** (latency, energy, memory, thermals) and on the host.

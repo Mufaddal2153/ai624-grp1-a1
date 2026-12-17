@@ -6,3 +6,9 @@ __pycache__/
 *.gguf
 *.safetensors
 *.tar
+hf/
+distill/runs/*/adapter/
+distill/runs/*/merged/
+quant/*.txt
+quant/*.dat
+quant/*.gguf
