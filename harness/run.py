@@ -120,6 +120,25 @@ def splice_prompt(rendered, prev_prompt, prev_out):
         end = start + len(prev_out) - 1
 
 
+def complete_step(srv, prompt, cfg, cache_prompt):
+    """One model request. With --answer-cap N the request asks for N tokens; a tool call cut at N is continued
+    (prompt + output, up to n_predict in total), prose stops at N. Every call output starts with <tool_call>
+    (S8: 88 of 88), so the first tokens tell the two apart. Timings of the two requests are summed."""
+    cap = getattr(cfg, "answer_cap", None)
+    first = srv.complete(prompt, n_predict=cap or cfg.n_predict, temperature=cfg.temperature, seed=cfg.seed,
+                         cache_prompt=cache_prompt, id_slot=0)
+    text = first.get("content", "")
+    if not cap or first.get("stop_type") != "limit" or not text.lstrip().startswith("<tool_call>"):
+        return first
+    rest = srv.complete(prompt + text, n_predict=cfg.n_predict - cap, temperature=cfg.temperature, seed=cfg.seed,
+                        cache_prompt=True, id_slot=0)
+    t1, t2 = first.get("timings", {}), rest.get("timings", {})
+    timings = {k: (t1.get(k) or 0) + (t2.get(k) or 0) for k in ("prompt_n", "prompt_ms", "predicted_n", "predicted_ms")}
+    timings["cache_n"] = t1.get("cache_n")
+    return {**rest, "content": text + rest.get("content", ""), "tokens_evaluated": first.get("tokens_evaluated"),
+            "timings": timings, "continued": True}
+
+
 def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_from):
     # BFCL turns this key into a Python variable name, so it must not start with a digit.
     key = re.sub(r"\W", "_", f"s{attempt}_{task['id']}")
@@ -159,8 +178,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                 # --cold-task-start: the task's first request reuses nothing from the previous task, so a task's
                 # output does not depend on which task ran before it (task order, sharding, resume).
                 cold = getattr(cfg, "cold_task_start", False) and prev_prompt is None
-                resp = srv.complete(prompt, n_predict=cfg.n_predict, temperature=cfg.temperature, seed=cfg.seed,
-                                    cache_prompt=cfg.cache_prompt and not cold, id_slot=0)
+                resp = complete_step(srv, prompt, cfg, cache_prompt=cfg.cache_prompt and not cold)
             except ServerError as e:
                 error = "context_overflow" if e.context_overflow else f"server_error: {e}"
                 break
@@ -199,6 +217,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                                                                           if diverge_at is not None else None),
                    "tool_outputs": tool_outputs, "tool_chars_raw": chars_raw, "tool_chars_shown": chars_shown,
                    "stop_type": resp.get("stop_type"), "truncated": resp.get("truncated"),
+                   "continued": resp.get("continued", False),
                    "calls": [{"name": c["name"], "args": c["args"], "valid": c["valid"], "errors": c["errors"]}
                              for c in calls],
                    "output": text, "t_start": t0, "t_end": t1}
@@ -276,6 +295,8 @@ def main():
                     help="no prompt-cache reuse across tasks: each task's first request is processed from scratch")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")
     ap.add_argument("--n-predict", type=int, default=512)
+    ap.add_argument("--answer-cap", type=int, metavar="N",
+                    help="ask for N tokens per step; continue tool calls cut at N, end prose at N (S10)")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=624)
     ap.add_argument("--power", action="store_true", help="run pi/power_logger.py and report energy per session")

@@ -39,6 +39,7 @@ A reference run of the same fix directly on S2 (F16) is in the side tables as "S
 | S5b S5a + list cap 32 | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,377 | 933 | 441 | 4.61 | 18,387 | 197,429 | 2,035 | 9.4 | 6.84 | 5.96 | 70.0 | 0x0 |
 | S8 S5b + q8_0 K cache | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 952 | 452 | 4.53 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.0 | 0x0 |
 | S7 S8 with Q4_K_M weights (plain) | discarded | 0/5 | 1/17 | 247/250 | 0 | 251 | 3,276 | 1,808 | 1,392 | 4.78 | 30,338 | 2,033,725 | 6,656 | 21.3 | 6.50 | 4.12 | 70.0 | 0x0 |
+| S10 S8 + answer cap 48 tokens | kept | 2/5 | 9/17 | 49/49 | 1 | 61 | 1,380 | 977 | 389 | 4.59 | 18,953 | 267,143 | 1,786 | 9.3 | 6.74 | 5.55 | 70.0 | 0x0 |
 
 Turn acc = per-turn correct / turns (BFCL checker). Validity = valid calls / calls. Overflows = sessions that hit
 the 16k context limit (on the Pi tasks, the last call before every overflow is `get_available_stocks`, `get_order_details`, `get_stock_info`, `get_watchlist`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
@@ -61,6 +62,7 @@ the 16k context limit (on the Pi tasks, the last call before every overflow is `
 | S7: Q4_K_M, plain (discarded) | `s7-q4km-plain-test-host_20261217_070319` | 3/15 | 37/71 = 0.521 | 277/279 | 3 | 118,160 | 16,413 |
 | S7: Q4_K_M, imatrix on own dev traces (chosen variant, discarded) | `s7-q4km-imat-own-test-host_20261217_080431` | 5/15 | 39/71 = 0.549 | 225/226 | 3 | 118,729 | 15,897 |
 | S7: Q4_K_M, imatrix on wikitext-2 (discarded) | `s7-q4km-imat-generic-test-host_20261217_085136` | 3/15 | 39/71 = 0.549 | 206/206 | 3 | 113,578 | 15,072 |
+| S10: S8 + answer cap 48 (kept) | `s10-cap48-test-host_20261217_091921` | 5/15 | 45/71 = 0.634 | 115/115 | 1 | 87,093 | 5,996 |
 
 The S3 host twin is the **stateless** Q8_0 run (no host run of Q8_0 + cache without append exists). Without append
 mode the prompt is the same full re-render with or without the cache, so the trajectory is the same. The S3 row of
@@ -84,11 +86,12 @@ the spot check below confirms this.
 | S8 | `s8-ctkq8_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 1/7 | 8.4% (task 113: 350 vs 323) |
 | S8 | `s8-full-test_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 14/15 | 2/15 | 153.8% (task 123: 896 vs 353) |
 | S7 | `s7-q4km-plain_n2` | `s7-q4km-plain-test-host_20261217_070319` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 6/7 | 3/7 | 1/7 | 98.5% (task 130: 2164 vs 1090) |
-| **All** | 14 Pi runs | | 83 task pairs | **83/83** | **82/83** | **78/83** | 43/83 | 153.8% |
+| S10 | `s10-cap48_n2` | `s10-cap48-test-host_20261217_091921` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 1.7% (task 130: 353 vs 359) |
+| **All** | 15 Pi runs | | 90 task pairs | **90/90** | **89/90** | **85/90** | 48/90 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**83/83** task pairs across 14 Pi runs, and the call route is identical in
-78/83. Generated token counts are identical in 43/83 pairs. The rest
+**90/90** task pairs across 15 Pi runs, and the call route is identical in
+85/90. Generated token counts are identical in 48/90 pairs. The rest
 differ by at most 153.8%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
@@ -735,6 +738,8 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | S8 S5b + q8_0 K cache | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,088 | 316 | 767 | 4.16 | 6,779 | 149,892 | 3,195 | 6.9 | 6.34 | 5.55 | 70.5 | 0x0 |
 | S7 S8 with Q4_K_M weights (plain) | all 7 | 1/7 | 10/31 | 268/271 | 1 | 278 | 4,797 | 2,948 | 1,760 | 4.88 | 47,603 | 2,199,073 | 8,582 | 31.4 | 6.56 | 4.18 | 70.0 | 0x0 |
 | S7 S8 with Q4_K_M weights (plain) | custom 01 + 03 | 1/2 | 9/14 | 21/21 | 1 | 27 | 1,521 | 1,140 | 367 | 5.24 | 17,265 | 165,348 | 1,926 | 10.2 | 6.68 | 4.18 | 70.0 | 0x0 |
+| S10 S8 + answer cap 48 tokens | all 7 | 3/7 | 22/31 | 67/67 | 1 | 92 | 1,915 | 1,254 | 638 | 4.58 | 25,571 | 405,317 | 2,922 | 12.8 | 6.69 | 5.55 | 70.5 | 0x0 |
+| S10 S8 + answer cap 48 tokens | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 535 | 277 | 249 | 4.57 | 6,618 | 138,174 | 1,136 | 3.5 | 6.57 | 5.55 | 70.5 | 0x0 |
 
 | Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |
 |---|---|---|---|---|---|---|---|
@@ -742,10 +747,12 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | custom 01 | S5b | ✓✓✓✓✓✗ (5/6) | failed | — | 6,754 | 419 | 2.7 |
 | custom 01 | S8 | ✓✓✓✓✓✗ (5/6) | failed | — | 6,694 | 419 | 2.7 |
 | custom 01 | S7 | ✓✗✗✗✗✗ (1/6) | failed | context_overflow | 16,162 | 991 | 6.7 |
+| custom 01 | S10 | ✓✓✓✓✓✗ (5/6) | failed | — | 5,920 | 217 | 1.4 |
 | custom 03 | S5a | ✓✓✓✗✗✗✗✗ (3/8) | failed | context_overflow | 16,135 | 1,242 | 8.5 |
 | custom 03 | S5b | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 656 | 4.3 |
 | custom 03 | S8 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 669 | 4.2 |
 | custom 03 | S7 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,706 | 529 | 3.4 |
+| custom 03 | S10 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 7,706 | 318 | 2.1 |
 
   The cap is what lets the custom tasks run: custom 03 goes from 3/8 with an overflow at 16,135 tokens to 8/8 and
   success. Under S5a its three list-reading steps each prefilled ~4,000 new tokens (165, 254 and 354 s, growing with
@@ -963,6 +970,55 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   to 18%. Net: the format would be about 25% faster per token and save 1.4 GiB, but the agent takes 3.7× as many
   steps, so every task metric and the wall time get worse. The memory saving would only matter for a larger
   model or a longer context (optional size-selection experiment).
+
+### S10: Cap final answers at 48 tokens (client, on top of S8). **Kept.**
+- **(a) Motivation.** On the S8 full test split on the Pi, final-answer steps (prose after the tool results) are
+  2,581 s of decode, 49% of the 5,288 s wall time, and 81% of the generated tokens (10,969 of 13,589; median
+  answer 128 tokens, p90 391). BFCL scores the calls and the custom checks read backend state, so this prose is
+  never scored; it only matters as history for later turns. All 88 call outputs in that run start with
+  `<tool_call>`, so a step's first tokens tell a call from an answer.
+- **(b) Change.** `harness/run.py --answer-cap 48` (`complete_step`): each step asks llama-server for 48 tokens.
+  A tool call cut at 48 is continued in a second request (prompt + output, cached, up to the normal 512); prose
+  ends at 48 and goes into the history as it is. 48 was chosen from the S8 run (5 of its 88 calls are longer);
+  one value, no tuning on test. Server and model as S8. Pi: `pi/run_one.sh s10-cap48_n2 … --answer-cap 48`.
+  Keep rule written before the runs (`results/overnight_preregistration.md`).
+- **(c) Delta.** Host test split: identical per-turn results to S5b/S8 on all 15 tasks (45/71 turns, 5/15
+  sessions, custom 01 5/6); host wall 1,554 → 755 s. Pi, every metric on the 5 Pi tasks:
+
+| Metric (Pi, 5 tasks) | S8 | S10 | Change |
+|---|---|---|---|
+| Session success | 2/5 | 2/5 | same |
+| Per-turn correct | 9/17 | 9/17 | same |
+| Valid calls | 31/31 | 49/49 | +18 |
+| Context overflows | 1 | 1 | same |
+| Steps | 44 | 61 | +17 |
+| Wall time s | 1,412 | 1,380 | -2% |
+| Prefill time s | 952 | 977 | +3% |
+| Decode time s | 452 | 389 | -14% |
+| Prompt tokens processed | 18,387 | 18,953 | +3% |
+| Prompt tokens cached | 197,501 | 267,143 | +35% |
+| Generated tokens | 2,046 | 1,786 | -13% |
+| Decode tok/s (session avg) | 4.53 | 4.59 | +1% |
+| Energy kJ | 9.51 | 9.30 | -2% |
+| Mean power W | 6.74 | 6.74 | +0% |
+| Peak RSS GiB | 5.55 | 5.55 | +0% |
+| Tmax °C | 70.0 | 70.0 | +0% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 2,500 → **1,915 s (−23%)**, energy 16.4 →
+  **12.8 kJ (−22%)**, generated tokens 5,241 → 2,922, decode 1,219 → 638 s; prefill unchanged (1,268 → 1,254 s).
+  17 of 27 answers hit the cap; 1 call needed a continuation. On the 5 BFCL Pi tasks alone the gain is only
+  −2% (1,412 → 1,380 s), because task 113's new loop (below) costs about as much as the shorter answers save
+  there; the gain comes from tasks with many answer steps (custom 01, 03, task 130). → **kept** (rule: 7-task
+  wall time).
+- **(d) Why.** Decode costs 0.2–0.4 s per token on the Pi whatever the token is for, so cutting the tokens that are
+  never scored cuts wall time almost one for one: custom 03 669 → 318 s, custom 01 419 → 217 s. The saving is
+  smaller than the estimate from S8 (which assumed unchanged routes) because one task changes route: task 113
+  (0/2 in both) goes from 6 to 23 steps after a capped answer: in turn 1 it repeats `get_stock_info` until the
+  20-step limit (wall 93 → 167 s). Shorter answers also mean less history to prefill, but answers are a small
+  part of the context next to tool outputs, so prefill is unchanged. Risk: a later turn that needs a detail the
+  model only wrote in its answer. No scored turn changed on the 15 test tasks (custom 01, the early-detail task
+  on the Pi, keeps 5/6), but that is evidence on these tasks only.
 
 ## Model files (exact commands)
 

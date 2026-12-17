@@ -66,10 +66,13 @@ STEPS = {
     # not the tensor types, so the kernels are the same).
     "S7": dict(label="S7 S8 with Q4_K_M weights (plain)", pi=["s7-q4km-plain_n2"],
                host="s7-q4km-plain-test-host_20261217_070319", parent="S8", status="discarded"),
+    # S10: client-side answer cap (harness --answer-cap 48), on top of S8.
+    "S10": dict(label="S10 S8 + answer cap 48 tokens", pi=["s10-cap48_n2"],
+                host="s10-cap48-test-host_20261217_091921", parent="S8", status="kept"),
 }
-LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b", "S8", "S7"]
+LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b", "S8", "S7", "S10"]
 # Steps whose Pi runs include the two custom test tasks (shown in PI_CUSTOM).
-CUSTOM_STEPS = ["S5a", "S5b", "S8", "S7"]
+CUSTOM_STEPS = ["S5a", "S5b", "S8", "S7", "S10"]
 # Night 1 S5a/S5b also ran two custom test tasks on the Pi (01 early detail, 03), shown in PI_CUSTOM.
 PI_CUSTOM_TASKS = ["custom_long_context_01", "custom_long_context_03"]
 
@@ -92,6 +95,7 @@ SPOT_PAIRS = [
     ("S8", "s8-ctkq8_n2", "s5b32-gpu-test-host_20261216_211102"),
     ("S8", "s8-full-test_n2", "s5b32-gpu-test-host_20261216_211102"),
     ("S7", "s7-q4km-plain_n2", "s7-q4km-plain-test-host_20261217_070319"),
+    ("S10", "s10-cap48_n2", "s10-cap48-test-host_20261217_091921"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -435,7 +439,8 @@ def t_host(_=None):
          ("S9b: as S9, 1 training epoch (discarded)", HOST_ONLY["S9b"]),
          ("S7: Q4_K_M, plain (discarded)", STEPS["S7"]["host"]),
          ("S7: Q4_K_M, imatrix on own dev traces (chosen variant, discarded)", HOST_ONLY["S7-imat-own"]),
-         ("S7: Q4_K_M, imatrix on wikitext-2 (discarded)", HOST_ONLY["S7-imat-generic"])]
+         ("S7: Q4_K_M, imatrix on wikitext-2 (discarded)", HOST_ONLY["S7-imat-generic"]),
+         ("S10: S8 + answer cap 48 (kept)", STEPS["S10"]["host"])]
     return _host_rows(rows)
 
 

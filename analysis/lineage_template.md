@@ -556,6 +556,37 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   steps, so every task metric and the wall time get worse. The memory saving would only matter for a larger
   model or a longer context (optional size-selection experiment).
 
+### S10: Cap final answers at 48 tokens (client, on top of S8). **Kept.**
+- **(a) Motivation.** On the S8 full test split on the Pi, final-answer steps (prose after the tool results) are
+  2,581 s of decode, 49% of the 5,288 s wall time, and 81% of the generated tokens (10,969 of 13,589; median
+  answer 128 tokens, p90 391). BFCL scores the calls and the custom checks read backend state, so this prose is
+  never scored; it only matters as history for later turns. All 88 call outputs in that run start with
+  `<tool_call>`, so a step's first tokens tell a call from an answer.
+- **(b) Change.** `harness/run.py --answer-cap 48` (`complete_step`): each step asks llama-server for 48 tokens.
+  A tool call cut at 48 is continued in a second request (prompt + output, cached, up to the normal 512); prose
+  ends at 48 and goes into the history as it is. 48 was chosen from the S8 run (5 of its 88 calls are longer);
+  one value, no tuning on test. Server and model as S8. Pi: `pi/run_one.sh s10-cap48_n2 … --answer-cap 48`.
+  Keep rule written before the runs (`results/overnight_preregistration.md`).
+- **(c) Delta.** Host test split: identical per-turn results to S5b/S8 on all 15 tasks (45/71 turns, 5/15
+  sessions, custom 01 5/6); host wall 1,554 → 755 s. Pi, every metric on the 5 Pi tasks:
+
+{{DELTA:S10}}
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 2,500 → **1,915 s (−23%)**, energy 16.4 →
+  **12.8 kJ (−22%)**, generated tokens 5,241 → 2,922, decode 1,219 → 638 s; prefill unchanged (1,268 → 1,254 s).
+  17 of 27 answers hit the cap; 1 call needed a continuation. On the 5 BFCL Pi tasks alone the gain is only
+  −2% (1,412 → 1,380 s), because task 113's new loop (below) costs about as much as the shorter answers save
+  there; the gain comes from tasks with many answer steps (custom 01, 03, task 130). → **kept** (rule: 7-task
+  wall time).
+- **(d) Why.** Decode costs 0.2–0.4 s per token on the Pi whatever the token is for, so cutting the tokens that are
+  never scored cuts wall time almost one for one: custom 03 669 → 318 s, custom 01 419 → 217 s. The saving is
+  smaller than the estimate from S8 (which assumed unchanged routes) because one task changes route: task 113
+  (0/2 in both) goes from 6 to 23 steps after a capped answer: in turn 1 it repeats `get_stock_info` until the
+  20-step limit (wall 93 → 167 s). Shorter answers also mean less history to prefill, but answers are a small
+  part of the context next to tool outputs, so prefill is unchanged. Risk: a later turn that needs a detail the
+  model only wrote in its answer. No scored turn changed on the 15 test tasks (custom 01, the early-detail task
+  on the Pi, keeps 5/6), but that is evidence on these tasks only.
+
 ## Model files (exact commands)
 
 | File | Made with | Evidence |

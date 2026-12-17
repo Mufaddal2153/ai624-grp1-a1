@@ -45,3 +45,27 @@ Host accuracy: frozen test split (15 tasks) on the Arc GPU, cold task start (as 
 
 ## Final stack
 - The kept chain run on the Pi on **all 15 test tasks** (latency, energy, memory, thermals) and on the host.
+
+## S10: answer-length cap (written 2026-12-17 09:45, before any run)
+- Motivation (S8, Pi, full test split): final-answer steps are 2,581 s of decode = 49% of the 5,288 s wall time
+  and 81% of generated tokens (10,969 of 13,589). BFCL scores calls and the custom checks read backend state, so
+  the prose is never scored; it only matters as history for later turns. All 88 call outputs start with
+  `<tool_call>` (none has leading prose), so an answer is recognisable from its first token.
+- Change: harness `--answer-cap 48`. Each step is requested with n_predict = 48. If the output is a tool call cut
+  at the limit, it is continued (prompt + output, up to the normal 512 in total); if it is prose, it ends there.
+  48 chosen from the S8 run only (5 of 88 calls are longer than 48 tokens; estimated saving ~1,900 s if routes do
+  not change). No test-set tuning: one value is run.
+- **Keep if:** host test turns ≥ 45/71, sessions ≥ 5/15, validity ≥ 99%, custom 01 keeps 5/6 turns; then the Pi
+  7-task run must be faster in wall time than S8 (2,500 s). Otherwise discarded.
+
+## S11: prompt-lookup speculative decoding (written 2026-12-17 09:40, before any run; parent S10 if kept)
+- Motivation: after S10 the decoded tokens are mostly tool calls, whose JSON scaffold, tool names and arguments
+  (symbols, order ids, user ids) are copied from earlier context; decode runs at 3–5 tok/s on the Pi while a
+  small batch prefills at ~25 tok/s (S4b, flash attention off), so verifying a few drafted tokens in one batch can
+  be cheaper than decoding them one by one.
+- Change: llama-server `--spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8`
+  (lookup 3 tokens, draft up to 8; the usual prompt-lookup setting, not tuned). Greedy decoding, so outputs
+  should be identical apart from batch-size numerics.
+- Host run (Arc GPU) checks outputs only; the speed is measured on the Pi.
+- **Keep if:** host test turns and sessions not lower than the parent's, and the Pi 7-task wall time is lower
+  than the parent's. Reported: draft acceptance, decode tok/s at matched depth.
