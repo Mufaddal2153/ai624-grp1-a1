@@ -40,6 +40,7 @@ A reference run of the same fix directly on S2 (F16) is in the side tables as "S
 | S8 S5b + q8_0 K cache | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 952 | 452 | 4.53 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.0 | 0x0 |
 | S7 S8 with Q4_K_M weights (plain) | discarded | 0/5 | 1/17 | 247/250 | 0 | 251 | 3,276 | 1,808 | 1,392 | 4.78 | 30,338 | 2,033,725 | 6,656 | 21.3 | 6.50 | 4.12 | 70.0 | 0x0 |
 | S10 S8 + answer cap 48 tokens | kept | 2/5 | 9/17 | 49/49 | 1 | 61 | 1,380 | 977 | 389 | 4.59 | 18,953 | 267,143 | 1,786 | 9.3 | 6.74 | 5.55 | 70.0 | 0x0 |
+| S11 S10 + n-gram speculative decoding | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,217 | 952 | 253 | 5.61 | 18,392 | 195,091 | 1,418 | 8.4 | 6.88 | 5.56 | 69.4 | 0x0 |
 
 Turn acc = per-turn correct / turns (BFCL checker). Validity = valid calls / calls. Overflows = sessions that hit
 the 16k context limit (on the Pi tasks, the last call before every overflow is `get_available_stocks`, `get_order_details`, `get_stock_info`, `get_watchlist`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
@@ -63,6 +64,7 @@ the 16k context limit (on the Pi tasks, the last call before every overflow is `
 | S7: Q4_K_M, imatrix on own dev traces (chosen variant, discarded) | `s7-q4km-imat-own-test-host_20261217_080431` | 5/15 | 39/71 = 0.549 | 225/226 | 3 | 118,729 | 15,897 |
 | S7: Q4_K_M, imatrix on wikitext-2 (discarded) | `s7-q4km-imat-generic-test-host_20261217_085136` | 3/15 | 39/71 = 0.549 | 206/206 | 3 | 113,578 | 15,072 |
 | S10: S8 + answer cap 48 (kept) | `s10-cap48-test-host_20261217_091921` | 5/15 | 45/71 = 0.634 | 115/115 | 1 | 87,093 | 5,996 |
+| S11: S10 + n-gram speculative decoding (kept) | `s11-ngram-test-host_20261217_093356` | 5/15 | 45/71 = 0.634 | 115/115 | 1 | 87,092 | 5,989 |
 
 The S3 host twin is the **stateless** Q8_0 run (no host run of Q8_0 + cache without append exists). Without append
 mode the prompt is the same full re-render with or without the cache, so the trajectory is the same. The S3 row of
@@ -87,11 +89,12 @@ the spot check below confirms this.
 | S8 | `s8-full-test_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 14/15 | 2/15 | 153.8% (task 123: 896 vs 353) |
 | S7 | `s7-q4km-plain_n2` | `s7-q4km-plain-test-host_20261217_070319` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 6/7 | 3/7 | 1/7 | 98.5% (task 130: 2164 vs 1090) |
 | S10 | `s10-cap48_n2` | `s10-cap48-test-host_20261217_091921` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 1.7% (task 130: 353 vs 359) |
-| **All** | 15 Pi runs | | 90 task pairs | **90/90** | **89/90** | **85/90** | 48/90 | 153.8% |
+| S11 | `s11-ngram_n2` | `s11-ngram-test-host_20261217_093356` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 6/7 | 3/7 | 64.0% (task 113: 206 vs 572) |
+| **All** | 16 Pi runs | | 97 task pairs | **97/97** | **96/97** | **91/97** | 51/97 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**90/90** task pairs across 15 Pi runs, and the call route is identical in
-85/90. Generated token counts are identical in 48/90 pairs. The rest
+**97/97** task pairs across 16 Pi runs, and the call route is identical in
+91/97. Generated token counts are identical in 51/97 pairs. The rest
 differ by at most 153.8%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
@@ -740,6 +743,8 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | S7 S8 with Q4_K_M weights (plain) | custom 01 + 03 | 1/2 | 9/14 | 21/21 | 1 | 27 | 1,521 | 1,140 | 367 | 5.24 | 17,265 | 165,348 | 1,926 | 10.2 | 6.68 | 4.18 | 70.0 | 0x0 |
 | S10 S8 + answer cap 48 tokens | all 7 | 3/7 | 22/31 | 67/67 | 1 | 92 | 1,915 | 1,254 | 638 | 4.58 | 25,571 | 405,317 | 2,922 | 12.8 | 6.69 | 5.55 | 70.5 | 0x0 |
 | S10 S8 + answer cap 48 tokens | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 535 | 277 | 249 | 4.57 | 6,618 | 138,174 | 1,136 | 3.5 | 6.57 | 5.55 | 70.5 | 0x0 |
+| S11 S10 + n-gram speculative decoding | all 7 | 3/7 | 22/31 | 49/49 | 1 | 75 | 1,710 | 1,227 | 461 | 5.54 | 25,009 | 333,266 | 2,554 | 11.7 | 6.85 | 5.56 | 71.0 | 0x0 |
+| S11 S10 + n-gram speculative decoding | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 493 | 275 | 208 | 5.47 | 6,617 | 138,175 | 1,136 | 3.3 | 6.75 | 5.56 | 71.0 | 0x0 |
 
 | Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |
 |---|---|---|---|---|---|---|---|
@@ -748,11 +753,13 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | custom 01 | S8 | ✓✓✓✓✓✗ (5/6) | failed | — | 6,694 | 419 | 2.7 |
 | custom 01 | S7 | ✓✗✗✗✗✗ (1/6) | failed | context_overflow | 16,162 | 991 | 6.7 |
 | custom 01 | S10 | ✓✓✓✓✓✗ (5/6) | failed | — | 5,920 | 217 | 1.4 |
+| custom 01 | S11 | ✓✓✓✓✓✗ (5/6) | failed | — | 5,920 | 202 | 1.3 |
 | custom 03 | S5a | ✓✓✓✗✗✗✗✗ (3/8) | failed | context_overflow | 16,135 | 1,242 | 8.5 |
 | custom 03 | S5b | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 656 | 4.3 |
 | custom 03 | S8 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 669 | 4.2 |
 | custom 03 | S7 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,706 | 529 | 3.4 |
 | custom 03 | S10 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 7,706 | 318 | 2.1 |
+| custom 03 | S11 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 7,706 | 291 | 2.0 |
 
   The cap is what lets the custom tasks run: custom 03 goes from 3/8 with an overflow at 16,135 tokens to 8/8 and
   success. Under S5a its three list-reading steps each prefilled ~4,000 new tokens (165, 254 and 354 s, growing with
@@ -1019,6 +1026,56 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   part of the context next to tool outputs, so prefill is unchanged. Risk: a later turn that needs a detail the
   model only wrote in its answer. No scored turn changed on the 15 test tasks (custom 01, the early-detail task
   on the Pi, keeps 5/6), but that is evidence on these tasks only.
+
+### S11: Prompt-lookup speculative decoding (on top of S10). **Kept.**
+- **(a) Motivation.** After S10 most decoded tokens are tool calls, whose JSON scaffold, tool names and arguments
+  (symbols, order ids, user ids) already appear earlier in the context. Decode runs at 3–5 tok/s on the Pi, while a
+  small batch prefills at about 25 tok/s with flash attention off (S4b), so checking a few guessed tokens in one
+  batch can cost less than decoding them one at a time.
+- **(b) Change.** llama-server `--spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8`
+  (match the last 3 tokens in the context, propose up to 8 following tokens; usual prompt-lookup values, not
+  tuned). Greedy decoding, so the output should not change. Rule written before the runs
+  (`results/overnight_preregistration.md`).
+- **(c) Delta.** Host test split: same per-turn results as S10 on all 15 tasks; 169 of 172 outputs are
+  byte-identical (the other 3 differ through batch-size numerics, with the same calls). Pi, every metric on the 5
+  Pi tasks:
+
+| Metric (Pi, 5 tasks) | S10 | S11 | Change |
+|---|---|---|---|
+| Session success | 2/5 | 2/5 | same |
+| Per-turn correct | 9/17 | 9/17 | same |
+| Valid calls | 49/49 | 31/31 | -18 |
+| Context overflows | 1 | 1 | same |
+| Steps | 61 | 44 | -17 |
+| Wall time s | 1,380 | 1,217 | -12% |
+| Prefill time s | 977 | 952 | -3% |
+| Decode time s | 389 | 253 | -35% |
+| Prompt tokens processed | 18,953 | 18,392 | -3% |
+| Prompt tokens cached | 267,143 | 195,091 | -27% |
+| Generated tokens | 1,786 | 1,418 | -21% |
+| Decode tok/s (session avg) | 4.59 | 5.61 | +22% |
+| Energy kJ | 9.30 | 8.37 | -10% |
+| Mean power W | 6.74 | 6.88 | +2% |
+| Peak RSS GiB | 5.55 | 5.56 | +0% |
+| Tmax °C | 70.0 | 69.4 | -1% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 1,915 → **1,710 s (−11%)**, energy 12.8 →
+  **11.7 kJ**, decode 638 → 461 s, peak RSS unchanged. 1,001 of 3,223 drafted tokens accepted (31%). Part of the
+  wall gain is task 113 not entering its S10 loop (23 → 6 steps, 167 → 57 s), a route change caused by
+  numerics, not by the method. On the 6 tasks with the same route: wall 1,749 → 1,654 s (−5%), decode 520 →
+  425 s (−18%). Decode speed at the same context depth (tok/s, all Pi steps):
+
+  | Prompt tokens | 2–4k | 4–6k | 6–8k | 8–10k | 10–12k | ≥12k |
+  |---|---|---|---|---|---|---|
+  | S10 → S11 | 4.94 → 5.60 | 4.47 → 5.38 | 3.87 → 5.55 | 3.67 → 6.90 | 3.15 → 5.90 | 2.81 → 4.92 |
+
+- **(d) Why.** Decode is bandwidth-bound: each step reads all weights and the KV cache to produce one token.
+  Checking k drafted tokens reads them once for k+1 positions, so every accepted token saves almost a full read
+  of the weights. The gain grows with depth (+13% at 2–4k, up to +88% at 8–10k) because deeper steps are the
+  slowest per token, and at depth the calls copy more from the context (ids and symbols from long tool outputs).
+  Wrong drafts cost only the extra positions in the batch, which are cheap next to a full weight read. Prefill is
+  unchanged (1,254 → 1,227 s), so prefill of tool outputs is now 72% of the wall time.
 
 ## Model files (exact commands)
 

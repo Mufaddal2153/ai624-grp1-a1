@@ -125,3 +125,77 @@
 -- [7/7] custom_long_context_03 (8 turns)
    success=True per_turn=1.0 validity=1.0 steps=16 ctx=8706 wall=529.3s error=None
    08:23:05 s7-q4km-plain_n2 done  throttled=0x0
+== 09:32:33 s10-cap48_n2  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0'  --compact-outputs --compact-lists 32 --answer-cap 48  (temp 49.6 C after 20s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              49.4 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.108 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.08
+[WARN] background procs       889522 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/s10-cap48_n2 --tag s10-cap48_n2 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --compact-outputs --compact-lists 32 --answer-cap 48
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/s10-cap48_n2
+   7 tasks, 0 already done, 7 to run
+   server ready in 4.5s
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3700 wall=138.75s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3687 wall=74.17s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=23 ctx=4711 wall=166.66s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=14 ctx=15114 wall=842.43s error=context_overflow
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5334 wall=158.12s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=5920 wall=217.11s error=None
+-- [7/7] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=17 ctx=7706 wall=318.05s error=None
+   10:04:36 s10-cap48_n2 done  throttled=0x0
+== 10:06:17 s11-ngram_n2  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48  (temp 49.0 C after 0s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              50.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 0.96
+[WARN] background procs       917651 bash -c cd ~/ai624-grp1-a1 && llama.cpp/build/bin/llama-server --help 2>&1 | grep -c ngram-simple; tmux new -d -s s11 "bash pi/run_one.sh s11-ngram_n2 models/Qwen3-1.7B-Q8_0.gguf \"--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8\" multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --compact-outputs --compact-lists 32 --answer-cap 48 2>&1 | tee -a results/night2.log" && sleep 45 && tail -3 results/night2.log; 917676 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/s11-ngram_n2 --tag s11-ngram_n2 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/s11-ngram_n2
+   7 tasks, 0 already done, 7 to run
+   server ready in 5.0s
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3695 wall=133.49s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3690 wall=74.15s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3776 wall=56.54s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=14 ctx=15114 wall=811.83s error=context_overflow
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5334 wall=140.74s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=5920 wall=201.9s error=None
+-- [7/7] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=17 ctx=7706 wall=291.45s error=None
+   10:34:55 s11-ngram_n2 done  throttled=0x0

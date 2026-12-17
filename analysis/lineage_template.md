@@ -587,6 +587,38 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   model only wrote in its answer. No scored turn changed on the 15 test tasks (custom 01, the early-detail task
   on the Pi, keeps 5/6), but that is evidence on these tasks only.
 
+### S11: Prompt-lookup speculative decoding (on top of S10). **Kept.**
+- **(a) Motivation.** After S10 most decoded tokens are tool calls, whose JSON scaffold, tool names and arguments
+  (symbols, order ids, user ids) already appear earlier in the context. Decode runs at 3–5 tok/s on the Pi, while a
+  small batch prefills at about 25 tok/s with flash attention off (S4b), so checking a few guessed tokens in one
+  batch can cost less than decoding them one at a time.
+- **(b) Change.** llama-server `--spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8`
+  (match the last 3 tokens in the context, propose up to 8 following tokens; usual prompt-lookup values, not
+  tuned). Greedy decoding, so the output should not change. Rule written before the runs
+  (`results/overnight_preregistration.md`).
+- **(c) Delta.** Host test split: same per-turn results as S10 on all 15 tasks; 169 of 172 outputs are
+  byte-identical (the other 3 differ through batch-size numerics, with the same calls). Pi, every metric on the 5
+  Pi tasks:
+
+{{DELTA:S11}}
+
+  On all 7 tasks: turns 22/31 → 22/31, sessions 3/7 → 3/7, wall 1,915 → **1,710 s (−11%)**, energy 12.8 →
+  **11.7 kJ**, decode 638 → 461 s, peak RSS unchanged. 1,001 of 3,223 drafted tokens accepted (31%). Part of the
+  wall gain is task 113 not entering its S10 loop (23 → 6 steps, 167 → 57 s), a route change caused by
+  numerics, not by the method. On the 6 tasks with the same route: wall 1,749 → 1,654 s (−5%), decode 520 →
+  425 s (−18%). Decode speed at the same context depth (tok/s, all Pi steps):
+
+  | Prompt tokens | 2–4k | 4–6k | 6–8k | 8–10k | 10–12k | ≥12k |
+  |---|---|---|---|---|---|---|
+  | S10 → S11 | 4.94 → 5.60 | 4.47 → 5.38 | 3.87 → 5.55 | 3.67 → 6.90 | 3.15 → 5.90 | 2.81 → 4.92 |
+
+- **(d) Why.** Decode is bandwidth-bound: each step reads all weights and the KV cache to produce one token.
+  Checking k drafted tokens reads them once for k+1 positions, so every accepted token saves almost a full read
+  of the weights. The gain grows with depth (+13% at 2–4k, up to +88% at 8–10k) because deeper steps are the
+  slowest per token, and at depth the calls copy more from the context (ids and symbols from long tool outputs).
+  Wrong drafts cost only the extra positions in the batch, which are cheap next to a full weight read. Prefill is
+  unchanged (1,254 → 1,227 s), so prefill of tool outputs is now 72% of the wall time.
+
 ## Model files (exact commands)
 
 | File | Made with | Evidence |
