@@ -89,12 +89,13 @@ the spot check below confirms this.
 | S8 | `s8-full-test_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 14/15 | 2/15 | 153.8% (task 123: 896 vs 353) |
 | S7 | `s7-q4km-plain_n2` | `s7-q4km-plain-test-host_20261217_070319` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 6/7 | 3/7 | 1/7 | 98.5% (task 130: 2164 vs 1090) |
 | S10 | `s10-cap48_n2` | `s10-cap48-test-host_20261217_091921` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 1.7% (task 130: 353 vs 359) |
+| S11 | `final-s11-full-test_n2` | `s11-ngram-test-host_20261217_093356` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 12/15 | 5/15 | 64.0% (task 113: 206 vs 572) |
 | S11 | `s11-ngram_n2` | `s11-ngram-test-host_20261217_093356` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 6/7 | 3/7 | 64.0% (task 113: 206 vs 572) |
-| **All** | 16 Pi runs | | 97 task pairs | **97/97** | **96/97** | **91/97** | 51/97 | 153.8% |
+| **All** | 17 Pi runs | | 112 task pairs | **112/112** | **111/112** | **103/112** | 56/112 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**97/97** task pairs across 16 Pi runs, and the call route is identical in
-91/97. Generated token counts are identical in 51/97 pairs. The rest
+**112/112** task pairs across 17 Pi runs, and the call route is identical in
+103/112. Generated token counts are identical in 56/112 pairs. The rest
 differ by at most 153.8%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
@@ -821,6 +822,8 @@ on the host. With the S8 stack the whole frozen test split (11 BFCL + 4 custom) 
 | S0 baseline (Pi, 5 tasks finished) | all (5) | 1/5 | 7/17 | 15/15 | 3 | 24 | 66,017 | 64,475 | 1,541 | 0.90 | 92,952 | 0 | 1,380 | 402.3 | 6.09 | 5.67 | 71.6 | 0x0 |
 | S8 (Pi, full test split) | all (15) | 5/15 | 45/71 | 99/99 | 1 | 156 | 5,288 | 2,104 | 3,161 | 4.30 | 45,132 | 710,031 | 13,589 | 34.2 | 6.47 | 5.55 | 71.6 | 0x0 |
 | S8 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 954 | 452 | 4.52 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.5 | 0x0 |
+| Final stack S11 (Pi, full test split) | all (15) | 5/15 | 45/71 | 95/95 | 1 | 154 | 3,025 | 1,931 | 1,060 | 5.25 | 42,792 | 655,471 | 5,566 | 20.5 | 6.79 | 5.56 | 70.0 | 0x0 |
+| Final stack S11 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,214 | 953 | 252 | 5.62 | 18,392 | 195,091 | 1,418 | 8.4 | 6.89 | 5.56 | 70.0 | 0x0 |
 
 The Pi run matches the S5b host run (Arc GPU) task for task: 45/71 turns, 5/15 sessions, the same correct turns
 on every task, one overflow (task 120) in both. The q8_0 K cache, 3 threads and CPU kernels therefore change no
@@ -1076,6 +1079,24 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   slowest per token, and at depth the calls copy more from the context (ids and symbols from long tool outputs).
   Wrong drafts cost only the extra positions in the batch, which are cheap next to a full weight read. Prefill is
   unchanged (1,254 → 1,227 s), so prefill of tool outputs is now 72% of the wall time.
+
+### Final stack on the full test split (S11, Pi)
+Kept chain: S0 → S1 (F16) → S2 (prompt cache) → S3 (Q8_0) → S2a (append-only prompts) → S4 (3 threads) → S4b
+(flash attention off) → S5a/S5b (tool-output compaction, list cap 32) → S8 (q8_0 K cache) → S10 (answer cap 48)
+→ S11 (n-gram speculative decoding). Run `results/runs/final-s11-full-test_n2`: all 15 frozen test tasks,
+`pi/run_one.sh final-s11-full-test_n2 models/Qwen3-1.7B-Q8_0.gguf "--cache-ram 0 -fa off -ctk q8_0 --spec-type
+ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8" test --compact-outputs --compact-lists 32
+--answer-cap 48` (table "Full test split on the Pi" above).
+
+- Accuracy: 45/71 turns, 5/15 sessions, 95/95 valid calls, 1 overflow, the same on every task as S8 and as the
+  host run of S11. Baseline on the host: 27/71 turns, 1/15 sessions, 10 overflows.
+- Full split vs S8: wall 5,288 → **3,025 s (−43%)**, energy 34.2 → **20.5 kJ (−40%)**, decode 3,161 → 1,060 s,
+  generated tokens 13,589 → 5,566, prefill 2,104 → 1,931 s, peak RSS 5.55 → 5.56 GiB, Tmax 70.0 °C, 0x0.
+- Against the baseline on the 5 tasks it finished on the Pi: wall 66,017 → 1,214 s (54× less), energy 402 →
+  8.4 kJ (48× less), turns 7/17 → 9/17, sessions 1/5 → 2/5.
+- Time to first call: cold (process start, model load from USB storage, first prefill) 90.3 s; warm, first task
+  of the run (system prompt not cached) 83.2 s; warm, later tasks (system prompt cached) 6–8 s.
+- What remains: prefill of new tool-output tokens is 64% of the wall time (1,931 of 3,025 s).
 
 ## Model files (exact commands)
 

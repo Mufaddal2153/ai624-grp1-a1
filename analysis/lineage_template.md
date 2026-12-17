@@ -619,6 +619,24 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   Wrong drafts cost only the extra positions in the batch, which are cheap next to a full weight read. Prefill is
   unchanged (1,254 → 1,227 s), so prefill of tool outputs is now 72% of the wall time.
 
+### Final stack on the full test split (S11, Pi)
+Kept chain: S0 → S1 (F16) → S2 (prompt cache) → S3 (Q8_0) → S2a (append-only prompts) → S4 (3 threads) → S4b
+(flash attention off) → S5a/S5b (tool-output compaction, list cap 32) → S8 (q8_0 K cache) → S10 (answer cap 48)
+→ S11 (n-gram speculative decoding). Run `results/runs/final-s11-full-test_n2`: all 15 frozen test tasks,
+`pi/run_one.sh final-s11-full-test_n2 models/Qwen3-1.7B-Q8_0.gguf "--cache-ram 0 -fa off -ctk q8_0 --spec-type
+ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8" test --compact-outputs --compact-lists 32
+--answer-cap 48` (table "Full test split on the Pi" above).
+
+- Accuracy: 45/71 turns, 5/15 sessions, 95/95 valid calls, 1 overflow, the same on every task as S8 and as the
+  host run of S11. Baseline on the host: 27/71 turns, 1/15 sessions, 10 overflows.
+- Full split vs S8: wall 5,288 → **3,025 s (−43%)**, energy 34.2 → **20.5 kJ (−40%)**, decode 3,161 → 1,060 s,
+  generated tokens 13,589 → 5,566, prefill 2,104 → 1,931 s, peak RSS 5.55 → 5.56 GiB, Tmax 70.0 °C, 0x0.
+- Against the baseline on the 5 tasks it finished on the Pi: wall 66,017 → 1,214 s (54× less), energy 402 →
+  8.4 kJ (48× less), turns 7/17 → 9/17, sessions 1/5 → 2/5.
+- Time to first call: cold (process start, model load from USB storage, first prefill) 90.3 s; warm, first task
+  of the run (system prompt not cached) 83.2 s; warm, later tasks (system prompt cached) 6–8 s.
+- What remains: prefill of new tool-output tokens is 64% of the wall time (1,931 of 3,025 s).
+
 ## Model files (exact commands)
 
 | File | Made with | Evidence |

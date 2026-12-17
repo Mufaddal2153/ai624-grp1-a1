@@ -99,6 +99,7 @@ SPOT_PAIRS = [
     ("S8", "s8-full-test_n2", "s5b32-gpu-test-host_20261216_211102"),
     ("S7", "s7-q4km-plain_n2", "s7-q4km-plain-test-host_20261217_070319"),
     ("S10", "s10-cap48_n2", "s10-cap48-test-host_20261217_091921"),
+    ("S11", "final-s11-full-test_n2", "s11-ngram-test-host_20261217_093356"),
     ("S11", "s11-ngram_n2", "s11-ngram-test-host_20261217_093356"),
 ]
 HOST_TABLE = [
@@ -127,7 +128,8 @@ DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
 # Full 15-task test split on the Pi. The S0 baseline only finished 5 test tasks (about 18 h); the S8 run is the first
 # full test split on the Pi.
 FULL_PI = [("S0 baseline (Pi, 5 tasks finished)", ["baseline-bf16_20261123_212743", "baseline-bf16-t130_20261127_003535"]),
-           ("S8 (Pi, full test split)", ["s8-full-test_n2"])]
+           ("S8 (Pi, full test split)", ["s8-full-test_n2"]),
+           ("Final stack S11 (Pi, full test split)", ["final-s11-full-test_n2"])]
 # S5a on the Arc GPU (Vulkan build of the same llama.cpp commit), cold task start. Added to the host table once
 # all 15 tasks are in; compared with the CPU S5a run in GPU_VS_CPU.
 GPU_S5A = "s5a-gpu-test-host_20261216_194730"

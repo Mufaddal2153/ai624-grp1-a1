@@ -199,3 +199,56 @@
 -- [7/7] custom_long_context_03 (8 turns)
    success=True per_turn=1.0 validity=1.0 steps=17 ctx=7706 wall=291.45s error=None
    10:34:55 s11-ngram_n2 done  throttled=0x0
+== 10:36:23 final-s11-full-test_n2  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48  (temp 49.6 C after 0s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              49.9 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 0.97
+[WARN] background procs       943188 python3 -m harness.run --split test --out results/runs/final-s11-full-test_n2 --tag final-s11-full-test_n2 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/final-s11-full-test_n2
+   15 tasks, 0 already done, 15 to run
+   server ready in 5.0s
+-- [1/15] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3695 wall=133.7s error=None
+-- [2/15] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3690 wall=73.06s error=None
+-- [3/15] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3776 wall=56.89s error=None
+-- [4/15] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=14 ctx=15114 wall=811.37s error=context_overflow
+-- [5/15] multi_turn_long_context_121 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=5271 wall=140.37s error=None
+-- [6/15] multi_turn_long_context_123 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=8 ctx=5133 wall=117.0s error=None
+-- [7/15] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=5334 wall=138.93s error=None
+-- [8/15] multi_turn_long_context_135 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=5704 wall=166.49s error=None
+-- [9/15] multi_turn_long_context_141 (5 turns)
+   success=False per_turn=0.4 validity=1.0 steps=10 ctx=5755 wall=176.0s error=None
+-- [10/15] multi_turn_long_context_142 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4067 wall=100.94s error=None
+-- [11/15] multi_turn_long_context_146 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=7 ctx=5049 wall=126.78s error=None
+-- [12/15] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=5920 wall=202.4s error=None
+-- [13/15] custom_long_context_02 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=5682 wall=173.62s error=None
+-- [14/15] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=17 ctx=7706 wall=292.98s error=None
+-- [15/15] custom_long_context_04 (8 turns)
+   success=False per_turn=0.75 validity=1.0 steps=16 ctx=7751 wall=314.73s error=None
+   11:26:57 final-s11-full-test_n2 done  throttled=0x0
