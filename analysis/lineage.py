@@ -61,10 +61,15 @@ STEPS = {
     # Night 2 (pi/run_one.sh). S8 is a runtime setting (K-cache type): its host twin is the S5b host run.
     "S8": dict(label="S8 S5b + q8_0 K cache", pi=["s8-ctkq8_n2"],
                host="s5b32-gpu-test-host_20261216_211102", parent="S5b", status="kept"),
+    # S7: Q4_K_M weights. Three files (plain, imatrix own traces, imatrix wikitext); all lose turns on the host
+    # test split. The Pi run uses the plain file to measure the format's speed (an imatrix changes the values,
+    # not the tensor types, so the kernels are the same).
+    "S7": dict(label="S7 S8 with Q4_K_M weights (plain)", pi=["s7-q4km-plain_n2"],
+               host="s7-q4km-plain-test-host_20261217_070319", parent="S8", status="discarded"),
 }
-LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b", "S8"]
+LINEAGE = ["S0", "S1", "S2", "S3", "S2a", "S4", "S4b", "S5a", "S5b", "S8", "S7"]
 # Steps whose Pi runs include the two custom test tasks (shown in PI_CUSTOM).
-CUSTOM_STEPS = ["S5a", "S5b", "S8"]
+CUSTOM_STEPS = ["S5a", "S5b", "S8", "S7"]
 # Night 1 S5a/S5b also ran two custom test tasks on the Pi (01 early detail, 03), shown in PI_CUSTOM.
 PI_CUSTOM_TASKS = ["custom_long_context_01", "custom_long_context_03"]
 
@@ -86,6 +91,7 @@ SPOT_PAIRS = [
     ("S5b", "s5b32_n1", "s5b32-gpu-test-host_20261216_211102"),
     ("S8", "s8-ctkq8_n2", "s5b32-gpu-test-host_20261216_211102"),
     ("S8", "s8-full-test_n2", "s5b32-gpu-test-host_20261216_211102"),
+    ("S7", "s7-q4km-plain_n2", "s7-q4km-plain-test-host_20261217_070319"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -100,7 +106,11 @@ HOST_TABLE = [
 HOST_ONLY = {"S5a": "s5a-compact-test-host_20261216_145518", "S5a-GPU": "s5a-gpu-test-host_20261216_194730",
              "S5b": "s5b32-gpu-test-host_20261216_211102",
              # S9: LoRA distilled from Qwen3-8B (distill/). Discarded on the host test split, so no Pi run.
-             "S9": "s9-lora-r16-test-host_20261217_053430"}
+             "S9": "s9-lora-r16-test-host_20261217_053430",
+             # S9b: the one pre-registered retry of S9, 1 epoch instead of 2. Also discarded.
+             "S9b": "s9b-lora-r16-e1-test-host_20261217_080435",
+             "S7-imat-own": "s7-q4km-imat-own-test-host_20261217_080431",
+             "S7-imat-generic": "s7-q4km-imat-generic-test-host_20261217_085136"}
 # Dev split (design only): S5a on CPU (warm) vs S5b on GPU (cold). Mixed backend; see template.
 DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
              ("S5b dev (cap 32), Arc GPU, cold", "s5b32-gpu-dev-host_20261216_202817"),
@@ -421,7 +431,11 @@ def t_prefill_regime(_=None):
 def t_host(_=None):
     rows = HOST_TABLE + ([("S5a on Arc GPU (Vulkan), cold task start", GPU_S5A)] if _gpu_done() else []) + \
         [("S5b: S5a + list cap 32, Arc GPU, cold task start", HOST_ONLY["S5b"]),
-         ("S9: S5b client, LoRA-distilled Q8_0 weights, Arc GPU (discarded)", HOST_ONLY["S9"])]
+         ("S9: S5b client, LoRA-distilled Q8_0 weights, Arc GPU (discarded)", HOST_ONLY["S9"]),
+         ("S9b: as S9, 1 training epoch (discarded)", HOST_ONLY["S9b"]),
+         ("S7: Q4_K_M, plain (discarded)", STEPS["S7"]["host"]),
+         ("S7: Q4_K_M, imatrix on own dev traces (chosen variant, discarded)", HOST_ONLY["S7-imat-own"]),
+         ("S7: Q4_K_M, imatrix on wikitext-2 (discarded)", HOST_ONLY["S7-imat-generic"])]
     return _host_rows(rows)
 
 

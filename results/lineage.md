@@ -38,6 +38,7 @@ A reference run of the same fix directly on S2 (F16) is in the side tables as "S
 | S5a S4b + numeric compaction | kept | 2/5 | 9/17 | 27/27 | 1 | 40 | 1,487 | 969 | 511 | 4.39 | 20,818 | 181,598 | 2,240 | 10.2 | 6.83 | 5.85 | 70.5 | 0x0 |
 | S5b S5a + list cap 32 | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,377 | 933 | 441 | 4.61 | 18,387 | 197,429 | 2,035 | 9.4 | 6.84 | 5.96 | 70.0 | 0x0 |
 | S8 S5b + q8_0 K cache | kept | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 952 | 452 | 4.53 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.0 | 0x0 |
+| S7 S8 with Q4_K_M weights (plain) | discarded | 0/5 | 1/17 | 247/250 | 0 | 251 | 3,276 | 1,808 | 1,392 | 4.78 | 30,338 | 2,033,725 | 6,656 | 21.3 | 6.50 | 4.12 | 70.0 | 0x0 |
 
 Turn acc = per-turn correct / turns (BFCL checker). Validity = valid calls / calls. Overflows = sessions that hit
 the 16k context limit (on the Pi tasks, the last call before every overflow is `get_available_stocks`, `get_order_details`, `get_stock_info`, `get_watchlist`; one long-context `get_stock_info` output is 31,665 tokens, measured in Milestone 1). Mean W = energy / wall time.
@@ -56,6 +57,10 @@ the 16k context limit (on the Pi tasks, the last call before every overflow is `
 | S5a on Arc GPU (Vulkan), cold task start | `s5a-gpu-test-host_20261216_194730` | 4/15 | 35/71 = 0.493 | 74/74 | 5 | 139,708 | 11,845 |
 | S5b: S5a + list cap 32, Arc GPU, cold task start | `s5b32-gpu-test-host_20261216_211102` | 5/15 | 45/71 = 0.634 | 96/96 | 1 | 83,899 | 12,962 |
 | S9: S5b client, LoRA-distilled Q8_0 weights, Arc GPU (discarded) | `s9-lora-r16-test-host_20261217_053430` | 3/15 | 39/71 = 0.549 | 160/160 | 4 | 116,165 | 13,991 |
+| S9b: as S9, 1 training epoch (discarded) | `s9b-lora-r16-e1-test-host_20261217_080435` | 4/15 | 40/71 = 0.563 | 78/78 | 0 | 70,270 | 14,227 |
+| S7: Q4_K_M, plain (discarded) | `s7-q4km-plain-test-host_20261217_070319` | 3/15 | 37/71 = 0.521 | 277/279 | 3 | 118,160 | 16,413 |
+| S7: Q4_K_M, imatrix on own dev traces (chosen variant, discarded) | `s7-q4km-imat-own-test-host_20261217_080431` | 5/15 | 39/71 = 0.549 | 225/226 | 3 | 118,729 | 15,897 |
+| S7: Q4_K_M, imatrix on wikitext-2 (discarded) | `s7-q4km-imat-generic-test-host_20261217_085136` | 3/15 | 39/71 = 0.549 | 206/206 | 3 | 113,578 | 15,072 |
 
 The S3 host twin is the **stateless** Q8_0 run (no host run of Q8_0 + cache without append exists). Without append
 mode the prompt is the same full re-render with or without the cache, so the trajectory is the same. The S3 row of
@@ -78,11 +83,12 @@ the spot check below confirms this.
 | S5b | `s5b32_n1` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 2/7 | 8.4% (task 113: 350 vs 323) |
 | S8 | `s8-ctkq8_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 1/7 | 8.4% (task 113: 350 vs 323) |
 | S8 | `s8-full-test_n2` | `s5b32-gpu-test-host_20261216_211102` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 14/15 | 2/15 | 153.8% (task 123: 896 vs 353) |
-| **All** | 13 Pi runs | | 76 task pairs | **76/76** | **76/76** | **75/76** | 42/76 | 153.8% |
+| S7 | `s7-q4km-plain_n2` | `s7-q4km-plain-test-host_20261217_070319` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 6/7 | 3/7 | 1/7 | 98.5% (task 130: 2164 vs 1090) |
+| **All** | 14 Pi runs | | 83 task pairs | **83/83** | **82/83** | **78/83** | 43/83 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**76/76** task pairs across 13 Pi runs, and the call route is identical in
-75/76. Generated token counts are identical in 42/76 pairs. The rest
+**83/83** task pairs across 14 Pi runs, and the call route is identical in
+78/83. Generated token counts are identical in 43/83 pairs. The rest
 differ by at most 153.8%, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
 and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
 tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
@@ -727,15 +733,19 @@ RSS counts the mmapped model file as well as its repacked copy (see S3), so it o
 | S5b S5a + list cap 32 | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,075 | 298 | 771 | 4.24 | 6,665 | 150,364 | 3,269 | 7.0 | 6.50 | 5.96 | 70.0 | 0x0 |
 | S8 S5b + q8_0 K cache | all 7 | 3/7 | 22/31 | 49/49 | 1 | 75 | 2,500 | 1,268 | 1,219 | 4.30 | 25,166 | 347,393 | 5,241 | 16.4 | 6.56 | 5.55 | 70.5 | 0x0 |
 | S8 S5b + q8_0 K cache | custom 01 + 03 | 1/2 | 13/14 | 18/18 | 0 | 31 | 1,088 | 316 | 767 | 4.16 | 6,779 | 149,892 | 3,195 | 6.9 | 6.34 | 5.55 | 70.5 | 0x0 |
+| S7 S8 with Q4_K_M weights (plain) | all 7 | 1/7 | 10/31 | 268/271 | 1 | 278 | 4,797 | 2,948 | 1,760 | 4.88 | 47,603 | 2,199,073 | 8,582 | 31.4 | 6.56 | 4.18 | 70.0 | 0x0 |
+| S7 S8 with Q4_K_M weights (plain) | custom 01 + 03 | 1/2 | 9/14 | 21/21 | 1 | 27 | 1,521 | 1,140 | 367 | 5.24 | 17,265 | 165,348 | 1,926 | 10.2 | 6.68 | 4.18 | 70.0 | 0x0 |
 
 | Custom task | Step | Per-turn correct | Session | Error | Peak context tok | Wall s | Energy kJ |
 |---|---|---|---|---|---|---|---|
 | custom 01 | S5a | ✓✓✓✓✗✗ (4/6) | failed | context_overflow | 12,467 | 806 | 5.4 |
 | custom 01 | S5b | ✓✓✓✓✓✗ (5/6) | failed | — | 6,754 | 419 | 2.7 |
 | custom 01 | S8 | ✓✓✓✓✓✗ (5/6) | failed | — | 6,694 | 419 | 2.7 |
+| custom 01 | S7 | ✓✗✗✗✗✗ (1/6) | failed | context_overflow | 16,162 | 991 | 6.7 |
 | custom 03 | S5a | ✓✓✓✗✗✗✗✗ (3/8) | failed | context_overflow | 16,135 | 1,242 | 8.5 |
 | custom 03 | S5b | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 656 | 4.3 |
 | custom 03 | S8 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,985 | 669 | 4.2 |
+| custom 03 | S7 | ✓✓✓✓✓✓✓✓ (8/8) | ok | — | 8,706 | 529 | 3.4 |
 
   The cap is what lets the custom tasks run: custom 03 goes from 3/8 with an overflow at 16,135 tokens to 8/8 and
   success. Under S5a its three list-reading steps each prefilled ~4,000 new tokens (165, 254 and 354 s, growing with
@@ -847,6 +857,112 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   without the 8B's ability to see that the check already answered the question; the training loss of 0.21 on so
   little data also points to memorizing the 24 sessions. What could be tested next: fewer steps (1 epoch or lower
   lr), adding the base model's own correct turns, or a client-side guard that refuses an identical repeated call.
+
+### S9b: the same LoRA with 1 epoch (one pre-registered retry). **Discarded.**
+- **(a) Motivation.** S9's failure was repeated identical calls, with training loss 0.21 after 2 epochs on 200
+  targets: a sign of over-training. Written before training (`results/overnight_preregistration.md`): one retry
+  only, changing only the training length, with the same keep rule as S9.
+- **(b) Change.** `distill/run_s9b.sh`: `train_lora.py --epochs 1` (6 optimizer steps, 3,368 s, peak 9.24 GiB, last
+  loss 0.25), then the same merge (`models/Qwen3-1.7B-lora-r16-e1-Q8_0.gguf`) and the same host test run.
+- **(c) Delta (host test split):**
+
+| Host task | Route | Per-turn correct S5b → S9b | Error S5b → S9b | Generated tok |
+|---|---|---|---|---|
+| 113 | changed | 0/2 → 0/2 | — → — | 323 → 157 |
+| 120 | changed | 0/3 → 0/3 | context_overflow → — | 370 → 217 |
+| 130 | changed | 5/5 → 0/5 **(differs)** | — → — | 657 → 321 |
+
+12 of 15 host tasks have the same route, the same per-turn correctness and the same error; the 3 listed above differ in at least one of these.
+
+  Turns 45/71 → **40/71**, sessions 5/15 → **4/15**, overflows 1 → **0**, validity 96/96 → 78/78, repeated
+  identical calls 6 → **0** (S9: 78). → **discarded by the rule** (turns must exceed 45).
+- **(d) Why.** The hypothesis holds: with half the training the loops are gone (0 repeats, no overflows; task
+  120's overflow also disappears). The whole loss is one task: on task 130's first turn the student answers in
+  prose ("I will place a buy order…") without calling `place_order`, so no order exists and the next four turns
+  use a made-up order id (5/5 → 0/5). That is the opposite error to S9: S9 calls too often, S9b stops once too
+  early. With 24 training sessions the student moves between these two failure modes rather than toward the
+  teacher; on this split neither LoRA beats the base 1.7B. More teacher data (the 8B on more tasks than the 22 dev
+  ones) would be the next thing to try, and cannot use the test tasks.
+
+### S7: Q4_K_M weights, plain vs imatrix (on top of S8). **Discarded.**
+- **(a) Motivation.** Decode is bandwidth-bound: every generated token reads all 2.17 GB of Q8_0 weights plus
+  the KV cache. Q4_K_M (5.03 bits per weight) reads 1.28 GB, 1.69× less. Spec task 5 also asks for an importance
+  matrix computed on our own traces vs generic text.
+- **(b) Change.** Three files from the same `models/Qwen3-1.7B-F16.gguf` (llama.cpp b12032):
+  `llama-quantize [--imatrix quant/imatrix-base-{own,generic}.gguf] models/Qwen3-1.7B-F16.gguf <out> Q4_K_M`
+  (1,282,439,552 B plain; 1,282,439,776 B with an imatrix; same tensor types: Q4_K, Q6_K for some
+  `ffn_down`/`attn_v`, F32 norms). imatrices: `llama-imatrix -c 512 --chunks 256` over 336k tokens each;
+  "own" = the 26 dev-split prompt chains of the teacher and student runs (`quant/make_calib.py`; no test task),
+  final perplexity 3.32; "generic" = wikitext-2 train, perplexity 17.66. Host test with the S5b client; Pi run of
+  the plain file on the 7 tasks with the S8 server settings (`-fa off -ctk q8_0`, 3 threads). Rule, written
+  before the results: choose among the three by host test turns, keep if at most 2 turns and 1 session below the
+  parent and faster on the Pi.
+- **(c) Delta.** Host test split (parent S8 = S5b on the host):
+
+  | File | Turns | Sessions | Validity | Overflows | Repeated identical calls |
+  |---|---|---|---|---|---|
+  | Q8_0 (S8/S5b) | 45/71 | 5/15 | 96/96 | 1 | 6 |
+  | Q4_K_M plain | 37/71 | 3/15 | 277/279 | 3 | 48 |
+  | Q4_K_M imatrix own traces | **39/71** | **5/15** | 225/226 | 3 | 17 |
+  | Q4_K_M imatrix wikitext | 39/71 | 3/15 | 206/206 | 3 | 33 |
+
+  The imatrix on our own traces is the chosen variant (turns tied with wikitext, more sessions), but it is still
+  6 turns below Q8_0 → **discarded by the rule**. Per task, own-trace imatrix vs Q8_0:
+
+| Host task | Route | Per-turn correct S5b → S7-imat-own | Error S5b → S7-imat-own | Generated tok |
+|---|---|---|---|---|
+| 113 | changed | 0/2 → 0/2 | — → — | 323 → 969 |
+| 120 | changed | 0/3 → 0/3 | context_overflow → context_overflow | 370 → 598 |
+| 123 | changed | 0/4 → 0/4 | — → context_overflow | 353 → 858 |
+| 130 | changed | 5/5 → 3/5 **(differs)** | — → — | 657 → 1,875 |
+| 142 | changed | 5/5 → 5/5 | — → — | 825 → 1,127 |
+| custom_long_context_01 | changed | 5/6 → 1/6 **(differs)** | — → context_overflow | 1,349 → 372 |
+| custom_long_context_02 | changed | 5/6 → 5/6 | — → — | 1,217 → 1,181 |
+| custom_long_context_04 | changed | 6/8 → 6/8 | — → — | 1,730 → 2,591 |
+
+7 of 15 host tasks have the same route, the same per-turn correctness and the same error; the 8 listed above differ in at least one of these.
+
+  Pi, plain file, every metric on the 5 Pi tasks:
+
+| Metric (Pi, 5 tasks) | S8 | S7 | Change |
+|---|---|---|---|
+| Session success | 2/5 | 0/5 | -2 |
+| Per-turn correct | 9/17 | 1/17 | -8 |
+| Valid calls | 31/31 | 247/250 | +216 |
+| Context overflows | 1 | 0 | -1 |
+| Steps | 44 | 251 | +207 |
+| Wall time s | 1,412 | 3,276 | +132% |
+| Prefill time s | 952 | 1,808 | +90% |
+| Decode time s | 452 | 1,392 | +208% |
+| Prompt tokens processed | 18,387 | 30,338 | +65% |
+| Prompt tokens cached | 197,501 | 2,033,725 | +930% |
+| Generated tokens | 2,046 | 6,656 | +225% |
+| Decode tok/s (session avg) | 4.53 | 4.78 | +5% |
+| Energy kJ | 9.51 | 21.29 | +124% |
+| Mean power W | 6.74 | 6.50 | -4% |
+| Peak RSS GiB | 5.55 | 4.12 | -26% |
+| Tmax °C | 70.0 | 70.0 | +0% |
+| get_throttled | 0x0 | 0x0 | |
+
+  On all 7 tasks: turns 22/31 → 10/31, sessions 3/7 → 1/7, steps 75 → 278, wall 2,500 → 4,797 s, energy 16.4 →
+  31.4 kJ, peak RSS 5.55 → **4.18 GiB**. The Pi and the host give the same per-turn results on all 7 tasks, so
+  the loss is the weights, not ARM kernels. Speed at the same context depth (all Pi steps, by prompt size):
+
+  | Prompt tokens | 2–4k | 4–6k | 6–8k | 8–10k | 10–12k | ≥12k |
+  |---|---|---|---|---|---|---|
+  | Decode tok/s Q8_0 → Q4_K_M | 4.86 → 6.71 (+38%) | 4.27 → 5.81 (+36%) | 3.81 → 4.84 (+27%) | 3.55 → 4.48 (+26%) | 3.23 → 3.97 (+23%) | 2.78 → 3.46 (+24%) |
+  | Prefill tok/s (steps ≥ 64 new tokens) | 34.2 → 28.1 (−18%) | 25.7 → 22.4 (−13%) | 18.8 → 17.9 | 16.4 → 15.8 | 14.6 → 13.3 | 12.3 → 11.3 |
+
+- **(d) Why.** Quality: at 4 bits the 1.7B loses the stop decision more often: repeated identical read-only calls
+  go from 6 to 48 (plain), and the extra steps fill the context (3 overflows instead of 1). The own-trace imatrix
+  protects the weights that matter on our prompts best (17 repeats, all 5 sessions kept), wikitext less (33), so
+  calibration on own traces helps, but not enough. Speed: decode gains 24–38%, not the 1.69× of the byte count,
+  because Q4_K must unpack 4-bit values and 6-bit scales before the dot product, and on the A76 (dotprod, no
+  i8mm) that compute is not hidden behind memory reads; the gain shrinks with depth as the (unchanged) KV cache
+  becomes a larger part of the bytes read. Prefill is compute-bound, so the extra unpacking makes it slower, up
+  to 18%. Net: the format would be about 25% faster per token and save 1.4 GiB, but the agent takes 3.7× as many
+  steps, so every task metric and the wall time get worse. The memory saving would only matter for a larger
+  model or a longer context (optional size-selection experiment).
 
 ## Model files (exact commands)
 

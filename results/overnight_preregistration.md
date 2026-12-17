@@ -26,6 +26,15 @@ Host accuracy: frozen test split (15 tasks) on the Arc GPU, cold task start (as 
   call validity ≥ 99%. Then run on the Pi (7 tasks) for latency/energy and the Pi/host spot check.
   Otherwise **discarded**, with the per-task changes reported.
 
+## S9b: one LoRA retry, 1 epoch (written 2026-12-17 07:20, after S9 was discarded, before training)
+- Why this variant: S9 failed by repeating identical read-only calls (78 repeats on test vs 6 for S5b; the teacher
+  makes none), with training loss 0.21 after 2 epochs on 200 targets. Hypothesis: over-training on 24 sessions.
+  The one variable changed is training length: **1 epoch** (6 optimizer steps), everything else as S9.
+- Only this one retry is run, so the test split is not used to search over settings. It is still a second look at
+  test for the same idea; that is reported with the result.
+- Checks: repeated identical calls on test (S9: 78, S5b: 6) are reported as the measurement of the hypothesis.
+- **Keep rule: the same as S9** (host test turns > 45/71, sessions ≥ 5/15, validity ≥ 99%), then the Pi.
+
 ## S7: 4-bit weights (Q4_K_M), plain vs imatrix (own traces) vs imatrix (generic text)
 - Parent: the last accepted step at the time (S9 if kept, else S8/S5b). Three GGUFs from the same F16 file.
 - imatrix "own traces": the dev-split teacher/student prompt chains (no test tasks). "Generic": wikitext-2 train

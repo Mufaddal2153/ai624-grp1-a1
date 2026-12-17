@@ -1,0 +1,6 @@
+{"step": 1, "loss": 0.5525, "target_tokens": 2494, "grad_norm": 2.848, "lr": 6.220084679281463e-05, "elapsed_s": 536.5, "peak_mem_gib": 5.83, "last_task": "multi_turn_long_context_126", "last_len": 6261}
+{"step": 2, "loss": 0.3091, "target_tokens": 2186, "grad_norm": 2.238, "lr": 7.500000000000001e-05, "elapsed_s": 893.9, "peak_mem_gib": 6.26, "last_task": "multi_turn_long_context_127", "last_len": 3852}
+{"step": 3, "loss": 0.3781, "target_tokens": 4577, "grad_norm": 1.669, "lr": 5e-05, "elapsed_s": 1490.1, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_100", "last_len": 4168}
+{"step": 4, "loss": 0.2733, "target_tokens": 1777, "grad_norm": 2.033, "lr": 2.500000000000001e-05, "elapsed_s": 1860.4, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_149", "last_len": 4676}
+{"step": 5, "loss": 0.345, "target_tokens": 3108, "grad_norm": 1.543, "lr": 6.698729810778065e-06, "elapsed_s": 2353.6, "peak_mem_gib": 7.61, "last_task": "multi_turn_long_context_118", "last_len": 6248}
+{"step": 6, "loss": 0.2465, "target_tokens": 4556, "grad_norm": 1.265, "lr": 0.0, "elapsed_s": 3368.2, "peak_mem_gib": 9.24, "last_task": "multi_turn_long_context_115", "last_len": 15542}

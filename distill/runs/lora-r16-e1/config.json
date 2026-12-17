@@ -1,0 +1,23 @@
+{
+ "base": "hf/Qwen3-1.7B",
+ "data": "distill\\data\\teacher-8b-dev.jsonl",
+ "out": "distill\\runs\\lora-r16-e1",
+ "rank": "16",
+ "alpha": "32",
+ "dropout": "0.05",
+ "lr": "0.0001",
+ "epochs": "1.0",
+ "grad_accum": "4",
+ "warmup": "3",
+ "max_len": "16384",
+ "limit": "None",
+ "tasks": "None",
+ "max_steps": "None",
+ "seed": "624",
+ "sessions": 24,
+ "target_tokens": 18698,
+ "optimizer_steps": 6,
+ "skipped": [],
+ "torch": "2.14.1+xpu",
+ "device": "xpu"
+}

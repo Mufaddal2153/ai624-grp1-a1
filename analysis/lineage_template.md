@@ -485,6 +485,77 @@ energy 402 → 9.5 kJ, turns 7/17 → 9/17, overflows 3 → 1.
   little data also points to memorizing the 24 sessions. What could be tested next: fewer steps (1 epoch or lower
   lr), adding the base model's own correct turns, or a client-side guard that refuses an identical repeated call.
 
+### S9b: the same LoRA with 1 epoch (one pre-registered retry). **Discarded.**
+- **(a) Motivation.** S9's failure was repeated identical calls, with training loss 0.21 after 2 epochs on 200
+  targets: a sign of over-training. Written before training (`results/overnight_preregistration.md`): one retry
+  only, changing only the training length, with the same keep rule as S9.
+- **(b) Change.** `distill/run_s9b.sh`: `train_lora.py --epochs 1` (6 optimizer steps, 3,368 s, peak 9.24 GiB, last
+  loss 0.25), then the same merge (`models/Qwen3-1.7B-lora-r16-e1-Q8_0.gguf`) and the same host test run.
+- **(c) Delta (host test split):**
+
+{{HOST_CHANGES:S5b>S9b}}
+
+  Turns 45/71 → **40/71**, sessions 5/15 → **4/15**, overflows 1 → **0**, validity 96/96 → 78/78, repeated
+  identical calls 6 → **0** (S9: 78). → **discarded by the rule** (turns must exceed 45).
+- **(d) Why.** The hypothesis holds: with half the training the loops are gone (0 repeats, no overflows; task
+  120's overflow also disappears). The whole loss is one task: on task 130's first turn the student answers in
+  prose ("I will place a buy order…") without calling `place_order`, so no order exists and the next four turns
+  use a made-up order id (5/5 → 0/5). That is the opposite error to S9: S9 calls too often, S9b stops once too
+  early. With 24 training sessions the student moves between these two failure modes rather than toward the
+  teacher; on this split neither LoRA beats the base 1.7B. More teacher data (the 8B on more tasks than the 22 dev
+  ones) would be the next thing to try, and cannot use the test tasks.
+
+### S7: Q4_K_M weights, plain vs imatrix (on top of S8). **Discarded.**
+- **(a) Motivation.** Decode is bandwidth-bound: every generated token reads all 2.17 GB of Q8_0 weights plus
+  the KV cache. Q4_K_M (5.03 bits per weight) reads 1.28 GB, 1.69× less. Spec task 5 also asks for an importance
+  matrix computed on our own traces vs generic text.
+- **(b) Change.** Three files from the same `models/Qwen3-1.7B-F16.gguf` (llama.cpp b12032):
+  `llama-quantize [--imatrix quant/imatrix-base-{own,generic}.gguf] models/Qwen3-1.7B-F16.gguf <out> Q4_K_M`
+  (1,282,439,552 B plain; 1,282,439,776 B with an imatrix; same tensor types: Q4_K, Q6_K for some
+  `ffn_down`/`attn_v`, F32 norms). imatrices: `llama-imatrix -c 512 --chunks 256` over 336k tokens each;
+  "own" = the 26 dev-split prompt chains of the teacher and student runs (`quant/make_calib.py`; no test task),
+  final perplexity 3.32; "generic" = wikitext-2 train, perplexity 17.66. Host test with the S5b client; Pi run of
+  the plain file on the 7 tasks with the S8 server settings (`-fa off -ctk q8_0`, 3 threads). Rule, written
+  before the results: choose among the three by host test turns, keep if at most 2 turns and 1 session below the
+  parent and faster on the Pi.
+- **(c) Delta.** Host test split (parent S8 = S5b on the host):
+
+  | File | Turns | Sessions | Validity | Overflows | Repeated identical calls |
+  |---|---|---|---|---|---|
+  | Q8_0 (S8/S5b) | 45/71 | 5/15 | 96/96 | 1 | 6 |
+  | Q4_K_M plain | 37/71 | 3/15 | 277/279 | 3 | 48 |
+  | Q4_K_M imatrix own traces | **39/71** | **5/15** | 225/226 | 3 | 17 |
+  | Q4_K_M imatrix wikitext | 39/71 | 3/15 | 206/206 | 3 | 33 |
+
+  The imatrix on our own traces is the chosen variant (turns tied with wikitext, more sessions), but it is still
+  6 turns below Q8_0 → **discarded by the rule**. Per task, own-trace imatrix vs Q8_0:
+
+{{HOST_CHANGES:S5b>S7-imat-own}}
+
+  Pi, plain file, every metric on the 5 Pi tasks:
+
+{{DELTA:S7}}
+
+  On all 7 tasks: turns 22/31 → 10/31, sessions 3/7 → 1/7, steps 75 → 278, wall 2,500 → 4,797 s, energy 16.4 →
+  31.4 kJ, peak RSS 5.55 → **4.18 GiB**. The Pi and the host give the same per-turn results on all 7 tasks, so
+  the loss is the weights, not ARM kernels. Speed at the same context depth (all Pi steps, by prompt size):
+
+  | Prompt tokens | 2–4k | 4–6k | 6–8k | 8–10k | 10–12k | ≥12k |
+  |---|---|---|---|---|---|---|
+  | Decode tok/s Q8_0 → Q4_K_M | 4.86 → 6.71 (+38%) | 4.27 → 5.81 (+36%) | 3.81 → 4.84 (+27%) | 3.55 → 4.48 (+26%) | 3.23 → 3.97 (+23%) | 2.78 → 3.46 (+24%) |
+  | Prefill tok/s (steps ≥ 64 new tokens) | 34.2 → 28.1 (−18%) | 25.7 → 22.4 (−13%) | 18.8 → 17.9 | 16.4 → 15.8 | 14.6 → 13.3 | 12.3 → 11.3 |
+
+- **(d) Why.** Quality: at 4 bits the 1.7B loses the stop decision more often: repeated identical read-only calls
+  go from 6 to 48 (plain), and the extra steps fill the context (3 overflows instead of 1). The own-trace imatrix
+  protects the weights that matter on our prompts best (17 repeats, all 5 sessions kept), wikitext less (33), so
+  calibration on own traces helps, but not enough. Speed: decode gains 24–38%, not the 1.69× of the byte count,
+  because Q4_K must unpack 4-bit values and 6-bit scales before the dot product, and on the A76 (dotprod, no
+  i8mm) that compute is not hidden behind memory reads; the gain shrinks with depth as the (unchanged) KV cache
+  becomes a larger part of the bytes read. Prefill is compute-bound, so the extra unpacking makes it slower, up
+  to 18%. Net: the format would be about 25% faster per token and save 1.4 GiB, but the agent takes 3.7× as many
+  steps, so every task metric and the wall time get worse. The memory saving would only matter for a larger
+  model or a longer context (optional size-selection experiment).
+
 ## Model files (exact commands)
 
 | File | Made with | Evidence |
