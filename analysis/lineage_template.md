@@ -42,14 +42,21 @@ the spot check below confirms this.
 
 {{SPOT_TABLE}}
 
-**What this shows.** For every Pi run and its host twin, per-turn correctness and the error type agree in
-**{{v:spot.ptc}}/{{v:spot.n}}** task pairs across {{v:spot.runs}} Pi runs, and the call route is identical in
-{{v:spot.route}}/{{v:spot.n}}. Generated token counts are identical in {{v:spot.gen_eq}}/{{v:spot.n}} pairs. The rest
-differ by at most {{v:spot.gen_max}}, always in the length of a prose answer, never in a call. ARM (NEON/dotprod)
-and x86 kernels round differently, so small token-level drift is expected; it never changed a decision on these
-tasks. This is why we combine them: the **host gives accuracy on the full 15-task split**, and the **Pi gives
-latency, energy, memory and thermals on 5 tasks**. Caveat: agreement is only checked on the 5 Pi tasks; nothing
-here proves it for the custom 16k–32k tasks.
+**What this shows.** For every Pi run and its host twin, per-turn correctness agrees in
+**{{v:spot.ptc}}/{{v:spot.n}}** task pairs across {{v:spot.runs}} Pi runs, and the error type in
+{{v:spot.err}}/{{v:spot.n}} (the one mismatch is in the discarded S7 Q4_K_M run). The call route is identical in
+{{v:spot.route}}/{{v:spot.n}} pairs and generated token counts in {{v:spot.gen_eq}}/{{v:spot.n}}; the largest
+token-count gap is {{v:spot.gen_max}}. Up to S4b the only difference is a few tokens in the length of a prose answer.
+From S8 on, the twins also differ in K-cache type (q8_0 on the Pi, F16 on the S5b host run) and in hardware (Pi CPU
+vs Arc GPU, different kernels and rounding), and from S11 speculative drafts change the rounding path again. These
+can change the call route: the route differs in 4 of the 7 S7 pairs (Q4_K_M amplifies rounding differences, one
+more reason it was discarded), in 1 S8 full-split pair, in 1 of the 7 S11 pairs and in 3 of the 15 final S11
+full-split pairs (e.g. a
+repeated-call loop on task 113 that one machine enters and the other does not). In every one of these pairs the
+per-turn score is still the same. This is why we combine them: the **host gives accuracy on every config and the dev
+split**, and the **Pi gives latency, energy, memory and thermals**. Coverage: the S8 and S11 full-split Pi runs
+cover all 15 frozen test tasks, including the four 16k–32k custom tasks, so the agreement also holds there for
+those two configs; earlier steps were checked on 5 or 7 tasks only.
 
 ## Prompt-cache efficiency
 
