@@ -1,0 +1,55 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\h1-dev-host_20261217_143934
+   26 tasks, 0 already done, 26 to run
+   server ready in 2.6s
+-- [1/26] multi_turn_long_context_100 (2 turns)
+   success=False per_turn=0.5 validity=1.0 steps=5 ctx=3611 wall=21.61s error=None
+-- [2/26] multi_turn_long_context_103 (5 turns)
+   success=False per_turn=0.4 validity=1.0 steps=10 ctx=5543 wall=48.04s error=None
+-- [3/26] multi_turn_long_context_104 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=7 ctx=3775 wall=22.39s error=None
+-- [4/26] multi_turn_long_context_105 (2 turns)
+   success=False per_turn=0.5 validity=1.0 steps=4 ctx=3499 wall=20.57s error=None
+-- [5/26] multi_turn_long_context_107 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=10 ctx=5313 wall=42.9s error=None
+-- [6/26] multi_turn_long_context_108 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=9 ctx=3686 wall=30.56s error=None
+-- [7/26] multi_turn_long_context_114 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=10 ctx=3783 wall=32.43s error=None
+-- [8/26] multi_turn_long_context_115 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=41 ctx=9555 wall=108.72s error=None
+-- [9/26] multi_turn_long_context_116 (6 turns)
+   success=False per_turn=0.0 validity=1.0 steps=11 ctx=3918 wall=38.35s error=None
+-- [10/26] multi_turn_long_context_117 (6 turns)
+   success=False per_turn=0.0 validity=0.7015 steps=71 ctx=12378 wall=232.83s error=None
+-- [11/26] multi_turn_long_context_118 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=8 ctx=5149 wall=34.37s error=None
+-- [12/26] multi_turn_long_context_122 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=5132 wall=32.47s error=None
+-- [13/26] multi_turn_long_context_126 (4 turns)
+   success=False per_turn=0.75 validity=1.0 steps=44 ctx=16164 wall=269.89s error=context_overflow
+-- [14/26] multi_turn_long_context_127 (4 turns)
+   success=False per_turn=0.5 validity=1.0 steps=8 ctx=5234 wall=37.71s error=None
+-- [15/26] multi_turn_long_context_128 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=5349 wall=41.3s error=None
+-- [16/26] multi_turn_long_context_131 (7 turns)
+   success=False per_turn=0.2857 validity=0.4 steps=69 ctx=9538 wall=166.36s error=None
+-- [17/26] multi_turn_long_context_132 (2 turns)
+   success=False per_turn=0.5 validity=1.0 steps=5 ctx=5100 wall=27.8s error=None
+-- [18/26] multi_turn_long_context_137 (4 turns)
+   success=False per_turn=0.75 validity=1.0 steps=8 ctx=3979 wall=28.86s error=None
+-- [19/26] multi_turn_long_context_138 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=9 ctx=3671 wall=32.02s error=None
+-- [20/26] multi_turn_long_context_143 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=9 ctx=5262 wall=37.56s error=None
+-- [21/26] multi_turn_long_context_145 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=11 ctx=3979 wall=36.23s error=None
+-- [22/26] multi_turn_long_context_149 (5 turns)
+   success=False per_turn=0.0 validity=0.9901 steps=100 ctx=13656 wall=333.9s error=None
+-- [23/26] custom_long_context_05 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=5741 wall=52.44s error=None
+-- [24/26] custom_long_context_06 (7 turns)
+   success=True per_turn=1.0 validity=1.0 steps=14 ctx=5923 wall=65.94s error=None
+-- [25/26] custom_long_context_07 (6 turns)
+   success=False per_turn=0.5 validity=1.0 steps=28 ctx=7329 wall=92.55s error=None
+-- [26/26] custom_long_context_08 (9 turns)
+   success=False per_turn=0.8889 validity=1.0 steps=18 ctx=6446 wall=71.4s error=None

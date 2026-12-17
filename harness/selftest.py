@@ -3,6 +3,7 @@
   python -m harness.selftest            # all dev + test tasks (BFCL and custom)
   python -m harness.selftest ID,ID      # selected tasks
   python -m harness.selftest --compact  # same, with S5a+S5b compaction on (must not change scoring)
+  python -m harness.selftest --compact --harness  # also H1/H2/H3 output filters (must not change scoring)
 
 A perfect agent must score session success, per-turn accuracy and call validity of 1.0 on every task.
 Run it after any change to the harness, tasks, or checks. No model or server needed."""
@@ -37,10 +38,12 @@ class FakeServer:
     def peak_rss_kb(self): return None
 
 
-args = [a for a in sys.argv[1:] if a != "--compact"]
+args = [a for a in sys.argv[1:] if a not in ("--compact", "--harness")]
+HARNESS = "--harness" in sys.argv[1:]   # H1+H2+H3 output filters on as well
 COMPACT = "--compact" in sys.argv[1:]
 cfg = types.SimpleNamespace(max_steps=20, n_predict=512, temperature=0.0, seed=1, cache_prompt=False, append_prompt=False,
-                            compact_outputs=COMPACT, compact_lists=32 if COMPACT else None)
+                            compact_outputs=COMPACT, compact_lists=32 if COMPACT else None,
+                            dedup_calls=HARNESS, dedup_text=HARNESS, cap_strings=160 if HARNESS else None)
 raw = bfcl.load_schemas()
 schemas = {s["name"]: s for s in raw}
 tools = bfcl.to_openai_tools(raw)

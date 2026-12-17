@@ -101,6 +101,9 @@ SPOT_PAIRS = [
     ("S10", "s10-cap48_n2", "s10-cap48-test-host_20261217_091921"),
     ("S11", "final-s11-full-test_n2", "s11-ngram-test-host_20261217_093356"),
     ("S11", "s11-ngram_n2", "s11-ngram-test-host_20261217_093356"),
+    ("H3", "h3-cap160_n3", "h3-test-host_20261217_151236"),
+    ("H3+H1", "h13-cap160-dedup_n3", "h13-test-host_20261217_155407"),
+    ("H3+H1 full", "final-h13-full-test_n3", "h13-test-host_20261217_155407"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -129,7 +132,19 @@ DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
 # full test split on the Pi.
 FULL_PI = [("S0 baseline (Pi, 5 tasks finished)", ["baseline-bf16_20261123_212743", "baseline-bf16-t130_20261127_003535"]),
            ("S8 (Pi, full test split)", ["s8-full-test_n2"]),
-           ("Final stack S11 (Pi, full test split)", ["final-s11-full-test_n2"])]
+           ("Final stack S11 (Pi, full test split)", ["final-s11-full-test_n2"]),
+           ("Final harness stack S11 + H3 + H1 (Pi, full test split)", ["final-h13-full-test_n3"])]
+# Harness category (client-side changes on top of S11; results/harness_improvements.md).
+HARNESS_DEV = [("S11 reference", "s11-ref-dev-host_20261217_125705"),
+               ("H1+H2: text dedup + repeated-call stub (discarded)", "h12-dev-host_20261217_133044"),
+               ("H3: prose cap 160 (kept)", "h3-dev-host_20261217_140749"),
+               ("H1 alone: text dedup", "h1-dev-host_20261217_143934"),
+               ("H3 + H1 (kept, marginal)", "h13-dev-host_20261217_152450")]
+HARNESS_TEST = [("S11", "s11-ngram-test-host_20261217_093356"),
+                ("H3: prose cap 160 (kept)", "h3-test-host_20261217_151236"),
+                ("H3 + H1 (kept, marginal)", "h13-test-host_20261217_155407")]
+HARNESS_PI = [("S11", ["s11-ngram_n2"]), ("H3: prose cap 160 (kept)", ["h3-cap160_n3"]),
+              ("H3 + H1 (kept, marginal)", ["h13-cap160-dedup_n3"])]
 # S5a on the Arc GPU (Vulkan build of the same llama.cpp commit), cold task start. Added to the host table once
 # all 15 tasks are in; compared with the CPU S5a run in GPU_VS_CPU.
 GPU_S5A = "s5a-gpu-test-host_20261216_194730"
@@ -465,6 +480,13 @@ def t_full_pi(_=None):
     return "\n".join(out)
 
 
+def t_harness_pi(_=None):
+    out = ["| Step | " + " | ".join(h for h, _, _ in PI_COLS) + " |", "|" + "---|" * (len(PI_COLS) + 1)]
+    for label, dirs in HARNESS_PI:
+        out.append(f"| {label} | " + " | ".join(pi_cells(agg(list(sessions(dirs).values())))) + " |")
+    return "\n".join(out)
+
+
 def t_dev(_=None):
     return _host_rows(DEV_TABLE, split=True)
 
@@ -742,7 +764,9 @@ def t_gpu_vs_cpu(_=None):
 TABLES = {"PI_TABLE": t_pi_table, "PI_CUSTOM": t_pi_custom, "DELTA": t_delta, "ROUTES": t_routes, "CACHE_TABLE": t_cache,
           "MATCHED": t_matched, "HOST_TABLE": t_host, "HOST_CHANGES": t_host_changes, "SPOT_TABLE": t_spot,
           "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4,
-          "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev, "FULL_PI": t_full_pi}
+          "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev, "FULL_PI": t_full_pi,
+          "HARNESS_DEV": lambda _=None: _host_rows(HARNESS_DEV, split=True),
+          "HARNESS_TEST": lambda _=None: _host_rows(HARNESS_TEST), "HARNESS_PI": t_harness_pi}
 
 
 # ---------------------------------------------------------------------------------------------- values

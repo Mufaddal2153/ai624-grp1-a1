@@ -38,6 +38,7 @@ from pathlib import Path
 
 from . import bfcl
 from .compact import compact
+from .outfilter import OutputFilter
 from .server import LlamaServer, ServerError
 from .validity import parse_reply
 
@@ -149,6 +150,8 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
               "prefill_ms": 0.0, "decode_ms": 0.0, "tool_ms": 0.0, "render_ms": 0.0}
     error = None
     prev_prompt = prev_out = None
+    ofilt = OutputFilter(getattr(cfg, "dedup_calls", False), getattr(cfg, "dedup_text", False),
+                         getattr(cfg, "cap_strings", None))
     srv.reset_peak_rss()
     t_start, temp_start, first_call_t = time.time(), read_temp(), None
 
@@ -194,11 +197,16 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
             tool_ms = (time.time() - t_tool) * 1000
 
             messages.append({"role": "assistant", "content": text})
-            tool_outputs, chars_raw, chars_shown = [], [], []
+            tool_outputs, chars_raw, chars_shown, filtered = [], [], [], []
             for c in calls:
                 content = next(results) if c["valid"] else "Error: invalid tool call: " + "; ".join(c["errors"])
                 shown = (compact(content, getattr(cfg, "compact_lists", None))
                          if getattr(cfg, "compact_outputs", False) else content)
+                tags = []
+                if ofilt.active:
+                    shown, tags = ofilt.apply(c["name"] if c["valid"] else None, c["args"], content, shown,
+                                              f"turn {turn + 1}, step {step + 1}")
+                filtered.append(tags)
                 messages.append({"role": "tool", "content": shown})
                 tool_outputs.append(content)            # raw output: what the backend returned
                 chars_raw.append(len(content))
@@ -216,6 +224,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                    "prefix_diverge_at": diverge_at, "prefix_diverge_text": (prompt[diverge_at:diverge_at + 60]
                                                                           if diverge_at is not None else None),
                    "tool_outputs": tool_outputs, "tool_chars_raw": chars_raw, "tool_chars_shown": chars_shown,
+                   "filtered": filtered,
                    "stop_type": resp.get("stop_type"), "truncated": resp.get("truncated"),
                    "continued": resp.get("continued", False),
                    "calls": [{"name": c["name"], "args": c["args"], "valid": c["valid"], "errors": c["errors"]}
@@ -291,6 +300,11 @@ def main():
                     help="S5a: show the model compacted tool outputs (numeric lists > 8 -> summary; harness/compact.py)")
     ap.add_argument("--compact-lists", type=int, metavar="N",
                     help="S5b (with --compact-outputs): also cap any other list at N items (first N-3, marker, last 3)")
+    ap.add_argument("--dedup-calls", action="store_true",
+                    help="H2: identical call with identical output -> one-line note pointing at the earlier step")
+    ap.add_argument("--dedup-text", action="store_true",
+                    help="H1: long string already shown in this task -> one-line reference (harness/outfilter.py)")
+    ap.add_argument("--cap-strings", type=int, metavar="N", help="H3: cut strings longer than N characters")
     ap.add_argument("--cold-task-start", action="store_true",
                     help="no prompt-cache reuse across tasks: each task's first request is processed from scratch")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")

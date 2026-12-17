@@ -69,3 +69,46 @@ Host accuracy: frozen test split (15 tasks) on the Arc GPU, cold task start (as 
 - Host run (Arc GPU) checks outputs only; the speed is measured on the Pi.
 - **Keep if:** host test turns and sessions not lower than the parent's, and the Pi 7-task wall time is lower
   than the parent's. Reported: draft acceptance, decode tok/s at matched depth.
+
+## Harness category (written 2026-12-17, before any run; parent: S11 final stack)
+Candidates and measured motivation: `results/harness_improvements.md`. Server, weights and server flags fixed at
+S11; only client flags change. Order: dev split on the laptop (Arc GPU, cold task start), then the frozen test
+split on the laptop, then the Pi (7-task set first, full test split for the final harness stack).
+
+### H1 + H2: repeated-text dedup and repeated-call stub (one step, both flags)
+- Change: `--dedup-calls` (H2) and `--dedup-text` (H1), applied after S5a/S5b compaction. Thresholds fixed now,
+  not tuned: strings longer than 200 characters; ticker mask = words of 2–5 upper-case letters.
+- Prediction: on test, task 120 stops looping or at least stops overflowing; tokens processed fall; other tasks
+  mostly unchanged (7 of 20 order-detail outputs are repeats).
+- **Keep if:** dev turns not lower than an S11 reference dev run (same server and client flags, no H flags) by more than 1;
+  then host test turns ≥ 45/71, sessions ≥ 5/15, validity ≥ 99%; then the Pi 7-task wall time lower than S11's
+  (1,710 s). Otherwise discarded.
+
+### H3: long-prose cap (parent H1+H2 if kept, else S11)
+- Change: `--cap-strings 160` (cut at the last space before 160 characters, marker with characters omitted).
+  One value, chosen before any run from the shape of the outputs (first sentence of each paragraph survives).
+- **Keep if:** the same conditions as H1+H2 against its parent.
+
+### H1 + H2 dev result (recorded 2026-12-17 14:40) -> discarded on dev, test not run
+- S11 reference dev 43/122 turns, 2/26 sessions, 4 overflows, 2,014 s; H1+H2 dev 41/122, 2/26, 0 overflows,
+  1,718 s. -2 turns > tolerance 1: discarded under the rule above. All of the loss is task 126: the H2 stub broke a
+  read-only loop that BFCL had scored correct (no state change), the model then called `fund_account` /
+  `withdraw_funds` (state changes, turn wrong), and later looped by alternating two read calls, which the stub
+  does not stop. The H1+H2+H3 dev run was stopped (its parent was discarded).
+
+### H1 alone and H3 alone (written 2026-12-17 14:40, before either run; parent S11)
+- H1 alone (`--dedup-text`): added because the dev loss came from the H2 stub, not from the text dedup (H1 only
+  replaces repeated paragraphs inside outputs, it never replaces a whole result). Same thresholds as above.
+- H3 alone (`--cap-strings 160`), as pre-registered for the case that H1+H2 is not kept.
+- Same keep rule for each: dev turns ≥ 42/122 (S11 reference 43 − 1); then host test turns ≥ 45/71, sessions ≥
+  5/15, validity ≥ 99%; then the Pi 7-task run faster than S11 (1,710 s). If both pass dev, H3 is tested first
+  (larger expected saving) and H1 is then tested on top of it.
+
+### H3 result (recorded 2026-12-17 16:00) -> kept
+- Dev 44/122 (≥ 42), host test 45/71, 5/15, 160/160 valid (same turns on every task as S11), Pi 7-task 928 s vs
+  1,710 s. All conditions met.
+- H1 alone dev 44/122 (passed); H1 on top of H3 dev 44/122 (passed): now on host test and the Pi 7-task set.
+
+### H1 on top of H3 result (recorded 2026-12-17 16:50) -> kept (marginal)
+- Dev 44/122, host test 45/71, 5/15, 160/160, Pi 7-task 919 s (< 1,710 s; vs its parent H3 928 s, −1%, within
+  noise). Final harness stack (S11 + H3 + H1) on the Pi, full test split: 45/71, 5/15, 0 overflows, 1,823 s.

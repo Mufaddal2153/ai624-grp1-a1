@@ -50,9 +50,9 @@ token-count gap is {{v:spot.gen_max}}. Up to S4b the only difference is a few to
 From S8 on, the twins also differ in K-cache type (q8_0 on the Pi, F16 on the S5b host run) and in hardware (Pi CPU
 vs Arc GPU, different kernels and rounding), and from S11 speculative drafts change the rounding path again. These
 can change the call route: the route differs in 4 of the 7 S7 pairs (Q4_K_M amplifies rounding differences, one
-more reason it was discarded), in 1 S8 full-split pair, in 1 of the 7 S11 pairs and in 3 of the 15 final S11
-full-split pairs (e.g. a
-repeated-call loop on task 113 that one machine enters and the other does not). In every one of these pairs the
+more reason it was discarded), in 1 S8 full-split pair, in 1 of the 7 S11 pairs, in 3 of the 15 final S11
+full-split pairs, and in 2 of 7, 2 of 7 and 3 of 15 pairs of the harness steps H3, H3+H1 and the H3+H1 full split
+(e.g. a repeated-call loop on task 113 that one machine enters and the other does not). In every one of these pairs the
 per-turn score is still the same. This is why we combine them: the **host gives accuracy on every config and the dev
 split**, and the **Pi gives latency, energy, memory and thermals**. Coverage: the S8 and S11 full-split Pi runs
 cover all 15 frozen test tasks, including the four 16k–32k custom tasks, so the agreement also holds there for
@@ -643,6 +643,76 @@ ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8" test --c
 - Time to first call: cold (process start, model load from USB storage, first prefill) 90.3 s; warm, first task
   of the run (system prompt not cached) 83.2 s; warm, later tasks (system prompt cached) 6–8 s.
 - What remains: prefill of new tool-output tokens is 64% of the wall time (1,931 of 3,025 s).
+
+## Harness improvements (client-side category, on top of S11)
+These steps change only what our client sends to the model (`harness/outfilter.py`, flags of `harness/run.py`).
+Weights, llama-server build and server flags stay at S11. Full candidate list with motivation:
+`results/harness_improvements.md`; keep rules written before each run: `results/overnight_preregistration.md`
+(section "Harness category"). Order: dev split (laptop) → frozen test split (laptop) → Pi.
+
+**Motivation (S11, Pi, full test split).** `get_order_details` in long-context mode returns 8 filler prose
+paragraphs (company overview, risks, outlook, ...), ~1,594 tokens per call; it is the only tool with long prose.
+1,492 of 1,931 s of prefill is in the steps right after such outputs. Task 120 repeats the call 7 times, overflows,
+and takes 811 s (27% of the run). No task question asks about that prose, and BFCL never scores it.
+
+**Dev split (laptop, 26 tasks):**
+
+{{HARNESS_DEV}}
+
+**Test split (laptop, 15 tasks):**
+
+{{HARNESS_TEST}}
+
+**Pi, 7-task set (101, 111, 113, 120, 130, custom 01, 03):**
+
+{{HARNESS_PI}}
+
+### H1 + H2: repeated-text dedup + repeated-call stub. **Discarded (dev).**
+(a) Task 120 loops on one call; 7 of 20 order-detail outputs repeat text already shown. (b) `--dedup-calls`: an
+identical call with an identical result is shown as one line ("same result as step N, nothing has changed since");
+`--dedup-text`: a string > 200 characters already shown in the task (ticker-like words masked) becomes a one-line
+reference. (c) Dev: overflows 4 → 0, laptop wall −15%, but turns 43 → 41 (rule allowed −1). (d) All of the loss is
+task 126. Under S11 its turn 1 loops on read-only calls to the step limit; nothing changes state, so BFCL scores
+the turn correct. The stub ends that loop, and the model then makes state-changing calls nobody asked for
+(`fund_account`, `withdraw_funds`): turn wrong. Later turns loop anyway by alternating two reads, each a repeat.
+Lesson: a shorter result does not stop a loop (the model repeats a sequence), and on this benchmark breaking a
+read-only loop can be worse than letting it run. The H1+H2+H3 dev run was stopped once its parent was discarded.
+
+### H3: long-prose cap at 160 characters. **Kept.**
+(a) The filler paragraphs above. (b) `--cap-strings 160`: any string in a tool output longer than 160 characters
+is cut at the last word boundary, followed by `[... N more characters omitted]`. Generic (no tool or task rule);
+the value was fixed before any run so that the first sentence of each paragraph survives. Applied after S5a/S5b
+compaction; only new tool messages change, so the cached prefix stays valid. (c) Dev 43 → 44 turns, overflows
+4 → 1; test 45/71, 5/15, same turns on every task as S11, overflows 1 → 0; Pi 7 tasks: wall 1,710 → 928 s
+(−46%), prefill 1,227 → 397 s (−68%), energy 11.7 → 6.2 kJ, prompt tokens processed 25,009 → 11,375, peak RSS
+5.56 → 5.04 GiB, same turns on every task. (d) Each order-details output falls from ~1,600 to ~300 tokens; Pi
+prefill at these depths is ~20 tok/s, so each call saves about a minute and every later step attends over a
+shorter context. Task 120 no longer overflows (it still loops on reads, 0/3) and drops from ~800 to 242 s on the
+Pi. Decode rises slightly (461 → 507 s) from more, cheaper steps (75 → 95).
+
+### H1 on top of H3: repeated-text dedup. **Kept (marginal).**
+(a) H1 alone passed dev (44/122) once separated from the stub. (b) `--dedup-text` as above, now after the H3 cap
+(it dedups the capped paragraphs too; mostly the same template text for another symbol). (c) Dev 44 → 44; test
+45/71, 5/15, same turns on every task as H3; Pi 7 tasks: wall 928 → 919 s (−1%), prompt tokens processed −3%,
+energy 6.2 → 6.1 kJ. (d) H3 already removed most of the repeated text, so little is left to dedup. The gain is
+within run-to-run noise; it is kept because the pre-registered rule is met and it never changed a score, but it
+should not be presented as a measurable speed-up.
+
+### Final harness stack on the full test split (S11 + H3 + H1, Pi)
+Run `results/runs/final-h13-full-test_n3`: the S11 command plus `--cap-strings 160 --dedup-text`, all 15 frozen
+test tasks on the Pi.
+
+- Accuracy: 45/71 turns, 5/15 sessions, 113/113 valid calls, **0 overflows** (S11: 1, task 120). Same turns
+  correct on every task as S11 on the Pi and as the H3+H1 host run.
+- Full split vs S11: wall 3,025 → **1,823 s (−40%)**, energy 20.5 → **12.0 kJ (−41%)**, prefill 1,931 → 689 s,
+  prompt tokens processed 42,792 → 19,263, decode 1,060 → 1,084 s (more, cheaper steps: 154 → 174), peak RSS
+  5.56 → 5.02 GiB, Tmax 70.5 °C, 0x0.
+- Against the baseline on the 5 tasks it finished on the Pi: wall 66,017 → 591 s (112× less), energy 402 →
+  3.9 kJ (103× less), turns 7/17 → 9/17, sessions 1/5 → 2/5, overflows 3 → 0.
+- Time to first call is unchanged (cold 89.8 s; warm first task 82.8 s; later tasks 6–8 s): the system prompt is
+  the same.
+- Where the time now goes: decode 1,084 s (59%), prefill 689 s (38%). The next harness candidates (H4–H9 in
+  `results/harness_improvements.md`) target accuracy (empty turns, early details) and time to first call (H6).
 
 ## Model files (exact commands)
 

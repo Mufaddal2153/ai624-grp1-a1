@@ -1,0 +1,99 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\h123-dev-host_20261217_135928
+   26 tasks, 0 already done, 26 to run
+   server ready in 3.2s
+-- [1/26] multi_turn_long_context_100 (2 turns)
+   success=False per_turn=0.5 validity=1.0 steps=5 ctx=3611 wall=20.34s error=None
+-- [2/26] multi_turn_long_context_103 (5 turns)
+   success=False per_turn=0.4 validity=1.0 steps=10 ctx=4355 wall=41.33s error=None
+-- [3/26] multi_turn_long_context_104 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3599 wall=19.71s error=None
+-- [4/26] multi_turn_long_context_105 (2 turns)
+   success=False per_turn=0.5 validity=1.0 steps=4 ctx=3499 wall=19.5s error=None
+-- [5/26] multi_turn_long_context_107 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=10 ctx=4145 wall=37.7s error=None
+-- [6/26] multi_turn_long_context_108 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=9 ctx=3686 wall=29.49s error=None
+-- [7/26] multi_turn_long_context_114 (5 turns)
+   success=False per_turn=0.0 validity=1.0 steps=10 ctx=3783 wall=31.22s error=None
+-- [8/26] multi_turn_long_context_115 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=41 ctx=6429 wall=69.54s error=None
+-- [9/26] multi_turn_long_context_116 (6 turns)
+   success=False per_turn=0.0 validity=1.0 steps=11 ctx=3918 wall=36.44s error=None
+-- [10/26] multi_turn_long_context_117 (6 turns)
+Traceback (most recent call last):
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 1320, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1051, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 874, in create_connection
+    raise exceptions[0]
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 859, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\run.py", line 386, in <module>
+    main()
+    ~~~~^^
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\run.py", line 371, in main
+    s = run_session(task, srv, cfg, tools, schemas, GORILLA_TO_OPENAPI, steps_f, attempt, cold_from)
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\run.py", line 184, in run_session
+    resp = complete_step(srv, prompt, cfg, cache_prompt=cfg.cache_prompt and not cold)
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\run.py", line 129, in complete_step
+    first = srv.complete(prompt, n_predict=cap or cfg.n_predict, temperature=cfg.temperature, seed=cfg.seed,
+                         cache_prompt=cache_prompt, id_slot=0)
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\server.py", line 105, in complete
+    return self.post("/completion", {"prompt": prompt, "stream": False, **params})
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\server.py", line 94, in post
+    return self._request(path, body)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Dev\Personal\ai624-grp1-a1\harness\server.py", line 85, in _request
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 487, in open
+    response = self._open(req, data)
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 464, in _call_chain
+    result = func(*args)
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 1349, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\msbasit\AppData\Local\Python\pythoncore-3.14-64\Lib\urllib\request.py", line 1323, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>
+== results\runs\h123-dev-host_20261217_135928
+   26 tasks, 9 already done, 17 to run
+   server ready in 1.6s
+-- [1/17] multi_turn_long_context_117 (6 turns)

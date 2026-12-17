@@ -1,0 +1,33 @@
+== C:\Dev\Personal\ai624-grp1-a1\results\runs\h3-test-host_20261217_151236
+   15 tasks, 0 already done, 15 to run
+   server ready in 1.6s
+-- [1/15] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3700 wall=27.12s error=None
+-- [2/15] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=31.0s error=None
+-- [3/15] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=23 ctx=4711 wall=42.39s error=None
+-- [4/15] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=60 ctx=12964 wall=178.87s error=None
+-- [5/15] multi_turn_long_context_121 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=4113 wall=31.47s error=None
+-- [6/15] multi_turn_long_context_123 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=8 ctx=3964 wall=27.21s error=None
+-- [7/15] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4172 wall=35.16s error=None
+-- [8/15] multi_turn_long_context_135 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=4536 wall=40.33s error=None
+-- [9/15] multi_turn_long_context_141 (5 turns)
+   success=False per_turn=0.4 validity=1.0 steps=10 ctx=4587 wall=39.06s error=None
+-- [10/15] multi_turn_long_context_142 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4072 wall=37.0s error=None
+-- [11/15] multi_turn_long_context_146 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=7 ctx=3882 wall=28.74s error=None
+-- [12/15] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=4752 wall=50.17s error=None
+-- [13/15] custom_long_context_02 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=4582 wall=42.57s error=None
+-- [14/15] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=16 ctx=5358 wall=56.43s error=None
+-- [15/15] custom_long_context_04 (8 turns)
+   success=False per_turn=0.75 validity=1.0 steps=16 ctx=5417 wall=63.3s error=None

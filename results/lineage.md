@@ -91,19 +91,22 @@ the spot check below confirms this.
 | S10 | `s10-cap48_n2` | `s10-cap48-test-host_20261217_091921` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 7/7 | 5/7 | 1.7% (task 130: 353 vs 359) |
 | S11 | `final-s11-full-test_n2` | `s11-ngram-test-host_20261217_093356` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 12/15 | 5/15 | 64.0% (task 113: 206 vs 572) |
 | S11 | `s11-ngram_n2` | `s11-ngram-test-host_20261217_093356` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 6/7 | 3/7 | 64.0% (task 113: 206 vs 572) |
-| **All** | 17 Pi runs | | 112 task pairs | **112/112** | **111/112** | **103/112** | 56/112 | 153.8% |
+| H3 | `h3-cap160_n3` | `h3-test-host_20261217_151236` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 5/7 | 3/7 | 64.0% (task 113: 206 vs 572) |
+| H3+H1 | `h13-cap160-dedup_n3` | `h13-test-host_20261217_155407` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 5/7 | 3/7 | 64.0% (task 113: 206 vs 572) |
+| H3+H1 full | `final-h13-full-test_n3` | `h13-test-host_20261217_155407` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 12/15 | 4/15 | 64.0% (task 113: 206 vs 572) |
+| **All** | 20 Pi runs | | 141 task pairs | **141/141** | **140/141** | **125/141** | 66/141 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness agrees in
-**112/112** task pairs across 17 Pi runs, and the error type in
-111/112 (the one mismatch is in the discarded S7 Q4_K_M run). The call route is identical in
-103/112 pairs and generated token counts in 56/112; the largest
+**141/141** task pairs across 20 Pi runs, and the error type in
+140/141 (the one mismatch is in the discarded S7 Q4_K_M run). The call route is identical in
+125/141 pairs and generated token counts in 66/141; the largest
 token-count gap is 153.8%. Up to S4b the only difference is a few tokens in the length of a prose answer.
 From S8 on, the twins also differ in K-cache type (q8_0 on the Pi, F16 on the S5b host run) and in hardware (Pi CPU
 vs Arc GPU, different kernels and rounding), and from S11 speculative drafts change the rounding path again. These
 can change the call route: the route differs in 4 of the 7 S7 pairs (Q4_K_M amplifies rounding differences, one
-more reason it was discarded), in 1 S8 full-split pair, in 1 of the 7 S11 pairs and in 3 of the 15 final S11
-full-split pairs (e.g. a
-repeated-call loop on task 113 that one machine enters and the other does not). In every one of these pairs the
+more reason it was discarded), in 1 S8 full-split pair, in 1 of the 7 S11 pairs, in 3 of the 15 final S11
+full-split pairs, and in 2 of 7, 2 of 7 and 3 of 15 pairs of the harness steps H3, H3+H1 and the H3+H1 full split
+(e.g. a repeated-call loop on task 113 that one machine enters and the other does not). In every one of these pairs the
 per-turn score is still the same. This is why we combine them: the **host gives accuracy on every config and the dev
 split**, and the **Pi gives latency, energy, memory and thermals**. Coverage: the S8 and S11 full-split Pi runs
 cover all 15 frozen test tasks, including the four 16k–32k custom tasks, so the agreement also holds there for
@@ -831,6 +834,8 @@ on the host. With the S8 stack the whole frozen test split (11 BFCL + 4 custom) 
 | S8 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,412 | 954 | 452 | 4.52 | 18,387 | 197,501 | 2,046 | 9.5 | 6.74 | 5.55 | 70.5 | 0x0 |
 | Final stack S11 (Pi, full test split) | all (15) | 5/15 | 45/71 | 95/95 | 1 | 154 | 3,025 | 1,931 | 1,060 | 5.25 | 42,792 | 655,471 | 5,566 | 20.5 | 6.79 | 5.56 | 70.0 | 0x0 |
 | Final stack S11 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,214 | 953 | 252 | 5.62 | 18,392 | 195,091 | 1,418 | 8.4 | 6.89 | 5.56 | 70.0 | 0x0 |
+| Final harness stack S11 + H3 + H1 (Pi, full test split) | all (15) | 5/15 | 45/71 | 113/113 | 0 | 174 | 1,823 | 689 | 1,084 | 5.59 | 19,263 | 676,641 | 6,063 | 12.0 | 6.58 | 5.02 | 70.5 | 0x0 |
+| Final harness stack S11 + H3 + H1 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 49/49 | 0 | 65 | 591 | 271 | 303 | 6.39 | 8,070 | 272,503 | 1,933 | 3.9 | 6.66 | 5.00 | 70.0 | 0x0 |
 
 The Pi run matches the S5b host run (Arc GPU) task for task: 45/71 turns, 5/15 sessions, the same correct turns
 on every task, one overflow (task 120) in both. The q8_0 K cache, 3 threads and CPU kernels therefore change no
@@ -1104,6 +1109,100 @@ ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8" test --c
 - Time to first call: cold (process start, model load from USB storage, first prefill) 90.3 s; warm, first task
   of the run (system prompt not cached) 83.2 s; warm, later tasks (system prompt cached) 6–8 s.
 - What remains: prefill of new tool-output tokens is 64% of the wall time (1,931 of 3,025 s).
+
+## Harness improvements (client-side category, on top of S11)
+These steps change only what our client sends to the model (`harness/outfilter.py`, flags of `harness/run.py`).
+Weights, llama-server build and server flags stay at S11. Full candidate list with motivation:
+`results/harness_improvements.md`; keep rules written before each run: `results/overnight_preregistration.md`
+(section "Harness category"). Order: dev split (laptop) → frozen test split (laptop) → Pi.
+
+**Motivation (S11, Pi, full test split).** `get_order_details` in long-context mode returns 8 filler prose
+paragraphs (company overview, risks, outlook, ...), ~1,594 tokens per call; it is the only tool with long prose.
+1,492 of 1,931 s of prefill is in the steps right after such outputs. Task 120 repeats the call 7 times, overflows,
+and takes 811 s (27% of the run). No task question asks about that prose, and BFCL never scores it.
+
+**Dev split (laptop, 26 tasks):**
+
+| Config | Run | Sessions ok | Turn acc | Validity | Context overflows | Prompt tok processed | Generated tok |
+|---|---|---|---|---|---|---|---|
+| S11 reference | `s11-ref-dev-host_20261217_125705` | 2/26 | 43/122 = 0.352 | 349/388 | 4 | 160,962 | 17,665 |
+| S11 reference — BFCL | `s11-ref-dev-host_20261217_125705` | 1/22 | 20/94 = 0.213 | 302/341 | 4 | 136,710 | 14,818 |
+| S11 reference — custom | `s11-ref-dev-host_20261217_125705` | 1/4 | 23/28 = 0.821 | 47/47 | 0 | 24,252 | 2,847 |
+| H1+H2: text dedup + repeated-call stub (discarded) | `h12-dev-host_20261217_133044` | 2/26 | 41/122 = 0.336 | 459/519 | 0 | 137,339 | 18,524 |
+| H1+H2: text dedup + repeated-call stub (discarded) — BFCL | `h12-dev-host_20261217_133044` | 1/22 | 18/94 = 0.191 | 412/472 | 0 | 114,548 | 15,673 |
+| H1+H2: text dedup + repeated-call stub (discarded) — custom | `h12-dev-host_20261217_133044` | 1/4 | 23/28 = 0.821 | 47/47 | 0 | 22,791 | 2,851 |
+| H3: prose cap 160 (kept) | `h3-dev-host_20261217_140749` | 2/26 | 44/122 = 0.361 | 390/431 | 1 | 128,655 | 20,504 |
+| H3: prose cap 160 (kept) — BFCL | `h3-dev-host_20261217_140749` | 1/22 | 21/94 = 0.223 | 361/402 | 1 | 110,876 | 18,459 |
+| H3: prose cap 160 (kept) — custom | `h3-dev-host_20261217_140749` | 1/4 | 23/28 = 0.821 | 29/29 | 0 | 17,779 | 2,045 |
+| H1 alone: text dedup | `h1-dev-host_20261217_143934` | 2/26 | 44/122 = 0.361 | 386/446 | 1 | 144,572 | 19,744 |
+| H1 alone: text dedup — BFCL | `h1-dev-host_20261217_143934` | 1/22 | 21/94 = 0.223 | 339/399 | 1 | 121,661 | 16,894 |
+| H1 alone: text dedup — custom | `h1-dev-host_20261217_143934` | 1/4 | 23/28 = 0.821 | 47/47 | 0 | 22,911 | 2,850 |
+| H3 + H1 (kept, marginal) | `h13-dev-host_20261217_152450` | 2/26 | 44/122 = 0.361 | 377/436 | 1 | 123,125 | 20,323 |
+| H3 + H1 (kept, marginal) — BFCL | `h13-dev-host_20261217_152450` | 1/22 | 21/94 = 0.223 | 348/407 | 1 | 105,698 | 18,278 |
+| H3 + H1 (kept, marginal) — custom | `h13-dev-host_20261217_152450` | 1/4 | 23/28 = 0.821 | 29/29 | 0 | 17,427 | 2,045 |
+
+**Test split (laptop, 15 tasks):**
+
+| Config | Run | Sessions ok | Turn acc | Validity | Context overflows | Prompt tok processed | Generated tok |
+|---|---|---|---|---|---|---|---|
+| S11 | `s11-ngram-test-host_20261217_093356` | 5/15 | 45/71 = 0.634 | 115/115 | 1 | 87,092 | 5,989 |
+| H3: prose cap 160 (kept) | `h3-test-host_20261217_151236` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 68,321 | 6,996 |
+| H3 + H1 (kept, marginal) | `h13-test-host_20261217_155407` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 67,565 | 6,989 |
+
+**Pi, 7-task set (101, 111, 113, 120, 130, custom 01, 03):**
+
+| Step | Success | Turn acc | Validity | Overflows | Steps | Wall s | Prefill s | Decode s | Decode tok/s | Prompt tok processed | Prompt tok cached | Generated tok | Energy kJ | Mean W | Peak RSS GiB | Tmax °C | Throttled |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S11 | 3/7 | 22/31 | 49/49 | 1 | 75 | 1,710 | 1,227 | 461 | 5.54 | 25,009 | 333,266 | 2,554 | 11.7 | 6.85 | 5.56 | 71.0 | 0x0 |
+| H3: prose cap 160 (kept) | 3/7 | 22/31 | 67/67 | 0 | 95 | 928 | 397 | 507 | 6.06 | 11,375 | 393,344 | 3,069 | 6.2 | 6.64 | 5.04 | 70.5 | 0x0 |
+| H3 + H1 (kept, marginal) | 3/7 | 22/31 | 67/67 | 0 | 95 | 919 | 381 | 512 | 5.99 | 10,997 | 388,552 | 3,069 | 6.1 | 6.62 | 5.01 | 70.0 | 0x0 |
+
+### H1 + H2: repeated-text dedup + repeated-call stub. **Discarded (dev).**
+(a) Task 120 loops on one call; 7 of 20 order-detail outputs repeat text already shown. (b) `--dedup-calls`: an
+identical call with an identical result is shown as one line ("same result as step N, nothing has changed since");
+`--dedup-text`: a string > 200 characters already shown in the task (ticker-like words masked) becomes a one-line
+reference. (c) Dev: overflows 4 → 0, laptop wall −15%, but turns 43 → 41 (rule allowed −1). (d) All of the loss is
+task 126. Under S11 its turn 1 loops on read-only calls to the step limit; nothing changes state, so BFCL scores
+the turn correct. The stub ends that loop, and the model then makes state-changing calls nobody asked for
+(`fund_account`, `withdraw_funds`): turn wrong. Later turns loop anyway by alternating two reads, each a repeat.
+Lesson: a shorter result does not stop a loop (the model repeats a sequence), and on this benchmark breaking a
+read-only loop can be worse than letting it run. The H1+H2+H3 dev run was stopped once its parent was discarded.
+
+### H3: long-prose cap at 160 characters. **Kept.**
+(a) The filler paragraphs above. (b) `--cap-strings 160`: any string in a tool output longer than 160 characters
+is cut at the last word boundary, followed by `[... N more characters omitted]`. Generic (no tool or task rule);
+the value was fixed before any run so that the first sentence of each paragraph survives. Applied after S5a/S5b
+compaction; only new tool messages change, so the cached prefix stays valid. (c) Dev 43 → 44 turns, overflows
+4 → 1; test 45/71, 5/15, same turns on every task as S11, overflows 1 → 0; Pi 7 tasks: wall 1,710 → 928 s
+(−46%), prefill 1,227 → 397 s (−68%), energy 11.7 → 6.2 kJ, prompt tokens processed 25,009 → 11,375, peak RSS
+5.56 → 5.04 GiB, same turns on every task. (d) Each order-details output falls from ~1,600 to ~300 tokens; Pi
+prefill at these depths is ~20 tok/s, so each call saves about a minute and every later step attends over a
+shorter context. Task 120 no longer overflows (it still loops on reads, 0/3) and drops from ~800 to 242 s on the
+Pi. Decode rises slightly (461 → 507 s) from more, cheaper steps (75 → 95).
+
+### H1 on top of H3: repeated-text dedup. **Kept (marginal).**
+(a) H1 alone passed dev (44/122) once separated from the stub. (b) `--dedup-text` as above, now after the H3 cap
+(it dedups the capped paragraphs too; mostly the same template text for another symbol). (c) Dev 44 → 44; test
+45/71, 5/15, same turns on every task as H3; Pi 7 tasks: wall 928 → 919 s (−1%), prompt tokens processed −3%,
+energy 6.2 → 6.1 kJ. (d) H3 already removed most of the repeated text, so little is left to dedup. The gain is
+within run-to-run noise; it is kept because the pre-registered rule is met and it never changed a score, but it
+should not be presented as a measurable speed-up.
+
+### Final harness stack on the full test split (S11 + H3 + H1, Pi)
+Run `results/runs/final-h13-full-test_n3`: the S11 command plus `--cap-strings 160 --dedup-text`, all 15 frozen
+test tasks on the Pi.
+
+- Accuracy: 45/71 turns, 5/15 sessions, 113/113 valid calls, **0 overflows** (S11: 1, task 120). Same turns
+  correct on every task as S11 on the Pi and as the H3+H1 host run.
+- Full split vs S11: wall 3,025 → **1,823 s (−40%)**, energy 20.5 → **12.0 kJ (−41%)**, prefill 1,931 → 689 s,
+  prompt tokens processed 42,792 → 19,263, decode 1,060 → 1,084 s (more, cheaper steps: 154 → 174), peak RSS
+  5.56 → 5.02 GiB, Tmax 70.5 °C, 0x0.
+- Against the baseline on the 5 tasks it finished on the Pi: wall 66,017 → 591 s (112× less), energy 402 →
+  3.9 kJ (103× less), turns 7/17 → 9/17, sessions 1/5 → 2/5, overflows 3 → 0.
+- Time to first call is unchanged (cold 89.8 s; warm first task 82.8 s; later tasks 6–8 s): the system prompt is
+  the same.
+- Where the time now goes: decode 1,084 s (59%), prefill 689 s (38%). The next harness candidates (H4–H9 in
+  `results/harness_improvements.md`) target accuracy (empty turns, early details) and time to first call (H6).
 
 ## Model files (exact commands)
 
