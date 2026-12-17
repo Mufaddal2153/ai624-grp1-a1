@@ -36,6 +36,8 @@ Baseline for this category: **S11** (final stack). Pi, full test split: 45/71 tu
 | H8 | **Actionable tool errors**: when a tool returns an error, add the allowed values / the call that would fix it (from the schema) | wrong-action turns after errors | +turns | must stay generic, no answer leakage | listed |
 | H9 | **Context-budget sweep**: drop the oldest tool outputs once the context passes a budget (one cache break each time) | overflow, decode cost at depth | operating point vs success/latency/energy (spec, optional) | early-detail loss; re-check custom tasks | listed |
 
+Implementation notes, code pointers and the run protocol for the untried candidates (H4–H9): [`docs/harness_next_steps.md`](../docs/harness_next_steps.md).
+
 H1–H3 are tool-output filtering (spec task 7, the preferred method: it keeps the cached prefix stable because
 only new tool messages change). All rules are generic: none is keyed on a tool name or a task.
 
