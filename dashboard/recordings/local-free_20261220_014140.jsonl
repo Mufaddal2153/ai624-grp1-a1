@@ -1,0 +1,47 @@
+{"ev": "hello", "t": 1797712900.3023343, "task": "free", "description": "free-form requests", "turns": [], "answer_key": [], "early_detail": null, "free": true, "out": "C:\\Dev\\Personal\\ai624-grp1-a1\\results\\runs\\live-free_20261220_014140", "host": "Sami-E16", "platform": "Windows-11-10.0.26300-SP0", "model": "Qwen3-1.7B-Q8_0.gguf", "model_bytes": 2165039488, "n_ctx": 16384, "threads": 3, "cache_type_k": "q8_0", "cache_type_v": "f16", "kv_bytes_per_token": 87808.0, "server_args": "--cache-ram 0 -ngl 99 -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8", "client": {"cache_prompt": true, "append_prompt": true, "compact_outputs": true, "compact_lists": 32, "answer_cap": 48, "cap_strings": 160, "dedup_text": true, "dedup_calls": false, "cold_task_start": true, "slot_snapshot": true, "max_steps": 20, "n_predict": 512, "temperature": 0.0, "seed": 624}}
+{"ev": "phase", "t": 1797712900.3026137, "name": "spawn", "detail": "starting llama-server: Qwen3-1.7B-Q8_0.gguf, 3 threads, ctx 16384, KV q8_0/f16"}
+{"ev": "phase", "t": 1797712901.845313, "name": "ready", "load_s": 1.54, "detail": "model loaded from storage, server ready in 1.5s"}
+{"ev": "telemetry", "t": 1797712901.8723547, "mem_total_kb": 49196860, "mem_avail_kb": 30045912, "server_rss_kb": 3789336, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3789336, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": null}
+{"ev": "phase", "t": 1797712901.9533107, "name": "snapshot", "n_tokens": 3006, "built": false, "ms": 70.811, "detail": "system prompt + 30 tool schemas: 3006 tokens restored from disk in 0.07s"}
+{"ev": "phase", "t": 1797712902.0061445, "name": "session", "detail": "session started"}
+{"ev": "await_input", "t": 1797712902.071606}
+{"ev": "telemetry", "t": 1797712902.8761845, "mem_total_kb": 49196860, "mem_avail_kb": 30044936, "server_rss_kb": 3789576, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3789576, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "turn", "t": 1797712903.0637343, "turn": 0, "user": "What's the price of Tesla stock?"}
+{"ev": "request", "t": 1797712903.090578, "chars_total": 12860, "chars_cached": 12759, "snapshot_chars": 12759, "cached_tail": "scription\": \"User ID of the user to log in. \"}}, \"required\": [\"user_id\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search_messages\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Search for messages containing a specific keyword.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"keyword\": {\"type\": \"string\", \"description\": \"The keyword to search for in messages.\"}}, \"required\": [\"keyword\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"send_message\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Send a message to a user.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"receiver_id\": {\"type\": \"string\", \"description\": \"User ID of the user to send the message to.\"}, \"message\": {\"type\": \"string\", \"description\": \"Message to be sent.\"}}, \"required\": [\"receiver_id\", \"message\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"view_messages_sent\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: View all historical messages sent by the current user.\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n", "new_text": "<|im_start|>user\nWhat's the price of Tesla stock?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797712903.0965312, "total": 3026, "cache": 3006, "processed": 3006, "time_ms": 0}
+{"ev": "progress", "t": 1797712903.2536855, "total": 3026, "cache": 3006, "processed": 3026, "time_ms": 157}
+{"ev": "token", "t": 1797712903.2541976, "text": "The", "n": 1}
+{"ev": "token", "t": 1797712903.2912977, "text": " price", "n": 2}
+{"ev": "token", "t": 1797712903.3260453, "text": " of", "n": 3}
+{"ev": "token", "t": 1797712903.3611538, "text": " Tesla", "n": 4}
+{"ev": "token", "t": 1797712903.5217903, "text": " stock", "n": 5}
+{"ev": "token", "t": 1797712903.5218933, "text": " can", "n": 6}
+{"ev": "token", "t": 1797712903.5587342, "text": " be", "n": 7}
+{"ev": "token", "t": 1797712903.593423, "text": " found", "n": 8}
+{"ev": "token", "t": 1797712903.6281116, "text": " by", "n": 9}
+{"ev": "token", "t": 1797712903.663073, "text": " using", "n": 10}
+{"ev": "token", "t": 1797712903.6978786, "text": " the", "n": 11}
+{"ev": "token", "t": 1797712903.7327561, "text": " `", "n": 12}
+{"ev": "token", "t": 1797712903.767418, "text": "get", "n": 13}
+{"ev": "token", "t": 1797712903.802223, "text": "_stock", "n": 14}
+{"ev": "token", "t": 1797712903.8368564, "text": "_info", "n": 15}
+{"ev": "telemetry", "t": 1797712903.877193, "mem_total_kb": 49196860, "mem_avail_kb": 30043516, "server_rss_kb": 3802888, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3802888, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "token", "t": 1797712903.9958415, "text": "`", "n": 16}
+{"ev": "token", "t": 1797712904.0319378, "text": " function", "n": 17}
+{"ev": "token", "t": 1797712904.0667696, "text": ".", "n": 18}
+{"ev": "token", "t": 1797712904.1015117, "text": " Let", "n": 19}
+{"ev": "token", "t": 1797712904.1363318, "text": " me", "n": 20}
+{"ev": "token", "t": 1797712904.1713727, "text": " retrieve", "n": 21}
+{"ev": "token", "t": 1797712904.206571, "text": " that", "n": 22}
+{"ev": "token", "t": 1797712904.2418044, "text": " information", "n": 23}
+{"ev": "token", "t": 1797712904.276874, "text": " for", "n": 24}
+{"ev": "token", "t": 1797712904.3122818, "text": " you", "n": 25}
+{"ev": "token", "t": 1797712904.3471708, "text": ".", "n": 26}
+{"ev": "step", "t": 1797712904.382362, "attempt": "20261220_014140", "task": "free", "turn": 0, "step": 0, "kind": "answer", "prompt_tokens": 3026, "prompt_processed": 20, "prompt_cached": 3006, "generated": 27, "prefill_ms": 158.21, "decode_ms": 1127.522, "render_ms": 26.45, "tool_ms": 0.0, "latency_ms": 1318.24, "prompt_mode": "rendered", "prefix_identical": null, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "eos", "truncated": false, "continued": false, "output": "The price of Tesla stock can be found by using the `get_stock_info` function. Let me retrieve that information for you.", "t_start": 1797712903.0639336, "t_end": 1797712904.3821704, "snapshot_prefix_ok": true, "calls": [], "tool_outputs": [], "answer_key_turn": null}
+{"ev": "await_input", "t": 1797712904.3824184}
+{"ev": "telemetry", "t": 1797712904.8910341, "mem_total_kb": 49196860, "mem_avail_kb": 30043532, "server_rss_kb": 3803040, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3803040, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "telemetry", "t": 1797712905.892, "mem_total_kb": 49196860, "mem_avail_kb": 30050176, "server_rss_kb": 3803040, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3803040, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "telemetry", "t": 1797712906.9089723, "mem_total_kb": 49196860, "mem_avail_kb": 30085880, "server_rss_kb": 3803040, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3803040, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "telemetry", "t": 1797712907.9252243, "mem_total_kb": 49196860, "mem_avail_kb": 30089628, "server_rss_kb": 3803040, "server_anon_kb": null, "server_file_kb": null, "peak_rss_kb": 3803040, "power_w": null, "ext5v_v": null, "temp_c": null, "throttled": null, "energy_j": 0.0}
+{"ev": "session", "t": 1797712908.1043339, "attempt": "20261220_014140", "task": "free", "involved_classes": ["MessageAPI", "TradingBot"], "custom": false, "early_detail": null, "session_success": null, "bfcl_checker_success": null, "functional_check": null, "functional_check_reason": null, "official_error_type": null, "error": null, "per_turn_correct": [], "per_turn_accuracy": null, "turns": 1, "turns_reached": 1, "steps": 1, "calls": 0, "valid_calls": 0, "call_validity": null, "step_limit_hits": 0, "prompt_tokens": 3026, "prompt_processed": 20, "prompt_cached": 3006, "generated": 27, "prefill_ms": 158.21, "decode_ms": 1127.52, "tool_ms": 0.0, "render_ms": 26.45, "final_context_tokens": 3026, "wall_s": 6.09, "warm_time_to_first_call_s": null, "cold_time_to_first_call_s": null, "peak_rss_kb": null, "temp_start_c": null, "temp_end_c": null, "throttled": null, "t_start": 1797712902.0074322, "t_end": 1797712908.0956461, "snapshot_restore": {"n_restored": 3006, "restore_ms": 62.83}, "throttled_end": null}
+{"ev": "bye", "t": 1797712908.3883061}

@@ -1,0 +1,30 @@
+0.00.056.746 I srv  llama_server: initializing ...
+0.00.056.757 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.057.051 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.060.589 I srv    load_model: loading model 'C:\Dev\Personal\ai624-grp1-a1\models\Qwen3-1.7B-Q8_0.gguf'
+0.00.331.947 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.931.576 I cmn          init: llama threadpool init, n_threads = 3
+0.01.291.598 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.01.291.988 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.01.299.278 I srv  server_run_i: model loaded
+0.01.299.288 I srv  server_on_li: listening on http://127.0.0.1:8080
+0.01.525.408 E llama_state_seq_load_file: error loading sequence state file: failed to open C:\Dev\Personal\ai624-grp1-a1\cache\slots\sys_661f8e58f68b.bin: No such file or directory
+0.01.526.503 E srv    send_error: task id = 0, error: Unable to restore slot: No available space in KV cache or invalid slot save file
+0.01.526.530 W srv          stop: cancel task, id_task = 0
+0.01.530.525 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.01.530.542 I slot launch_slot_: id  0 | task 2 | processing task, is_child = 0
+0.04.924.732 I slot print_timing: id  0 | task 2 | prompt eval time =    3394.16 ms /  3006 tokens (    1.13 ms per token,   885.64 tokens per second)
+0.04.924.737 I slot print_timing: id  0 | task 2 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.04.924.738 I slot print_timing: id  0 | task 2 |       total time =    3394.16 ms /  3007 tokens
+0.04.924.739 I slot print_timing: id  0 | task 2 |    graphs reused =          1
+0.04.924.740 I slot print_timing: id  0 | task 2 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.04.924.914 I slot      release: id  0 | task 2 | stop processing: n_tokens = 3006, truncated = 0
+0.06.471.005 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.06.471.238 I slot launch_slot_: id  0 | task 7 | processing task, is_child = 0
+0.08.004.888 I slot print_timing: id  0 | task 7 | prompt eval time =     489.46 ms /    19 tokens (   25.76 ms per token,    38.82 tokens per second)
+0.08.004.893 I slot print_timing: id  0 | task 7 |        eval time =    1044.16 ms /    17 tokens (   65.26 ms per token,    15.32 tokens per second)
+0.08.004.894 I slot print_timing: id  0 | task 7 |       total time =    1533.62 ms /    36 tokens
+0.08.004.895 I slot print_timing: id  0 | task 7 |    graphs reused =          7
+0.08.004.896 I slot print_timing: id  0 | task 7 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.08.004.901 I slot print_timing: id  0 | task 7 | draft acceptance = 0.12500 (    5 accepted /    40 generated), mean len =  2.00
+0.08.004.983 I slot      release: id  0 | task 7 | stop processing: n_tokens = 3041, truncated = 0

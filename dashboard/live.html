@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A1 live demo · Qwen3-1.7B on a Raspberry Pi 5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --surface-2: #222; --grid: #303030; --axis: #474747;
+  --ink: #efefef; --ink-2: #9c9c9c; --ring: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s7: #9887ef;
+  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --bad: #dc3c3d; --good-text: #53c556;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--grid);
+  flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 12px 0 0; font-weight: 600; }
+header h1 small { color: var(--ink-2); font-weight: 400; margin-left: 6px; }
+select, button, input { font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 5px 9px; }
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
+button.stop { background: transparent; border-color: var(--bad); color: var(--bad); }
+button:disabled { opacity: .4; cursor: default; }
+.pill { padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--ring);
+  color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.pill.ok { color: var(--good-text); } .pill.bad { color: var(--bad); } .pill.run { color: var(--s1); }
+.spacer { flex: 1; }
+#pi { display: flex; gap: 6px; flex-wrap: wrap; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 12px; padding: 12px; }
+.col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+.card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 0 0 8px;
+  font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.card h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.scroll { overflow: auto; min-height: 0; flex: 1; }
+
+/* stat tiles */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.tile .k { font-size: 11px; color: var(--ink-2); }
+.tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
+.tile .v small { font-size: 12px; color: var(--ink-2); font-weight: 400; margin-left: 3px; }
+.tile .sub { font-size: 11px; color: var(--ink-2); }
+
+/* segmented bars */
+.bar { position: relative; height: 22px; background: var(--surface-2); border-radius: 4px; overflow: hidden;
+  display: flex; gap: 0; }
+.bar .seg { height: 100%; transition: width .25s linear; border-right: 2px solid var(--surface); }
+.bar .seg:last-child { border-right: 0; }
+.bar .seg.pulse { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .6; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px;
+  vertical-align: -1px; }
+.legend b { color: var(--ink); font-weight: 600; margin-left: 4px; }
+.big { font-size: 13px; margin-bottom: 6px; }
+.big b { font-size: 18px; }
+.note { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+
+/* turns */
+.turns { display: flex; gap: 6px; flex-wrap: wrap; }
+.turnchip { min-width: 34px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--surface-2);
+  font-size: 12px; color: var(--ink-2); border: 1px solid transparent; }
+.turnchip.cur { border-color: var(--s1); color: var(--ink); }
+.turnchip.ok { color: var(--good-text); } .turnchip.no { color: var(--bad); }
+
+/* feed */
+.turn { margin-bottom: 14px; }
+.user { background: #1d2a3a; border: 1px solid #2a3e57; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+.user .who { font-size: 11px; color: var(--ink-2); }
+.stepbox { border-left: 2px solid var(--grid); margin: 6px 0 6px 6px; padding: 2px 0 2px 10px; }
+.stepbox.active { border-left-color: var(--s2); }
+.stephead { font-size: 11px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; }
+.out { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; margin: 4px 0;
+  color: #d9d9d9; }
+.cursor::after { content: "▍"; color: var(--s2); animation: pulse 1s infinite; }
+.call { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.call code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); word-break: break-word; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; margin-right: 6px;
+  font-weight: 600; border: 1px solid currentColor; }
+.badge.good { color: var(--good-text); } .badge.bad { color: var(--bad); } .badge.warn { color: var(--warn); }
+.badge.dim { color: var(--ink-2); }
+details { margin-top: 4px; }
+summary { cursor: pointer; font-size: 12px; color: var(--ink-2); }
+details pre { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
+  max-height: 220px; overflow: auto; background: var(--page); padding: 8px; border-radius: 6px; margin: 4px 0 0; }
+.answer { background: #17291c; border: 1px solid #24502c; border-radius: 10px; padding: 8px 12px; margin: 6px 0 0 6px; }
+.answer .who { font-size: 11px; color: var(--good-text); }
+.phase { color: var(--ink-2); font-size: 12px; margin: 3px 0; }
+.phase b { color: var(--ink); font-weight: 500; }
+.err { color: var(--bad); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+
+/* prompt panel */
+#prompt { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+#prompt .snap { display: block; border: 1px dashed var(--s1); color: var(--s1); border-radius: 6px; padding: 6px 8px;
+  margin-bottom: 6px; font-family: system-ui, sans-serif; }
+#prompt .old { color: #6f6f6f; }
+#prompt .new { color: var(--ink); background: rgba(231,102,36,.16); box-shadow: inset 2px 0 0 var(--s2); }
+#prompt .gen { color: var(--ink); background: rgba(210,142,5,.16); }
+#prompt .tag { display: block; font-family: system-ui, sans-serif; font-size: 11px; margin: 6px 0 2px;
+  color: var(--ink-2); }
+#prompt .tag.n { color: var(--s2); } #prompt .tag.g { color: var(--s4); }
+.split { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; flex-wrap: wrap; }
+.split b { color: var(--ink); }
+#summary { display: none; }
+#summary.show { display: block; border-color: var(--s1); }
+.sumgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+#summary { flex: none; max-height: 45%; overflow: auto; }
+#summary .tile .v { font-size: 18px; }
+#log { font-family: var(--mono); font-size: 11px; color: var(--ink-2); max-height: 120px; overflow: auto;
+  white-space: pre-wrap; }
+#freebox { display: none; gap: 8px; margin-top: 8px; }
+#freebox.show { display: flex; }
+#freebox input { flex: 1; }
+svg text { fill: var(--ink-2); font-size: 10px; }
+.empty { color: var(--ink-2); padding: 30px 10px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>On-device tool-calling agent<small>Qwen3-1.7B · llama.cpp · Raspberry Pi 5 (8 GB)</small></h1>
+  <select id="target" title="Where to run">
+    <option value="pi">Run on the Pi</option>
+    <option value="local">Laptop rehearsal</option>
+    <option value="replay">Replay a recording</option>
+  </select>
+  <select id="task" title="Task"></select>
+  <select id="rec" title="Recording" style="display:none"></select>
+  <select id="speed" title="Replay speed" style="display:none">
+    <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+  </select>
+  <button class="primary" id="run">Run</button>
+  <button class="stop" id="stop" disabled>Stop</button>
+  <span class="pill" id="status">idle</span>
+  <span class="spacer"></span>
+  <div id="pi"></div>
+</header>
+
+<main>
+  <!-- left: resources -->
+  <div class="col scroll" style="flex:none">
+    <div class="card">
+      <h2>Live metrics <span id="elapsed">0.0 s</span></h2>
+      <div class="tiles">
+        <div class="tile"><div class="k">Prefill speed</div><div class="v" id="t-pf">–<small>tok/s</small></div>
+          <div class="sub" id="t-pf-sub">last request</div></div>
+        <div class="tile"><div class="k">Decode speed</div><div class="v" id="t-dc">–<small>tok/s</small></div>
+          <div class="sub" id="t-dc-sub">live</div></div>
+        <div class="tile"><div class="k">Energy this session</div><div class="v" id="t-en">–<small>J</small></div>
+          <div class="sub" id="t-en-sub">PMIC rails</div></div>
+        <div class="tile"><div class="k">Power now</div><div class="v" id="t-pw">–<small>W</small></div>
+          <div class="sub" id="t-pw-sub">&nbsp;</div></div>
+        <div class="tile"><div class="k">SoC temperature</div><div class="v" id="t-tp">–<small>°C</small></div>
+          <div class="sub" id="t-th">throttled –</div></div>
+        <div class="tile"><div class="k">Tool calls</div><div class="v" id="t-calls">0<small>valid</small></div>
+          <div class="sub" id="t-calls-sub">&nbsp;</div></div>
+      </div>
+      <svg id="spark" width="100%" height="46" viewBox="0 0 300 46" preserveAspectRatio="none" style="margin-top:8px">
+        <title>PMIC power, last 2 minutes</title>
+        <line x1="0" y1="45" x2="300" y2="45" stroke="var(--axis)" stroke-width="1"/>
+        <polyline id="sparkline" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <text x="2" y="10" id="sparkmax"></text>
+      </svg>
+      <div class="note" style="margin-top:0">power, last 2 min</div>
+    </div>
+
+    <div class="card">
+      <h2>Memory (RAM) <span id="m-total"></span></h2>
+      <div class="big" id="m-big">–</div>
+      <div class="bar" id="m-bar">
+        <div class="seg" id="m-srv" style="background:var(--s1);width:0"></div>
+        <div class="seg" id="m-wt" style="background:var(--s7);width:0"></div>
+        <div class="seg" id="m-oth" style="background:#5a5a5a;width:0"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>llama-server: KV + buffers<b id="m-srv-v">–</b></span>
+        <span><i style="background:var(--s7)"></i>weights (mmap)<b id="m-wt-v">–</b></span>
+        <span><i style="background:#5a5a5a"></i>OS + rest<b id="m-oth-v">–</b></span>
+        <span><i style="background:var(--surface-2);border:1px solid var(--axis)"></i>free<b id="m-free-v">–</b></span>
+      </div>
+      <div class="note" id="m-note"></div>
+    </div>
+
+    <div class="card">
+      <h2>KV cache <span id="kv-total"></span></h2>
+      <div class="big" id="kv-big">–</div>
+      <div class="bar" id="kv-bar">
+        <div class="seg" id="kv-snap" style="background:var(--s1);width:0"></div>
+        <div class="seg" id="kv-hist" style="background:var(--s3);width:0"></div>
+        <div class="seg" id="kv-new" style="background:var(--s2);width:0"></div>
+        <div class="seg" id="kv-gen" style="background:var(--s4);width:0"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>system prompt<b id="kv-snap-v">–</b></span>
+        <span><i style="background:var(--s3)"></i>cached history<b id="kv-hist-v">–</b></span>
+        <span><i style="background:var(--s2)"></i>new (prefill)<b id="kv-new-v">–</b></span>
+        <span><i style="background:var(--s4)"></i>generated<b id="kv-gen-v">–</b></span>
+      </div>
+      <div class="note" id="kv-note"></div>
+    </div>
+
+    <div class="card">
+      <h2>Turn latency <span id="lat-total"></span></h2>
+      <div class="bar" id="lat-bar">
+        <div class="seg" id="lat-pf" style="background:var(--s1);width:0"></div>
+        <div class="seg" id="lat-dc" style="background:var(--s2);width:0"></div>
+        <div class="seg" id="lat-tl" style="background:var(--s3);width:0"></div>
+        <div class="seg" id="lat-ot" style="background:#5a5a5a;width:0"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>prefill<b id="lat-pf-v">–</b></span>
+        <span><i style="background:var(--s2)"></i>decode<b id="lat-dc-v">–</b></span>
+        <span><i style="background:var(--s3)"></i>tool<b id="lat-tl-v">–</b></span>
+        <span><i style="background:#5a5a5a"></i>client<b id="lat-ot-v">–</b></span>
+      </div>
+      <div class="note" id="lat-note">current turn, as the user feels it</div>
+    </div>
+
+    <div class="card">
+      <h2>Turns <span id="turns-sub"></span></h2>
+      <div class="turns" id="turns"></div>
+      <div class="note">live: calls vs answer key · final ✓/✗: BFCL state + response checker</div>
+    </div>
+  </div>
+
+  <!-- middle: conversation -->
+  <div class="col">
+    <div class="card" id="summary"></div>
+    <div class="card scroll" id="feedcard" style="display:flex;flex-direction:column">
+      <h2>Agent session <span id="taskdesc"></span></h2>
+      <div class="scroll" id="feed"><div class="empty">Pick a task and press Run.</div></div>
+      <div id="freebox"><input id="freetext" placeholder="Type a request for the agent (empty = end session)">
+        <button class="primary" id="freesend">Send</button></div>
+    </div>
+  </div>
+
+  <!-- right: prompt -->
+  <div class="col">
+    <div class="card scroll" style="display:flex;flex-direction:column">
+      <h2>Prompt sent to the model <span id="p-req"></span></h2>
+      <div class="split" id="p-split"></div>
+      <div class="bar" style="height:8px;margin-bottom:8px"><div class="seg" id="p-prog"
+        style="background:var(--s2);width:0"></div></div>
+      <div class="scroll" id="promptwrap"><div id="prompt"><div class="empty">The prompt of each model request
+        appears here: grey = already in the KV cache (not recomputed), orange = new tokens prefilled now,
+        yellow = the reply as it is decoded.</div></div></div>
+    </div>
+    <div class="card"><h2>Log</h2><div id="log"></div></div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+const GiB = kb => (kb / 1048576).toFixed(2) + " GiB";
+const fmt = n => n == null ? "–" : Number(n).toLocaleString();
+const sec = ms => ((ms || 0) / 1000).toFixed(1) + " s";
+
+let S;                        // state of the run being shown
+function reset() {
+  S = {hello: null, turn: -1, req: 0, steps: 0, calls: 0, valid: 0, t0: null, tEnd: null, power: [],
+       curStep: null, reqT: null, firstTokT: null, ntok: 0, nTokBase: 0, reqInfo: null, ctxTokens: 0,
+       snapTokens: 0, lat: null, perTurnKey: [], turnT0: null, energy: null};
+  $("feed").innerHTML = ""; $("prompt").innerHTML = ""; $("log").textContent = "";
+  $("summary").className = "card"; $("summary").innerHTML = "";
+  $("p-split").innerHTML = ""; $("p-req").textContent = ""; setW("p-prog", 0);
+  ["t-pf", "t-dc"].forEach(id => $(id).innerHTML = "–<small>tok/s</small>");
+  $("t-en").innerHTML = "–<small>J</small>"; $("t-calls").innerHTML = "0<small>valid</small>";
+  $("t-calls-sub").textContent = ""; setLat(null); setKV(0, 0, 0, 0);
+}
+reset();
+
+function setW(id, frac) { $(id).style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(2) + "%"; }
+
+// ---------------------------------------------------------------- KV cache bar
+function setKV(snap, hist, nw, gen) {
+  const h = S.hello, n = h ? h.n_ctx : 16384, bpt = h ? h.kv_bytes_per_token : 0;
+  setW("kv-snap", snap / n); setW("kv-hist", hist / n); setW("kv-new", nw / n); setW("kv-gen", gen / n);
+  const used = snap + hist + nw + gen;
+  $("kv-snap-v").textContent = fmt(snap); $("kv-hist-v").textContent = fmt(hist);
+  $("kv-new-v").textContent = fmt(nw); $("kv-gen-v").textContent = fmt(gen);
+  $("kv-big").innerHTML = `<b>${fmt(used)}</b> / ${fmt(n)} tokens · ${(100 * used / n).toFixed(1)}% full`;
+  if (h) {
+    $("kv-total").textContent = `${(used * bpt / 1048576).toFixed(0)} of ${(n * bpt / 1048576).toFixed(0)} MiB`;
+    $("kv-note").textContent = `K ${h.cache_type_k} / V ${h.cache_type_v}: ${(bpt / 1024).toFixed(1)} KiB per token ` +
+      `(28 layers × 8 KV heads × 128 dims). The whole ${fmt(n)}-token cache is allocated at start; this bar is how much holds tokens.`;
+  }
+}
+
+// ---------------------------------------------------------------- latency bar
+function setLat(a) {
+  if (!a) { ["pf", "dc", "tl", "ot"].forEach(k => { setW("lat-" + k, 0); $("lat-" + k + "-v").textContent = "–"; });
+    $("lat-total").textContent = ""; return; }
+  const wall = Math.max(a.wall, a.pf + a.dc + a.tl), other = Math.max(0, wall - a.pf - a.dc - a.tl);
+  const parts = {pf: a.pf, dc: a.dc, tl: a.tl, ot: other};
+  for (const k in parts) { setW("lat-" + k, parts[k] / wall); $("lat-" + k + "-v").textContent = sec(parts[k]); }
+  $("lat-total").textContent = `turn ${a.turn + 1}: ${sec(wall)}${a.done ? "" : " …"}`;
+}
+
+// ---------------------------------------------------------------- memory
+function setMem(e) {
+  if (!e.mem_total_kb) { $("m-big").textContent = "memory n/a on this host"; return; }
+  // Linux counts mmapped weight pages as page cache (inside "available"), so they are added back explicitly.
+  const tot = e.mem_total_kb, sysUsed = tot - e.mem_avail_kb;
+  const anon = e.server_anon_kb != null ? e.server_anon_kb : Math.min(e.server_rss_kb || 0, sysUsed);
+  const wt = e.server_file_kb || 0, other = Math.max(0, sysUsed - anon), free = Math.max(0, tot - anon - wt - other);
+  setW("m-srv", anon / tot); setW("m-wt", wt / tot); setW("m-oth", other / tot);
+  $("m-srv-v").textContent = anon ? GiB(anon) : "–"; $("m-wt-v").textContent = wt ? GiB(wt) : "–";
+  $("m-oth-v").textContent = GiB(other); $("m-free-v").textContent = GiB(free);
+  const occ = anon + wt + other;
+  $("m-big").innerHTML = `<b>${GiB(occ)}</b> of ${GiB(tot)} · ${(100 * occ / tot).toFixed(0)}%` +
+    (e.server_rss_kb ? ` <span class="note">llama-server RSS ${GiB(e.server_rss_kb)}</span>` : "");
+  $("m-total").textContent = e.peak_rss_kb ? `server peak ${GiB(e.peak_rss_kb)}` : "";
+  const h = S.hello;
+  if (h && h.model_bytes) {
+    const w = h.model_bytes / 1073741824, kv = h.n_ctx * h.kv_bytes_per_token / 1073741824;
+    $("m-note").textContent = `Weights file ${w.toFixed(2)} GiB (${h.model}, mmapped). KV cache ${kv.toFixed(2)} GiB, ` +
+      `allocated at start. For scale, the BF16 baseline needed 3.8 GiB weights + 1.75 GiB KV.`;
+  }
+}
+
+// ---------------------------------------------------------------- power sparkline
+function addPower(t, w) {
+  S.power.push([t, w]);
+  while (S.power.length && t - S.power[0][0] > 120) S.power.shift();
+  const max = Math.max(8, ...S.power.map(p => p[1]));
+  $("sparkline").setAttribute("points", S.power.map(([pt, pw]) =>
+    `${(300 - (t - pt) * 2.5).toFixed(1)},${(45 - pw / max * 40).toFixed(1)}`).join(" "));
+  $("sparkmax").textContent = max.toFixed(0) + " W";
+}
+
+// ---------------------------------------------------------------- feed helpers
+function feedAdd(html, cls) {
+  const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html;
+  const target = S.turnEl && cls !== "phase" && cls !== "err" ? S.turnEl : $("feed");
+  target.appendChild(d); scrollFeed(); return d;
+}
+function scrollFeed() { const f = $("feed"); if (f.scrollHeight - f.scrollTop - f.clientHeight < 300) f.scrollTop = f.scrollHeight; }
+function turnChips() {
+  const h = S.hello; if (!h) return;
+  const n = h.free ? Math.max(S.turn + 1, 1) : h.turns.length;
+  $("turns").innerHTML = Array.from({length: n}, (_, i) => {
+    const k = S.perTurnKey[i], fin = S.final ? S.final[i] : undefined;
+    let cls = "turnchip", txt = `T${i + 1}`;
+    if (fin === true) { cls += " ok"; txt += " ✓"; } else if (fin === false) { cls += " no"; txt += " ✗"; }
+    else if (k === "match") txt += " ·✓"; else if (k === "tool" || k === "miss") txt += " ·?";
+    if (i === S.turn && !S.tEnd) cls += " cur";
+    return `<span class="${cls}" title="${esc(h.turns[i] || "")}">${txt}</span>`;
+  }).join("");
+  $("turns-sub").textContent = h.free ? "free-form" : `${Math.min(S.turn + 1, n)} / ${n}`;
+}
+const KEYB = {match: ['good', '✓ matches answer key'], tool: ['warn', '~ right tool, other arguments'],
+              miss: ['bad', '✗ not in answer key']};
+
+function callHtml(c, out) {
+  const args = c.args ? Object.entries(c.args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ") : "";
+  const v = c.valid ? '<span class="badge good">✓ valid call</span>'
+                    : `<span class="badge bad">✗ invalid: ${esc(c.errors.join("; "))}</span>`;
+  const k = c.key ? `<span class="badge ${KEYB[c.key][0]}">${KEYB[c.key][1]}</span>` : "";
+  return `<div class="call"><div>${v}${k}</div><code>${esc(c.name || "?")}(${esc(args)})</code>${out || ""}</div>`;
+}
+
+// ---------------------------------------------------------------- events
+const H = {
+  run_start(e) {
+    reset(); setStatus(`starting on ${e.target === "pi" ? "the Pi" : e.target}…`, "run"); running(true);
+  },
+  run_end(e) { running(false); if (!S.tEnd) S.tEnd = clk.t;
+    setStatus(S.final ? (S.success ? "session succeeded" : S.success === false ? "session failed" : "done")
+                      : e.reason, S.success ? "ok" : S.success === false ? "bad" : ""); log("■ " + e.reason); },
+  log(e) { log(e.text); },
+  hello(e) {
+    S.hello = e;
+    $("taskdesc").textContent = `${e.task}${e.description ? " — " + e.description : ""}`;
+    setKV(0, 0, 0, 0); turnChips();
+    feedAdd(`Model <b>${esc(e.model)}</b> · ctx ${fmt(e.n_ctx)} · KV ${e.cache_type_k}/${e.cache_type_v} · ` +
+      `${e.threads} threads · host <b>${esc(e.host)}</b><br><span style="font-family:var(--mono);font-size:11px">` +
+      `${esc(e.server_args)}</span>`, "phase");
+  },
+  phase(e) {
+    feedAdd(`<b>${esc(e.name)}</b> — ${esc(e.detail)}`, "phase");
+    if (e.name === "spawn") S.tSpawn = e.t;
+    if (e.name === "snapshot") { S.snapTokens = e.n_tokens || 0; setKV(S.snapTokens, 0, 0, 0); }
+    if (e.name === "session") { S.t0 = e.t; setStatus("running", "run"); }
+  },
+  turn(e) {
+    S.turn = e.turn; S.turnT0 = e.t; S.lat = {turn: e.turn, pf: 0, dc: 0, tl: 0, wall: 0, done: false};
+    const el = document.createElement("div"); el.className = "turn"; $("feed").appendChild(el); S.turnEl = el;
+    feedAdd(`<div class="who">user · turn ${e.turn + 1}</div>${esc(e.user)}`, "user");
+    $("freebox").classList.remove("show"); turnChips();
+  },
+  await_input() { $("freebox").classList.add("show"); $("freetext").focus(); setStatus("waiting for your request", "run"); },
+  request(e) {
+    S.req++; S.reqT = e.t; S.firstTokT = null; S.ntok = 0; S.reqInfo = e; S.genText = "";
+    S.curStep = feedAdd(`<div class="stephead">model request #${S.req}${e.continuation ? " (continuation after answer cap)" : ""}
+      <span class="m">prefilling…</span></div><div class="out cursor"></div>`, "stepbox active");
+    // prompt panel
+    $("p-req").textContent = `request #${S.req}`;
+    const p = $("prompt"); p.innerHTML = "";
+    const snapC = e.snapshot_chars || 0;
+    if (snapC) p.insertAdjacentHTML("beforeend", `<span class="snap">■ System prompt + 30 tool schemas ` +
+      `(${fmt(S.snapTokens || null)} tokens, ${fmt(snapC)} chars) — KV restored from disk snapshot, never recomputed</span>`);
+    const omitted = e.chars_cached - snapC - e.cached_tail.length;
+    if (e.chars_cached > snapC) {
+      p.insertAdjacentHTML("beforeend", `<span class="tag">IN KV CACHE — reused, not recomputed` +
+        `${omitted > 0 ? ` (${fmt(omitted)} earlier chars hidden)` : ""}</span>`);
+      const tail = omitted > 0 ? e.cached_tail : e.cached_tail.slice(Math.max(0, snapC - (e.chars_cached - e.cached_tail.length)));
+      p.insertAdjacentHTML("beforeend", `<span class="old">${esc(tail)}</span>`);
+    }
+    if (e.new_text) p.insertAdjacentHTML("beforeend", `<span class="tag n">NEW — prefilled now ` +
+      `(${fmt(e.new_text.length)} chars)</span><span class="new">${esc(e.new_text)}</span>`);
+    p.insertAdjacentHTML("beforeend", `<span class="tag g">MODEL OUTPUT — decoding</span><span class="gen" id="gen"></span>`);
+    $("promptwrap").scrollTop = $("promptwrap").scrollHeight;
+    $("p-split").innerHTML = `<span>prompt <b>${fmt(e.chars_total)}</b> chars</span>` +
+      `<span>cached <b>${(100 * e.chars_cached / Math.max(1, e.chars_total)).toFixed(1)}%</b></span>` +
+      `<span>new <b>${fmt(e.chars_total - e.chars_cached)}</b> chars</span>`;
+    setW("p-prog", 0); $("kv-new").classList.add("pulse");
+  },
+  progress(e) {
+    // llama-server's "processed" counts the reused (cached) tokens too
+    const total = e.total || 0, cache = e.cache || 0, done = Math.max(0, (e.processed || 0) - cache), nw = total - cache;
+    const snap = Math.min(S.snapTokens, cache);
+    setKV(snap, cache - snap, done, 0);
+    setW("p-prog", nw > 0 ? done / nw : 1);
+    if (S.curStep) S.curStep.querySelector(".m").textContent =
+      `prefilling ${fmt(done)} / ${fmt(nw)} new tokens (${fmt(cache)} cached)`;
+    S.prog = {total, cache, done, nw, time_ms: e.time_ms};
+    if (e.time_ms > 200 && done > 0) {
+      $("t-pf").innerHTML = `${(done / e.time_ms * 1000).toFixed(1)}<small>tok/s</small>`;
+      $("t-pf-sub").textContent = `live: ${fmt(done)} tokens so far`;
+    }
+  },
+  token(e) {
+    if (!S.curStep) return;
+    if (!S.firstTokT) { S.firstTokT = e.t; S.nTokBase = e.n || 1; $("kv-new").classList.remove("pulse");
+      setW("p-prog", 1); S.curStep.querySelector(".m").textContent = "decoding…"; }
+    S.ntok = e.n || S.ntok + 1;
+    S.curStep.querySelector(".out").textContent += e.text; S.genText += e.text;
+    const g = $("gen"); if (g) g.textContent = S.genText;
+    $("promptwrap").scrollTop = $("promptwrap").scrollHeight;
+    const dt = e.t - S.firstTokT;
+    if (dt > 0.3) $("t-dc").innerHTML = `${((S.ntok - S.nTokBase) / dt).toFixed(1)}<small>tok/s</small>`;
+    $("t-dc-sub").textContent = `live: ${S.ntok} tokens this request`;
+    if (S.prog) { const snap = Math.min(S.snapTokens, S.prog.cache);
+      setKV(snap, S.prog.cache - snap, S.prog.nw, S.ntok); }
+    scrollFeed();
+  },
+  step(e) {
+    const st = S.curStep; S.steps++;
+    $("kv-new").classList.remove("pulse");
+    if (st) {
+      st.classList.remove("active");
+      const o = st.querySelector(".out"); o.classList.remove("cursor");
+      if (e.kind === "answer") o.remove(); else o.textContent = e.output;
+      const tps = e.generated && e.decode_ms ? (e.generated / e.decode_ms * 1000).toFixed(1) : "–";
+      const ptps = e.prompt_processed && e.prefill_ms ? (e.prompt_processed / e.prefill_ms * 1000).toFixed(1) : "–";
+      st.querySelector(".stephead").innerHTML = `model request #${S.req}` +
+        `<span>prefill ${fmt(e.prompt_processed)} new tok (${fmt(e.prompt_cached)} cached) ${sec(e.prefill_ms)} · ${ptps} tok/s</span>` +
+        `<span>decode ${fmt(e.generated)} tok ${sec(e.decode_ms)} · ${tps} tok/s</span>` +
+        `<span>tool ${sec(e.tool_ms)}</span><span>context ${fmt(e.prompt_tokens)} tok</span>`;
+      e.calls.forEach((c, i) => {
+        const raw = (e.tool_chars_raw || [])[i], shown = (e.tool_chars_shown || [])[i];
+        const cut = raw && shown != null && shown < raw ? ` → ${fmt(shown)} shown to the model (${(100 * (1 - shown / raw)).toFixed(0)}% filtered)` : "";
+        const out = `<details><summary>tool output: ${fmt(raw)} chars${cut}</summary><pre>${esc((e.tool_outputs || [])[i])}</pre></details>`;
+        st.insertAdjacentHTML("beforeend", callHtml(c, out));
+        S.calls++; if (c.valid) S.valid++;
+        if (c.key) { const prev = S.perTurnKey[e.turn];
+          S.perTurnKey[e.turn] = prev === "miss" || c.key === "miss" ? "miss" : prev === "tool" || c.key === "tool" ? "tool" : "match"; }
+      });
+      const keyT = S.hello && S.hello.answer_key ? S.hello.answer_key[e.turn] : null;
+      if (e.kind === "answer" && keyT && keyT.length && !S.perTurnKey[e.turn]) S.perTurnKey[e.turn] = "miss";  // no call made
+      if (e.kind === "answer") st.insertAdjacentHTML("afterend",
+        `<div class="answer"><div class="who">assistant · final answer of turn ${e.turn + 1}</div>${esc(e.output.trim())}</div>`);
+      if (e.truncated) st.insertAdjacentHTML("beforeend", `<div class="err">context truncated</div>`);
+    }
+    $("t-calls").innerHTML = `${S.valid}/${S.calls}<small>valid</small>`;
+    $("t-calls-sub").textContent = `call validity ${S.calls ? (100 * S.valid / S.calls).toFixed(0) : "–"}% · ${S.steps} requests`;
+    if (e.prefill_ms && e.prompt_processed) {
+      $("t-pf").innerHTML = `${(e.prompt_processed / e.prefill_ms * 1000).toFixed(1)}<small>tok/s</small>`;
+      $("t-pf-sub").textContent = `last request: ${fmt(e.prompt_processed)} new tokens`;
+    }
+    if (e.decode_ms && e.generated) {
+      $("t-dc").innerHTML = `${(e.generated / e.decode_ms * 1000).toFixed(1)}<small>tok/s</small>`;
+      $("t-dc-sub").textContent = `last request: ${e.generated} tokens`;
+    }
+    const ctx = (e.prompt_tokens || 0) + (e.generated || 0), snap = Math.min(S.snapTokens, ctx);
+    setKV(snap, ctx - snap, 0, 0);
+    if (S.lat && S.lat.turn === e.turn) {
+      S.lat.pf += e.prefill_ms || 0; S.lat.dc += e.decode_ms || 0; S.lat.tl += e.tool_ms || 0;
+      S.lat.wall = (e.t_end - S.turnT0) * 1000 + (e.tool_ms || 0); S.lat.done = e.kind === "answer"; setLat(S.lat);
+    }
+    S.curStep = null; turnChips();
+  },
+  telemetry(e) {
+    setMem(e);
+    if (e.power_w != null) { $("t-pw").innerHTML = `${e.power_w.toFixed(2)}<small>W</small>`;
+      $("t-pw-sub").textContent = e.ext5v_v ? `5V rail ${e.ext5v_v.toFixed(2)} V` : ""; addPower(e.t, e.power_w); }
+    if (e.temp_c != null) $("t-tp").innerHTML = `${e.temp_c.toFixed(1)}<small>°C</small>`;
+    if (e.throttled != null) { const t = "0x" + Number(e.throttled).toString(16);
+      $("t-th").innerHTML = e.throttled ? `<span style="color:var(--bad)">⚠ throttled ${t}</span>` : `throttled ${t} ✓`; }
+    if (e.energy_j != null && !S.tEnd) { $("t-en").innerHTML = `${e.energy_j.toFixed(0)}<small>J</small>`;
+      const dt = S.t0 ? e.t - S.t0 : 0;
+      $("t-en-sub").textContent = dt > 1 ? `mean ${(e.energy_j / dt).toFixed(2)} W · ${(e.energy_j / 3.6).toFixed(2)} mWh` : "PMIC rails"; }
+  },
+  session(e) {
+    S.tEnd = e.t_end; S.final = e.per_turn_correct; S.success = e.session_success;
+    if (S.lat) { S.lat.done = true; setLat(S.lat); }
+    const en = e.energy || {};
+    if (en.energy_j != null) { $("t-en").innerHTML = `${en.energy_j.toFixed(0)}<small>J</small>`;
+      $("t-en-sub").textContent = `mean ${en.mean_w} W (integrated)`; }
+    const ok = e.session_success, verdict = ok ? '<span class="badge good">✓ SESSION SUCCESS</span>'
+      : ok === false ? '<span class="badge bad">✗ SESSION FAILED</span>' : '<span class="badge dim">not scored (free-form)</span>';
+    const graded = (e.per_turn_correct || []).filter(x => x != null);
+    const tile = (k, v, sub) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
+    $("summary").innerHTML = `<h2>Session result <span>${esc(e.task)}</span></h2>
+      <div style="margin-bottom:8px">${verdict} <span class="note">${esc(e.functional_check_reason || e.official_error_type || "")}</span></div>
+      <div class="sumgrid">
+        ${tile("Per-turn accuracy", graded.length ? `${graded.filter(Boolean).length}/${graded.length}` : "–", (e.per_turn_correct || []).map(x => x == null ? "·" : x ? "✓" : "✗").join(" "))}
+        ${tile("Call validity", `${e.valid_calls}/${e.calls}`, `${e.steps} model requests`)}
+        ${tile("Session wall", `${e.wall_s.toFixed(1)}<small>s</small>`, `prefill ${sec(e.prefill_ms)} · decode ${sec(e.decode_ms)}`)}
+        ${tile("Energy", en.energy_j != null ? `${en.energy_j.toFixed(0)}<small>J</small>` : "–", en.mean_w ? `mean ${en.mean_w} W` : "")}
+        ${tile("Time to first call", `${e.cold_time_to_first_call_s ?? "–"}<small>s cold</small>`, `warm ${e.warm_time_to_first_call_s ?? "–"} s`)}
+        ${tile("Tokens", `${fmt(e.prompt_processed)}<small>prefilled</small>`, `${fmt(e.prompt_cached)} reused from cache (${(100 * e.prompt_cached / Math.max(1, e.prompt_cached + e.prompt_processed)).toFixed(1)}%)`)}
+        ${tile("Peak memory", e.peak_rss_kb ? GiB(e.peak_rss_kb) : "–", "llama-server RSS")}
+        ${tile("Thermals", `${e.temp_end_c ?? "–"}<small>°C</small>`, `start ${e.temp_start_c ?? "–"} °C · ${e.throttled_end || e.throttled || ""}`)}
+      </div>`;
+    $("summary").className = "card show"; turnChips();
+    setStatus(ok ? "session succeeded" : ok === false ? "session failed" : "done", ok ? "ok" : ok === false ? "bad" : "");
+  },
+  error(e) { feedAdd(esc(e.message) + (e.trace ? "\n" + esc(e.trace) : ""), "err"); setStatus("error", "bad"); },
+  bye() {},
+};
+
+function log(t) { const l = $("log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; }
+function setStatus(t, cls) { const s = $("status"); s.textContent = t; s.className = "pill " + (cls || ""); }
+function running(on) { $("run").disabled = on; $("stop").disabled = !on; S.active = on;
+  if (!on) $("freebox").classList.remove("show"); }
+
+// Clock in the run's own time (the Pi's clock; replay time when replaying): last event time + time since it arrived.
+let clk = {t: 0, wall: 0, speed: 1};
+const runNow = () => clk.t + (Date.now() / 1000 - clk.wall) * clk.speed;
+setInterval(() => {
+  if (!S.active && !S.tEnd) return;
+  if (S.t0) $("elapsed").textContent = (((S.tEnd || runNow())) - S.t0).toFixed(1) + " s";
+  if (S.lat && !S.lat.done && S.active && S.turnT0) {
+    S.lat.wall = Math.max(S.lat.wall, (runNow() - S.turnT0) * 1000); setLat(S.lat);
+  }
+}, 200);
+
+let lastSeq = 0, es;
+function connect() {
+  es = new EventSource("/api/events?since=" + lastSeq);
+  es.onmessage = m => {
+    const e = JSON.parse(m.data); lastSeq = e.seq;
+    if (e.ev === "run_start") clk.speed = e.speed || 1;
+    if (e.t && e.ev !== "run_start" && e.ev !== "run_end" && e.ev !== "log") clk = {...clk, t: e.t, wall: Date.now() / 1000};
+    try { (H[e.ev] || (() => {}))(e); } catch (err) { console.error(e.ev, err); }
+  };
+  es.onerror = () => { es.close(); setTimeout(connect, 1500); };
+}
+
+// ---------------------------------------------------------------- controls
+async function loadTasks() {
+  const tasks = await (await fetch("/api/tasks")).json();
+  const groups = {};
+  tasks.forEach(t => (groups[t.group] = groups[t.group] || []).push(t));
+  $("task").innerHTML = `<option value="__free">Free-form: type your own requests</option>` +
+    Object.entries(groups).map(([g, ts]) => `<optgroup label="${esc(g)}">` + ts.map(t =>
+      `<option value="${t.id}">${t.id} · ${t.turns.length} turns${t.early_detail ? " · early detail" : ""}${t.description ? " · " + esc(t.description.slice(0, 60)) : ""}</option>`).join("") + "</optgroup>").join("");
+  $("task").value = tasks[0] ? tasks[0].id : "__free";
+}
+async function loadRecs() {
+  const recs = await (await fetch("/api/recordings")).json();
+  $("rec").innerHTML = recs.map(r => `<option value="${esc(r.name)}">${esc(r.name)}${r.complete ? (r.success ? " ✓" : " ✗") : " (incomplete)"}</option>`).join("")
+    || "<option value=''>no recordings yet</option>";
+}
+async function piStatus() {
+  if ($("target").value !== "pi") { $("pi").innerHTML = ""; return; }
+  try {
+    const d = await (await fetch("/api/pi")).json();
+    if (!d.ok) { $("pi").innerHTML = `<span class="pill bad">Pi unreachable</span>`; return; }
+    const chip = (ok, t) => `<span class="pill ${ok ? "ok" : "bad"}">${t}</span>`;
+    const avail = d.MemAvailable ? (parseInt(d.MemAvailable) / 1048576).toFixed(1) : "?";
+    $("pi").innerHTML = chip(true, "Pi online") + chip(d.gov === "performance", "governor " + d.gov) +
+      chip(d.throttled === "0x0", "throttled " + d.throttled) + chip(true, ((+d.temp) / 1000).toFixed(0) + " °C") +
+      chip(+avail > 6 || S.active, avail + " GiB free") + chip(d.busy === "0" || S.active, (d.busy === "0" ? "idle" : "busy")) +
+      chip(d.live === "yes", d.live === "yes" ? "harness.live ✓" : "harness.live missing");
+  } catch (e) { $("pi").innerHTML = `<span class="pill bad">status error</span>`; }
+}
+$("target").onchange = () => {
+  const r = $("target").value === "replay";
+  $("rec").style.display = $("speed").style.display = r ? "" : "none"; $("task").style.display = r ? "none" : "";
+  if (r) loadRecs(); piStatus();
+};
+$("run").onclick = async () => {
+  const target = $("target").value, task = $("task").value;
+  const body = target === "replay" ? {target, recording: $("rec").value, speed: $("speed").value}
+    : task === "__free" ? {target, free: true} : {target, task};
+  const r = await (await fetch("/api/run", {method: "POST", body: JSON.stringify(body)})).json();
+  if (!r.ok) alert(r.error);
+};
+$("stop").onclick = () => fetch("/api/stop", {method: "POST"});
+async function sendFree() {
+  const text = $("freetext").value; $("freetext").value = ""; $("freebox").classList.remove("show");
+  await fetch("/api/input", {method: "POST", body: JSON.stringify({text})});
+}
+$("freesend").onclick = sendFree;
+$("freetext").onkeydown = e => { if (e.key === "Enter") sendFree(); };
+
+loadTasks(); piStatus(); setInterval(piStatus, 15000);
+fetch("/api/state").then(r => r.json()).then(s => { connect(); });
+</script>
+</body>
+</html>

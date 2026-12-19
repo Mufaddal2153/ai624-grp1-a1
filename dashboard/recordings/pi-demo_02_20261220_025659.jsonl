@@ -1,0 +1,612 @@
+{"ev": "hello", "t": 1797717421.4557092, "task": "demo_02", "description": "Read the balance, filter stocks by price, watch the matches, buy SYNX with 5% of that balance.", "turns": ["What's my account balance right now?", "List the Automobile sector stocks.", "Among TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?", "Add those to my watchlist.", "Show me the details of order 12345.", "Spend 5% of the balance you told me at the start on as many whole shares of SYNX at $345.67 as that covers."], "answer_key": [["get_account_info()"], ["get_available_stocks(sector='Automobile')"], ["filter_stocks_by_price(stocks=['TSLA', 'NVDA', 'SYNX', 'NEPT'], min_price=100.0, max_price=500.0)"], ["add_to_watchlist(stock='NVDA')", "add_to_watchlist(stock='SYNX')"], ["get_order_details(order_id=12345)"], ["place_order(order_type='Buy', symbol='SYNX', price=345.67, amount=14)"]], "early_detail": true, "free": false, "out": "/home/ai624-grp1/ai624-grp1-a1/results/runs/live-demo_02_20261220_025701", "host": "ai624-grp1-pi", "platform": "Linux-6.18.60+rpt-rpi-2712-aarch64-with-glibc2.41", "model": "Qwen3-1.7B-Q8_0.gguf", "model_bytes": 2165039488, "n_ctx": 16384, "threads": 3, "cache_type_k": "q8_0", "cache_type_v": "f16", "kv_bytes_per_token": 87808.0, "server_args": "--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8", "client": {"cache_prompt": true, "append_prompt": true, "compact_outputs": true, "compact_lists": 32, "answer_cap": 48, "cap_strings": 160, "dedup_text": true, "dedup_calls": false, "cold_task_start": true, "slot_snapshot": true, "max_steps": 20, "n_predict": 512, "cap_continue_anywhere": true, "temperature": 0.0, "seed": 624}}
+{"ev": "phase", "t": 1797717421.45589, "name": "spawn", "detail": "starting llama-server: Qwen3-1.7B-Q8_0.gguf, 3 threads, ctx 16384, KV q8_0/f16"}
+{"ev": "phase", "t": 1797717426.483101, "name": "ready", "load_s": 5.03, "detail": "model loaded from storage, server ready in 5.0s"}
+{"ev": "telemetry", "t": 1797717428.4844947, "mem_total_kb": 8255680, "mem_avail_kb": 4513952, "server_rss_kb": 5034080, "server_anon_kb": 3246992, "server_file_kb": 1787088, "peak_rss_kb": 5034080, "power_w": 2.6297, "ext5v_v": 5.10272, "temp_c": 52.9, "throttled": 0, "energy_j": null}
+{"ev": "phase", "t": 1797717428.5969007, "name": "snapshot", "n_tokens": 3006, "built": false, "ms": 102.893, "detail": "system prompt + 30 tool schemas: 3006 tokens restored from disk in 0.10s"}
+{"ev": "phase", "t": 1797717428.6000612, "name": "session", "detail": "session started"}
+{"ev": "turn", "t": 1797717428.7095234, "turn": 0, "user": "What's my account balance right now?"}
+{"ev": "request", "t": 1797717428.7181194, "chars_total": 12864, "chars_cached": 12759, "snapshot_chars": 12759, "cached_tail": "scription\": \"User ID of the user to log in. \"}}, \"required\": [\"user_id\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search_messages\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Search for messages containing a specific keyword.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"keyword\": {\"type\": \"string\", \"description\": \"The keyword to search for in messages.\"}}, \"required\": [\"keyword\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"send_message\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Send a message to a user.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"receiver_id\": {\"type\": \"string\", \"description\": \"User ID of the user to send the message to.\"}, \"message\": {\"type\": \"string\", \"description\": \"Message to be sent.\"}}, \"required\": [\"receiver_id\", \"message\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"view_messages_sent\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: View all historical messages sent by the current user.\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n", "new_text": "<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717428.7281294, "total": 3026, "cache": 3006, "processed": 3006, "time_ms": 0}
+{"ev": "progress", "t": 1797717429.449558, "total": 3026, "cache": 3006, "processed": 3026, "time_ms": 721}
+{"ev": "token", "t": 1797717429.4502232, "text": "To", "n": 1}
+{"ev": "telemetry", "t": 1797717429.4863412, "mem_total_kb": 8255680, "mem_avail_kb": 4513248, "server_rss_kb": 5044992, "server_anon_kb": 3257712, "server_file_kb": 1787280, "peak_rss_kb": 5044992, "power_w": 7.6478, "ext5v_v": 5.0652, "temp_c": 58.95, "throttled": 0, "energy_j": 5.24}
+{"ev": "token", "t": 1797717429.651307, "text": " check", "n": 2}
+{"ev": "token", "t": 1797717429.8509383, "text": " your", "n": 3}
+{"ev": "token", "t": 1797717430.0512516, "text": " account", "n": 4}
+{"ev": "token", "t": 1797717430.251076, "text": " balance", "n": 5}
+{"ev": "token", "t": 1797717430.4509895, "text": ",", "n": 6}
+{"ev": "telemetry", "t": 1797717430.4884608, "mem_total_kb": 8255680, "mem_avail_kb": 4513248, "server_rss_kb": 5044992, "server_anon_kb": 3257712, "server_file_kb": 1787280, "peak_rss_kb": 5044992, "power_w": 6.2986, "ext5v_v": 5.09066, "temp_c": 57.85, "throttled": 0, "energy_j": 11.6}
+{"ev": "token", "t": 1797717430.6516743, "text": " I", "n": 7}
+{"ev": "token", "t": 1797717430.8517368, "text": " need", "n": 8}
+{"ev": "token", "t": 1797717431.051357, "text": " to", "n": 9}
+{"ev": "token", "t": 1797717431.2511363, "text": " log", "n": 10}
+{"ev": "token", "t": 1797717431.4505327, "text": " in", "n": 11}
+{"ev": "telemetry", "t": 1797717431.4903362, "mem_total_kb": 8255680, "mem_avail_kb": 4514400, "server_rss_kb": 5050336, "server_anon_kb": 3263056, "server_file_kb": 1787280, "peak_rss_kb": 5050336, "power_w": 6.2746, "ext5v_v": 5.09468, "temp_c": 60.05, "throttled": 0, "energy_j": 17.76}
+{"ev": "token", "t": 1797717431.917731, "text": " to", "n": 12}
+{"ev": "token", "t": 1797717432.118856, "text": " your", "n": 13}
+{"ev": "token", "t": 1797717432.3184717, "text": " trading", "n": 14}
+{"ev": "telemetry", "t": 1797717432.4925425, "mem_total_kb": 8255680, "mem_avail_kb": 4510832, "server_rss_kb": 5056688, "server_anon_kb": 3269408, "server_file_kb": 1787280, "peak_rss_kb": 5056688, "power_w": 6.2995, "ext5v_v": 5.09468, "temp_c": 60.6, "throttled": 0, "energy_j": 23.73}
+{"ev": "token", "t": 1797717432.5187333, "text": " account", "n": 15}
+{"ev": "token", "t": 1797717432.7179706, "text": " first", "n": 16}
+{"ev": "token", "t": 1797717432.9178276, "text": ".", "n": 17}
+{"ev": "token", "t": 1797717433.1178002, "text": " Could", "n": 18}
+{"ev": "token", "t": 1797717433.317541, "text": " you", "n": 19}
+{"ev": "telemetry", "t": 1797717433.4947264, "mem_total_kb": 8255680, "mem_avail_kb": 4511072, "server_rss_kb": 5056688, "server_anon_kb": 3269408, "server_file_kb": 1787280, "peak_rss_kb": 5056688, "power_w": 6.3102, "ext5v_v": 5.092, "temp_c": 60.6, "throttled": 0, "energy_j": 29.82}
+{"ev": "token", "t": 1797717433.5179734, "text": " please", "n": 20}
+{"ev": "token", "t": 1797717433.7179272, "text": " provide", "n": 21}
+{"ev": "token", "t": 1797717433.9172142, "text": " your", "n": 22}
+{"ev": "token", "t": 1797717434.1171303, "text": " username", "n": 23}
+{"ev": "token", "t": 1797717434.316844, "text": " and", "n": 24}
+{"ev": "telemetry", "t": 1797717434.496817, "mem_total_kb": 8255680, "mem_avail_kb": 4511104, "server_rss_kb": 5056688, "server_anon_kb": 3269408, "server_file_kb": 1787280, "peak_rss_kb": 5056688, "power_w": 6.2166, "ext5v_v": 5.092, "temp_c": 61.7, "throttled": 0, "energy_j": 36.02}
+{"ev": "token", "t": 1797717434.5174284, "text": " password", "n": 25}
+{"ev": "token", "t": 1797717434.7177224, "text": "?", "n": 26}
+{"ev": "step", "t": 1797717434.9184766, "attempt": "20261220_025701", "task": "demo_02", "turn": 0, "step": 0, "kind": "answer", "prompt_tokens": 3026, "prompt_processed": 20, "prompt_cached": 3006, "generated": 27, "prefill_ms": 722.287, "decode_ms": 5467.517, "render_ms": 8.46, "tool_ms": 0.0, "latency_ms": 6208.72, "prompt_mode": "rendered", "prefix_identical": null, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "eos", "truncated": false, "continued": false, "output": "To check your account balance, I need to log in to your trading account first. Could you please provide your username and password?", "t_start": 1797717428.709595, "t_end": 1797717434.9183187, "snapshot_prefix_ok": true, "calls": [], "tool_outputs": [], "answer_key_turn": ["get_account_info()"]}
+{"ev": "turn", "t": 1797717434.9185522, "turn": 1, "user": "List the Automobile sector stocks."}
+{"ev": "request", "t": 1797717434.927659, "chars_total": 13109, "chars_cached": 12995, "snapshot_chars": 12759, "cached_tail": "a workspace. Tool description: Search for messages containing a specific keyword.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"keyword\": {\"type\": \"string\", \"description\": \"The keyword to search for in messages.\"}}, \"required\": [\"keyword\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"send_message\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Send a message to a user.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"receiver_id\": {\"type\": \"string\", \"description\": \"User ID of the user to send the message to.\"}, \"message\": {\"type\": \"string\", \"description\": \"Message to be sent.\"}}, \"required\": [\"receiver_id\", \"message\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"view_messages_sent\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: View all historical messages sent by the current user.\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?", "new_text": "<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717434.937713, "total": 3072, "cache": 3052, "processed": 3052, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717435.497746, "mem_total_kb": 8255680, "mem_avail_kb": 4513760, "server_rss_kb": 5058128, "server_anon_kb": 3270848, "server_file_kb": 1787280, "peak_rss_kb": 5058128, "power_w": 6.8608, "ext5v_v": 5.10272, "temp_c": 61.15, "throttled": 0, "energy_j": 42.41}
+{"ev": "progress", "t": 1797717435.661537, "total": 3072, "cache": 3052, "processed": 3072, "time_ms": 723}
+{"ev": "token", "t": 1797717435.6620524, "text": "<tool_call>", "n": 1}
+{"ev": "token", "t": 1797717435.8668716, "text": "\n", "n": 2}
+{"ev": "token", "t": 1797717436.069575, "text": "{\"", "n": 3}
+{"ev": "telemetry", "t": 1797717436.49963, "mem_total_kb": 8255680, "mem_avail_kb": 4515184, "server_rss_kb": 5058128, "server_anon_kb": 3270848, "server_file_kb": 1787280, "peak_rss_kb": 5058128, "power_w": 6.5586, "ext5v_v": 5.08932, "temp_c": 63.9, "throttled": 0, "energy_j": 49.17}
+{"ev": "token", "t": 1797717436.5456655, "text": "name", "n": 4}
+{"ev": "token", "t": 1797717436.5458286, "text": "\":", "n": 5}
+{"ev": "token", "t": 1797717436.5458663, "text": " \"", "n": 6}
+{"ev": "token", "t": 1797717437.0224714, "text": "get", "n": 7}
+{"ev": "telemetry", "t": 1797717437.500851, "mem_total_kb": 8255680, "mem_avail_kb": 4524064, "server_rss_kb": 5058128, "server_anon_kb": 3270848, "server_file_kb": 1787280, "peak_rss_kb": 5058128, "power_w": 7.4339, "ext5v_v": 5.09334, "temp_c": 63.9, "throttled": 0, "energy_j": 51.92}
+{"ev": "token", "t": 1797717438.444958, "text": "_available", "n": 8}
+{"ev": "token", "t": 1797717438.4492617, "text": "_st", "n": 9}
+{"ev": "token", "t": 1797717438.4496171, "text": "ocks", "n": 10}
+{"ev": "token", "t": 1797717438.4514604, "text": "\",", "n": 11}
+{"ev": "token", "t": 1797717438.4527473, "text": " \"", "n": 12}
+{"ev": "token", "t": 1797717438.4547334, "text": "arguments", "n": 13}
+{"ev": "token", "t": 1797717438.4551194, "text": "\":", "n": 14}
+{"ev": "token", "t": 1797717438.6485577, "text": " {\"", "n": 15}
+{"ev": "token", "t": 1797717438.8531702, "text": "sector", "n": 16}
+{"ev": "token", "t": 1797717439.3303216, "text": "\":", "n": 17}
+{"ev": "token", "t": 1797717439.3305192, "text": " \"", "n": 18}
+{"ev": "telemetry", "t": 1797717439.4501736, "mem_total_kb": 8255680, "mem_avail_kb": 4526960, "server_rss_kb": 5058128, "server_anon_kb": 3270848, "server_file_kb": 1787280, "peak_rss_kb": 5058128, "power_w": 6.7066, "ext5v_v": 5.09334, "temp_c": 62.8, "throttled": 0, "energy_j": 67.74}
+{"ev": "token", "t": 1797717439.5355723, "text": "Autom", "n": 19}
+{"ev": "token", "t": 1797717439.7387874, "text": "obile", "n": 20}
+{"ev": "token", "t": 1797717439.9422803, "text": "\"}}\n", "n": 21}
+{"ev": "token", "t": 1797717440.146171, "text": "</tool_call>", "n": 22}
+{"ev": "step", "t": 1797717440.3575974, "attempt": "20261220_025701", "task": "demo_02", "turn": 1, "step": 0, "kind": "calls", "prompt_tokens": 3072, "prompt_processed": 20, "prompt_cached": 3052, "generated": 23, "prefill_ms": 724.491, "decode_ms": 4687.471, "render_ms": 9.0, "tool_ms": 7.09, "latency_ms": 5431.49, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [7056], "tool_chars_shown": [294], "filtered": [[]], "stop_type": "eos", "truncated": false, "continued": false, "output": "<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call>", "t_start": 1797717434.9185724, "t_end": 1797717440.350064, "calls": [{"name": "get_available_stocks", "args": {"sector": "Automobile"}, "valid": true, "errors": [], "key": "match"}], "tool_outputs": ["{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"PKYUU\", \"Z\", \"TY\", \"XL\", \"LS\", \"FOE\", \"W\", \"UBJRI\", \"G\", \"TGRBC\", \"LPJXZ\", \"NFIT\", \"K\", \"BDUP\", \"A\", \"LOBW\", \"XDQ\", \"WR\", \"VROU\", \"GDTKY\", \"TKR\", \"S\", \"YF\", \"YFUQ\", \"QB\", \"YMTF\", \"VCD\", \"OSI\", \"HXVKZ\", \"OMHFR\", \"KGF\", \"IRERC\", \"KGJQJ\", \"GRH\", \"H\", \"CKGT\", \"XMIM\", \"XDX\", \"NJKMM\", \"CAAH\", \"ADZZ\", \"DOK\", \"SF\", \"I\", \"PWGLY\", \"UL\", \"XE\", \"VM\", \"AQ\", \"UOO\", \"WGXLY\", \"QFSSP\", \"TL\", \"ISXYP\", \"BQ\", \"P\", \"RWJFT\", \"SURJ\", \"ZRT\", \"P\", \"QIDI\", \"L\", \"HV\", \"MCZ\", \"F\", \"WNFH\", \"S\", \"NOZ\", \"QZM\", \"KFIMY\", \"F\", \"Z\", \"AOPS\", \"CNKA\", \"FBQ\", \"EH\", \"MO\", \"QQ\", \"G\", \"N\", \"K\", \"SWNN\", \"OLPW\", \"T\", \"QM\", \"FPHBD\", \"NOTC\", \"AFTIO\", \"Z\", \"AGFV\", \"CO\", \"VLF\", \"EVRZZ\", \"C\", \"CRO\", \"NKUR\", \"AZ\", \"XWARH\", \"HQT\", \"STMAW\", \"E\", \"GIKUN\", \"W\", \"CCLU\", \"YUMJS\", \"DQU\", \"DZGDS\", \"OOPT\", \"BZ\", \"CUC\", \"PFOVE\", \"XZSYI\", \"ZGQWT\", \"V\", \"HQORG\", \"RRO\", \"UZHR\", \"D\", \"TEKU\", \"LE\", \"Y\", \"D\", \"ZQFB\", \"VFDUT\", \"N\", \"NQ\", \"U\", \"BNBT\", \"VP\", \"NDVAX\", \"SLJHH\", \"VOH\", \"WCEWX\", \"H\", \"TA\", \"SIKV\", \"NABM\", \"H\", \"PHTUJ\", \"MKWP\", \"LVBHX\", \"F\", \"SU\", \"F\", \"ZG\", \"YW\", \"LEOK\", \"TB\", \"CY\", \"I\", \"QAJBB\", \"B\", \"D\", \"CMRQL\", \"MDF\", \"ZQTW\", \"IOKV\", \"PZK\", \"CP\", \"WJWIP\", \"DTXW\", \"C\", \"NL\", \"X\", \"MWN\", \"RUMJB\", \"CVGKN\", \"HLXTI\", \"MAJN\", \"ZQ\", \"GL\", \"IOD\", \"LNBI\", \"Q\", \"HGEUT\", \"XFM\", \"RDWY\", \"RG\", \"XTEHH\", \"J\", \"NM\", \"H\", \"OHN\", \"P\", \"KBC\", \"NGY\", \"IIOX\", \"RI\", \"PU\", \"NMNYU\", \"RBPMB\", \"XDD\", \"S\", \"RPF\", \"KDT\", \"NHWZ\", \"S\", \"WFJ\", \"ZG\", \"HCGAP\", \"FGV\", \"S\", \"VJU\", \"BMGZG\", \"CMZ\", \"U\", \"YY\", \"AGBJ\", \"EQ\", \"JCYQD\", \"SSMLA\", \"Z\", \"DLEW\", \"UAPAR\", \"SPXS\", \"NV\", \"BZLG\", \"L\", \"WKWB\", \"WLFF\", \"JINW\", \"T\", \"GF\", \"UGYQ\", \"ZGBP\", \"BR\", \"DVCGC\", \"BD\", \"KQTS\", \"VPUW\", \"FMAXH\", \"AP\", \"UP\", \"M\", \"SRKHL\", \"G\", \"F\", \"CIJ\", \"QEEM\", \"UDW\", \"SH\", \"MO\", \"LNU\", \"ZSKHQ\", \"YDQU\", \"JD\", \"MJ\", \"HWHT\", \"P\", \"RBP\", \"CON\", \"F\", \"CVU\", \"SUL\", \"ZMQSK\", \"IMASE\", \"HXTCM\", \"ZKF\", \"RWLIL\", \"IQN\", \"SWQJ\", \"LSJ\", \"WF\", \"LMGLH\", \"QSGU\", \"UL\", \"SVMCX\", \"SQZE\", \"NI\", \"S\", \"E\", \"VFRW\", \"T\", \"XXGD\", \"NNVYD\", \"BV\", \"TL\", \"MXR\", \"HWKK\", \"FI\", \"TGUW\", \"KQJGC\", \"OC\", \"XW\", \"YWXE\", \"ORDM\", \"NREH\", \"RUYBQ\", \"WWZSH\", \"HI\", \"T\", \"Q\", \"YUC\", \"EMB\", \"LZ\", \"GSMMR\", \"VZULM\", \"GOYES\", \"OI\", \"JTJK\", \"OWU\", \"CGYPQ\", \"FR\", \"OVG\", \"WRGP\", \"LGHI\", \"A\", \"WL\", \"MZGV\", \"IH\", \"XX\", \"WCFPV\", \"UHM\", \"QWTHQ\", \"KS\", \"F\", \"RKC\", \"FJE\", \"C\", \"OKQE\", \"XKPPX\", \"R\", \"JOCB\", \"ZIFP\", \"LZGDD\", \"IOISR\", \"JXZV\", \"NFQEM\", \"TJSSW\", \"TSFL\", \"AEU\", \"G\", \"OENTN\", \"WQ\", \"I\", \"F\", \"VBGE\", \"RKA\", \"L\", \"NV\", \"OPM\", \"S\", \"U\", \"QS\", \"IK\", \"WD\", \"JCZM\", \"ZVA\", \"JQF\", \"KJ\", \"ZT\", \"M\", \"PJQSU\", \"ACL\", \"QWI\", \"NSA\", \"HH\", \"PXNR\", \"SK\", \"SK\", \"EBVXP\", \"HFCKN\", \"HWMW\", \"U\", \"H\", \"AWV\", \"Z\", \"IANC\", \"HMI\", \"X\", \"BLTU\", \"EJVWN\", \"HUAFW\", \"GJ\", \"VPCI\", \"IVR\", \"NTM\", \"XBIU\", \"EC\", \"HYR\", \"PIZJ\", \"OYH\", \"QI\", \"IP\", \"A\", \"VM\", \"EX\", \"VZ\", \"SEEUM\", \"GQ\", \"GLPS\", \"ZE\", \"PT\", \"DEP\", \"AEFLT\", \"I\", \"HAR\""], "answer_key_turn": ["get_available_stocks(sector='Automobile')"]}
+{"ev": "request", "t": 1797717440.367732, "chars_total": 13612, "chars_cached": 13205, "snapshot_chars": 12759, "cached_tail": "sages.\"}}, \"required\": [\"keyword\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"send_message\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: Send a message to a user.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"receiver_id\": {\"type\": \"string\", \"description\": \"User ID of the user to send the message to.\"}, \"message\": {\"type\": \"string\", \"description\": \"Message to be sent.\"}}, \"required\": [\"receiver_id\", \"message\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"view_messages_sent\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: View all historical messages sent by the current user.\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call>", "new_text": "<|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717440.3780875, "total": 3260, "cache": 3094, "processed": 3094, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717440.4518566, "mem_total_kb": 8255680, "mem_avail_kb": 4500656, "server_rss_kb": 5094064, "server_anon_kb": 3306784, "server_file_kb": 1787280, "peak_rss_kb": 5094064, "power_w": 5.9451, "ext5v_v": 5.09066, "temp_c": 62.8, "throttled": 0, "energy_j": 74.0}
+{"ev": "telemetry", "t": 1797717441.4524827, "mem_total_kb": 8255680, "mem_avail_kb": 4483312, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 7.3951, "ext5v_v": 5.0786, "temp_c": 66.1, "throttled": 0, "energy_j": 80.3}
+{"ev": "telemetry", "t": 1797717442.4548063, "mem_total_kb": 8255680, "mem_avail_kb": 4481008, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 7.8696, "ext5v_v": 5.092, "temp_c": 65.55, "throttled": 0, "energy_j": 87.78}
+{"ev": "telemetry", "t": 1797717443.4554443, "mem_total_kb": 8255680, "mem_avail_kb": 4478832, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 8.0225, "ext5v_v": 5.092, "temp_c": 65.0, "throttled": 0, "energy_j": 95.09}
+{"ev": "telemetry", "t": 1797717444.4560966, "mem_total_kb": 8255680, "mem_avail_kb": 4480720, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 7.8127, "ext5v_v": 5.1121, "temp_c": 65.55, "throttled": 0, "energy_j": 102.68}
+{"ev": "telemetry", "t": 1797717445.4590282, "mem_total_kb": 8255680, "mem_avail_kb": 4485824, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.9666, "ext5v_v": 5.09736, "temp_c": 65.55, "throttled": 0, "energy_j": 110.18}
+{"ev": "progress", "t": 1797717445.7590923, "total": 3260, "cache": 3094, "processed": 3260, "time_ms": 5380}
+{"ev": "token", "t": 1797717445.7595375, "text": "Here", "n": 1}
+{"ev": "token", "t": 1797717445.9645264, "text": " are", "n": 2}
+{"ev": "token", "t": 1797717446.1684427, "text": " the", "n": 3}
+{"ev": "token", "t": 1797717446.3721092, "text": " stocks", "n": 4}
+{"ev": "telemetry", "t": 1797717446.459783, "mem_total_kb": 8255680, "mem_avail_kb": 4488624, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 5.5567, "ext5v_v": 5.08396, "temp_c": 65.0, "throttled": 0, "energy_j": 116.73}
+{"ev": "token", "t": 1797717446.5804117, "text": " available", "n": 5}
+{"ev": "token", "t": 1797717446.7864454, "text": " in", "n": 6}
+{"ev": "token", "t": 1797717446.9921508, "text": " the", "n": 7}
+{"ev": "token", "t": 1797717447.1967468, "text": " Automobile", "n": 8}
+{"ev": "token", "t": 1797717447.4031582, "text": " sector", "n": 9}
+{"ev": "telemetry", "t": 1797717447.4614704, "mem_total_kb": 8255680, "mem_avail_kb": 4489856, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.252, "ext5v_v": 5.092, "temp_c": 66.1, "throttled": 0, "energy_j": 122.87}
+{"ev": "token", "t": 1797717447.8820808, "text": ":\n\n", "n": 10}
+{"ev": "token", "t": 1797717448.0889628, "text": "-", "n": 11}
+{"ev": "token", "t": 1797717448.2946837, "text": " T", "n": 12}
+{"ev": "telemetry", "t": 1797717448.4624407, "mem_total_kb": 8255680, "mem_avail_kb": 4494944, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 5.7526, "ext5v_v": 5.09468, "temp_c": 66.1, "throttled": 0, "energy_j": 129.16}
+{"ev": "token", "t": 1797717448.5007398, "text": "SL", "n": 13}
+{"ev": "token", "t": 1797717448.7064466, "text": "A", "n": 14}
+{"ev": "token", "t": 1797717448.9166539, "text": "\n", "n": 15}
+{"ev": "token", "t": 1797717449.1487834, "text": "-", "n": 16}
+{"ev": "token", "t": 1797717449.4082992, "text": " F", "n": 17}
+{"ev": "telemetry", "t": 1797717449.4650178, "mem_total_kb": 8255680, "mem_avail_kb": 4488064, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.2613, "ext5v_v": 5.11612, "temp_c": 65.55, "throttled": 0, "energy_j": 135.3}
+{"ev": "token", "t": 1797717449.6704566, "text": "\n", "n": 18}
+{"ev": "token", "t": 1797717449.9405599, "text": "-", "n": 19}
+{"ev": "token", "t": 1797717450.2059414, "text": " GM", "n": 20}
+{"ev": "telemetry", "t": 1797717450.4661655, "mem_total_kb": 8255680, "mem_avail_kb": 4480032, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.2145, "ext5v_v": 5.10138, "temp_c": 63.9, "throttled": 0, "energy_j": 141.56}
+{"ev": "token", "t": 1797717450.4664278, "text": "\n", "n": 21}
+{"ev": "token", "t": 1797717450.7307937, "text": "-", "n": 22}
+{"ev": "token", "t": 1797717450.9504406, "text": " UN", "n": 23}
+{"ev": "token", "t": 1797717451.1505153, "text": "UG", "n": 24}
+{"ev": "token", "t": 1797717451.3538613, "text": "J", "n": 25}
+{"ev": "telemetry", "t": 1797717451.4674268, "mem_total_kb": 8255680, "mem_avail_kb": 4480448, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.1307, "ext5v_v": 5.10138, "temp_c": 63.35, "throttled": 0, "energy_j": 147.43}
+{"ev": "token", "t": 1797717451.5583851, "text": "\n", "n": 26}
+{"ev": "token", "t": 1797717451.7623358, "text": "-", "n": 27}
+{"ev": "token", "t": 1797717451.9659238, "text": " B", "n": 28}
+{"ev": "token", "t": 1797717452.1699426, "text": "VO", "n": 29}
+{"ev": "token", "t": 1797717452.3738213, "text": "\n", "n": 30}
+{"ev": "telemetry", "t": 1797717452.470745, "mem_total_kb": 8255680, "mem_avail_kb": 4481568, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.1965, "ext5v_v": 5.09468, "temp_c": 64.45, "throttled": 0, "energy_j": 153.55}
+{"ev": "token", "t": 1797717452.5782516, "text": "-", "n": 31}
+{"ev": "token", "t": 1797717452.782423, "text": " OG", "n": 32}
+{"ev": "token", "t": 1797717452.9865377, "text": "\n", "n": 33}
+{"ev": "token", "t": 1797717453.1897914, "text": "-", "n": 34}
+{"ev": "token", "t": 1797717453.3939216, "text": " Q", "n": 35}
+{"ev": "telemetry", "t": 1797717453.4728143, "mem_total_kb": 8255680, "mem_avail_kb": 4487536, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.3183, "ext5v_v": 5.10272, "temp_c": 65.0, "throttled": 0, "energy_j": 160.95}
+{"ev": "token", "t": 1797717453.5980453, "text": "MQ", "n": 36}
+{"ev": "token", "t": 1797717453.8016574, "text": "Q", "n": 37}
+{"ev": "token", "t": 1797717454.0043995, "text": "H", "n": 38}
+{"ev": "telemetry", "t": 1797717454.4749105, "mem_total_kb": 8255680, "mem_avail_kb": 4490128, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.8031, "ext5v_v": 5.08798, "temp_c": 64.45, "throttled": 0, "energy_j": 167.32}
+{"ev": "token", "t": 1797717454.4832392, "text": "\n", "n": 39}
+{"ev": "token", "t": 1797717454.688166, "text": "-", "n": 40}
+{"ev": "token", "t": 1797717454.8912735, "text": " CP", "n": 41}
+{"ev": "token", "t": 1797717455.0953395, "text": "\n", "n": 42}
+{"ev": "token", "t": 1797717455.2990494, "text": "-", "n": 43}
+{"ev": "telemetry", "t": 1797717455.4769583, "mem_total_kb": 8255680, "mem_avail_kb": 4492240, "server_rss_kb": 5110976, "server_anon_kb": 3323696, "server_file_kb": 1787280, "peak_rss_kb": 5110976, "power_w": 6.3409, "ext5v_v": 5.09066, "temp_c": 65.0, "throttled": 0, "energy_j": 173.52}
+{"ev": "token", "t": 1797717455.5029044, "text": " N", "n": 44}
+{"ev": "token", "t": 1797717455.7070909, "text": "PI", "n": 45}
+{"ev": "token", "t": 1797717455.910532, "text": "GW", "n": 46}
+{"ev": "token", "t": 1797717456.1141627, "text": "\n", "n": 47}
+{"ev": "token", "t": 1797717456.3171875, "text": "-", "n": 48}
+{"ev": "step", "t": 1797717456.3178077, "attempt": "20261220_025701", "task": "demo_02", "turn": 1, "step": 1, "kind": "answer", "prompt_tokens": 3260, "prompt_processed": 166, "prompt_cached": 3094, "generated": 48, "prefill_ms": 5381.654, "decode_ms": 10557.574, "render_ms": 9.8, "tool_ms": 0.0, "latency_ms": 15959.89, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "limit", "truncated": false, "continued": false, "output": "Here are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-", "t_start": 1797717440.3578284, "t_end": 1797717456.317723, "calls": [], "tool_outputs": [], "answer_key_turn": ["get_available_stocks(sector='Automobile')"]}
+{"ev": "turn", "t": 1797717456.3178627, "turn": 2, "user": "Among TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?"}
+{"ev": "request", "t": 1797717456.328357, "chars_total": 13873, "chars_cached": 13726, "snapshot_chars": 12759, "cached_tail": "function\", \"function\": {\"name\": \"view_messages_sent\", \"description\": \"This tool belongs to the Message API, which is used to manage user interactions in a workspace. Tool description: View all historical messages sent by the current user.\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-", "new_text": "<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717456.338858, "total": 3349, "cache": 3307, "processed": 3307, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717456.47781, "mem_total_kb": 8255680, "mem_avail_kb": 4497056, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 7.474, "ext5v_v": 5.11344, "temp_c": 65.0, "throttled": 0, "energy_j": 179.82}
+{"ev": "telemetry", "t": 1797717457.478421, "mem_total_kb": 8255680, "mem_avail_kb": 4496288, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 7.2188, "ext5v_v": 5.11344, "temp_c": 65.0, "throttled": 0, "energy_j": 187.01}
+{"ev": "progress", "t": 1797717457.8903153, "total": 3349, "cache": 3307, "processed": 3349, "time_ms": 1551}
+{"ev": "token", "t": 1797717457.8908107, "text": "<tool_call>", "n": 1}
+{"ev": "token", "t": 1797717458.382073, "text": "\n", "n": 2}
+{"ev": "token", "t": 1797717458.3825204, "text": "{\"", "n": 3}
+{"ev": "token", "t": 1797717458.382831, "text": "name", "n": 4}
+{"ev": "token", "t": 1797717458.3831053, "text": "\":", "n": 5}
+{"ev": "token", "t": 1797717458.3832226, "text": " \"", "n": 6}
+{"ev": "token", "t": 1797717458.383363, "text": "filter", "n": 7}
+{"ev": "telemetry", "t": 1797717458.4796057, "mem_total_kb": 8255680, "mem_avail_kb": 4497248, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 7.7988, "ext5v_v": 5.08128, "temp_c": 65.55, "throttled": 0, "energy_j": 194.0}
+{"ev": "token", "t": 1797717458.877165, "text": "_st", "n": 8}
+{"ev": "token", "t": 1797717458.8779294, "text": "ocks", "n": 9}
+{"ev": "token", "t": 1797717458.878507, "text": "_by", "n": 10}
+{"ev": "token", "t": 1797717458.878985, "text": "_price", "n": 11}
+{"ev": "token", "t": 1797717458.8794158, "text": "\",", "n": 12}
+{"ev": "token", "t": 1797717458.8795996, "text": " \"", "n": 13}
+{"ev": "token", "t": 1797717458.8797524, "text": "arguments", "n": 14}
+{"ev": "token", "t": 1797717459.366568, "text": "\":", "n": 15}
+{"ev": "token", "t": 1797717459.3672912, "text": " {\"", "n": 16}
+{"ev": "token", "t": 1797717459.3678353, "text": "stocks", "n": 17}
+{"ev": "telemetry", "t": 1797717459.481859, "mem_total_kb": 8255680, "mem_avail_kb": 4497968, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 7.6172, "ext5v_v": 5.11612, "temp_c": 65.55, "throttled": 0, "energy_j": 201.25}
+{"ev": "token", "t": 1797717459.8566577, "text": "\":", "n": 18}
+{"ev": "token", "t": 1797717459.8567958, "text": " [\"", "n": 19}
+{"ev": "token", "t": 1797717460.0660756, "text": "T", "n": 20}
+{"ev": "telemetry", "t": 1797717460.4839113, "mem_total_kb": 8255680, "mem_avail_kb": 4500800, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 6.1737, "ext5v_v": 5.11344, "temp_c": 65.0, "throttled": 0, "energy_j": 207.84}
+{"ev": "token", "t": 1797717460.5564976, "text": "SL", "n": 21}
+{"ev": "token", "t": 1797717460.556666, "text": "A", "n": 22}
+{"ev": "token", "t": 1797717460.5567126, "text": "\",", "n": 23}
+{"ev": "token", "t": 1797717460.556744, "text": " \"", "n": 24}
+{"ev": "token", "t": 1797717460.556772, "text": "NV", "n": 25}
+{"ev": "token", "t": 1797717460.7659886, "text": "DA", "n": 26}
+{"ev": "token", "t": 1797717460.9745355, "text": "\",", "n": 27}
+{"ev": "token", "t": 1797717461.1827033, "text": " \"", "n": 28}
+{"ev": "token", "t": 1797717461.390805, "text": "SY", "n": 29}
+{"ev": "telemetry", "t": 1797717461.485802, "mem_total_kb": 8255680, "mem_avail_kb": 4504480, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 6.1114, "ext5v_v": 5.09468, "temp_c": 64.45, "throttled": 0, "energy_j": 214.09}
+{"ev": "token", "t": 1797717461.600152, "text": "NX", "n": 30}
+{"ev": "token", "t": 1797717461.8082001, "text": "\",", "n": 31}
+{"ev": "token", "t": 1797717462.016483, "text": " \"", "n": 32}
+{"ev": "token", "t": 1797717462.224603, "text": "NE", "n": 33}
+{"ev": "token", "t": 1797717462.43296, "text": "PT", "n": 34}
+{"ev": "telemetry", "t": 1797717462.4867954, "mem_total_kb": 8255680, "mem_avail_kb": 4504512, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 6.3441, "ext5v_v": 5.0987, "temp_c": 65.0, "throttled": 0, "energy_j": 220.33}
+{"ev": "token", "t": 1797717462.6412857, "text": "\"],", "n": 35}
+{"ev": "telemetry", "t": 1797717463.4876354, "mem_total_kb": 8255680, "mem_avail_kb": 4504848, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 6.3441, "ext5v_v": 5.0987, "temp_c": 65.0, "throttled": 0, "energy_j": 220.33}
+{"ev": "token", "t": 1797717464.1413672, "text": " \"", "n": 36}
+{"ev": "token", "t": 1797717464.1426039, "text": "min", "n": 37}
+{"ev": "token", "t": 1797717464.1428263, "text": "_price", "n": 38}
+{"ev": "token", "t": 1797717464.1429212, "text": "\":", "n": 39}
+{"ev": "token", "t": 1797717464.2479596, "text": " ", "n": 40}
+{"ev": "token", "t": 1797717464.4562614, "text": "1", "n": 41}
+{"ev": "token", "t": 1797717464.6637783, "text": "0", "n": 42}
+{"ev": "token", "t": 1797717465.116886, "text": "0", "n": 43}
+{"ev": "token", "t": 1797717465.1171286, "text": ",", "n": 44}
+{"ev": "telemetry", "t": 1797717465.1439085, "mem_total_kb": 8255680, "mem_avail_kb": 4510400, "server_rss_kb": 5111392, "server_anon_kb": 3324112, "server_file_kb": 1787280, "peak_rss_kb": 5111392, "power_w": 7.9869, "ext5v_v": 5.07324, "temp_c": 66.1, "throttled": 0, "energy_j": 236.82}
+{"ev": "token", "t": 1797717465.3272483, "text": " \"", "n": 45}
+{"ev": "token", "t": 1797717465.5355906, "text": "max", "n": 46}
+{"ev": "token", "t": 1797717465.7447655, "text": "_price", "n": 47}
+{"ev": "token", "t": 1797717465.9530149, "text": "\":", "n": 48}
+{"ev": "request", "t": 1797717465.95371, "chars_total": 14008, "chars_cached": 14008, "snapshot_chars": 12759, "cached_tail": "ies\": {}, \"required\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\":", "new_text": "", "n_predict": 464, "continuation": true}
+{"ev": "progress", "t": 1797717465.9645371, "total": 3397, "cache": 3396, "processed": 3396, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717466.1479135, "mem_total_kb": 8255680, "mem_avail_kb": 4510912, "server_rss_kb": 5111424, "server_anon_kb": 3324144, "server_file_kb": 1787280, "peak_rss_kb": 5111424, "power_w": 6.4217, "ext5v_v": 5.13488, "temp_c": 66.1, "throttled": 0, "energy_j": 242.69}
+{"ev": "progress", "t": 1797717466.1736968, "total": 3397, "cache": 3396, "processed": 3397, "time_ms": 209}
+{"ev": "token", "t": 1797717466.1742032, "text": " ", "n": 1}
+{"ev": "token", "t": 1797717466.6637647, "text": "5", "n": 2}
+{"ev": "token", "t": 1797717466.873469, "text": "0", "n": 3}
+{"ev": "token", "t": 1797717467.0815191, "text": "0", "n": 4}
+{"ev": "telemetry", "t": 1797717467.1496527, "mem_total_kb": 8255680, "mem_avail_kb": 4513296, "server_rss_kb": 5111424, "server_anon_kb": 3324144, "server_file_kb": 1787280, "peak_rss_kb": 5111424, "power_w": 6.3345, "ext5v_v": 5.09334, "temp_c": 65.0, "throttled": 0, "energy_j": 249.29}
+{"ev": "token", "t": 1797717467.5730336, "text": "}}\n", "n": 5}
+{"ev": "token", "t": 1797717467.7821348, "text": "</tool_call>", "n": 6}
+{"ev": "step", "t": 1797717467.9917066, "attempt": "20261220_025701", "task": "demo_02", "turn": 2, "step": 0, "kind": "calls", "prompt_tokens": 3349, "prompt_processed": 43, "prompt_cached": 3307, "generated": 55, "prefill_ms": 1762.1, "decode_ms": 9878.453, "render_ms": 10.34, "tool_ms": 0.28, "latency_ms": 11673.25, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [37], "tool_chars_shown": [37], "filtered": [[]], "stop_type": "eos", "truncated": false, "continued": true, "output": "<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call>", "t_start": 1797717456.3178802, "t_end": 1797717467.9911294, "calls": [{"name": "filter_stocks_by_price", "args": {"stocks": ["TSLA", "NVDA", "SYNX", "NEPT"], "min_price": 100, "max_price": 500}, "valid": true, "errors": [], "key": "match"}], "tool_outputs": ["{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}"], "answer_key_turn": ["filter_stocks_by_price(stocks=['TSLA', 'NVDA', 'SYNX', 'NEPT'], min_price=100.0, max_price=500.0)"]}
+{"ev": "request", "t": 1797717468.0030768, "chars_total": 14177, "chars_cached": 14027, "snapshot_chars": 12759, "cached_tail": "\": []}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call>", "new_text": "<|im_end|>\n<|im_start|>user\n<tool_response>\n{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717468.013674, "total": 3433, "cache": 3403, "processed": 3403, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717468.1511319, "mem_total_kb": 8255680, "mem_avail_kb": 4511392, "server_rss_kb": 5111472, "server_anon_kb": 3324192, "server_file_kb": 1787280, "peak_rss_kb": 5111472, "power_w": 6.1625, "ext5v_v": 5.09066, "temp_c": 65.55, "throttled": 0, "energy_j": 255.87}
+{"ev": "progress", "t": 1797717469.1444361, "total": 3433, "cache": 3403, "processed": 3433, "time_ms": 1130}
+{"ev": "token", "t": 1797717469.1448941, "text": "The", "n": 1}
+{"ev": "telemetry", "t": 1797717469.1547558, "mem_total_kb": 8255680, "mem_avail_kb": 4508992, "server_rss_kb": 5111472, "server_anon_kb": 3324192, "server_file_kb": 1787280, "peak_rss_kb": 5111472, "power_w": 6.1304, "ext5v_v": 5.07056, "temp_c": 67.2, "throttled": 0, "energy_j": 262.12}
+{"ev": "token", "t": 1797717469.3546507, "text": " stocks", "n": 2}
+{"ev": "token", "t": 1797717469.5638313, "text": " that", "n": 3}
+{"ev": "token", "t": 1797717469.7724252, "text": " trade", "n": 4}
+{"ev": "token", "t": 1797717469.9809313, "text": " between", "n": 5}
+{"ev": "telemetry", "t": 1797717470.1565077, "mem_total_kb": 8255680, "mem_avail_kb": 4506032, "server_rss_kb": 5111472, "server_anon_kb": 3324192, "server_file_kb": 1787280, "peak_rss_kb": 5111472, "power_w": 6.3328, "ext5v_v": 5.092, "temp_c": 66.1, "throttled": 0, "energy_j": 268.15}
+{"ev": "token", "t": 1797717470.1902173, "text": " $", "n": 6}
+{"ev": "token", "t": 1797717470.681233, "text": "1", "n": 7}
+{"ev": "token", "t": 1797717470.6813848, "text": "0", "n": 8}
+{"ev": "token", "t": 1797717470.6814303, "text": "0", "n": 9}
+{"ev": "token", "t": 1797717470.6814628, "text": " and", "n": 10}
+{"ev": "token", "t": 1797717470.6814919, "text": " $", "n": 11}
+{"ev": "token", "t": 1797717470.6815178, "text": "5", "n": 12}
+{"ev": "token", "t": 1797717470.6815414, "text": "0", "n": 13}
+{"ev": "token", "t": 1797717470.681565, "text": "0", "n": 14}
+{"ev": "token", "t": 1797717470.681587, "text": " are", "n": 15}
+{"ev": "token", "t": 1797717470.8900087, "text": ":\n\n", "n": 16}
+{"ev": "token", "t": 1797717471.0982072, "text": "-", "n": 17}
+{"ev": "telemetry", "t": 1797717471.1578329, "mem_total_kb": 8255680, "mem_avail_kb": 4505792, "server_rss_kb": 5111472, "server_anon_kb": 3324192, "server_file_kb": 1787280, "peak_rss_kb": 5111472, "power_w": 5.9992, "ext5v_v": 5.10138, "temp_c": 65.55, "throttled": 0, "energy_j": 274.66}
+{"ev": "token", "t": 1797717471.305968, "text": " NV", "n": 18}
+{"ev": "token", "t": 1797717471.5144653, "text": "DA", "n": 19}
+{"ev": "token", "t": 1797717471.7235134, "text": "\n", "n": 20}
+{"ev": "token", "t": 1797717471.935281, "text": "-", "n": 21}
+{"ev": "telemetry", "t": 1797717472.1598227, "mem_total_kb": 8255680, "mem_avail_kb": 4500272, "server_rss_kb": 5111472, "server_anon_kb": 3324192, "server_file_kb": 1787280, "peak_rss_kb": 5111472, "power_w": 6.9297, "ext5v_v": 5.09066, "temp_c": 66.65, "throttled": 0, "energy_j": 280.77}
+{"ev": "token", "t": 1797717472.1630492, "text": " SY", "n": 22}
+{"ev": "token", "t": 1797717472.3866987, "text": "NX", "n": 23}
+{"ev": "step", "t": 1797717472.5961924, "attempt": "20261220_025701", "task": "demo_02", "turn": 2, "step": 1, "kind": "answer", "prompt_tokens": 3433, "prompt_processed": 30, "prompt_cached": 3403, "generated": 24, "prefill_ms": 1131.412, "decode_ms": 3450.577, "render_ms": 11.06, "tool_ms": 0.0, "latency_ms": 4604.24, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "eos", "truncated": false, "continued": false, "output": "The stocks that trade between $100 and $500 are:\n\n- NVDA\n- SYNX", "t_start": 1797717467.9918566, "t_end": 1797717472.5960925, "calls": [], "tool_outputs": [], "answer_key_turn": ["filter_stocks_by_price(stocks=['TSLA', 'NVDA', 'SYNX', 'NEPT'], min_price=100.0, max_price=500.0)"]}
+{"ev": "turn", "t": 1797717472.5962553, "turn": 3, "user": "Add those to my watchlist."}
+{"ev": "request", "t": 1797717472.6079917, "chars_total": 14346, "chars_cached": 14240, "snapshot_chars": 12759, "cached_tail": "ol_call><|im_end|>\n<|im_start|>user\nWhat's my account balance right now?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nTo check your account balance, I need to log in to your trading account first. Could you please provide your username and password?<|im_end|>\n<|im_start|>user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe stocks that trade between $100 and $500 are:\n\n- NVDA\n- SYNX", "new_text": "<|im_end|>\n<|im_start|>user\nAdd those to my watchlist.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717472.6186976, "total": 3477, "cache": 3456, "processed": 3456, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717473.161169, "mem_total_kb": 8255680, "mem_avail_kb": 4498496, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 6.9834, "ext5v_v": 5.12416, "temp_c": 66.1, "throttled": 0, "energy_j": 287.0}
+{"ev": "progress", "t": 1797717473.4289007, "total": 3477, "cache": 3456, "processed": 3477, "time_ms": 810}
+{"ev": "token", "t": 1797717473.4293423, "text": "<tool_call>", "n": 1}
+{"ev": "token", "t": 1797717473.919392, "text": "\n", "n": 2}
+{"ev": "token", "t": 1797717473.919765, "text": "{\"", "n": 3}
+{"ev": "token", "t": 1797717473.9200299, "text": "name", "n": 4}
+{"ev": "token", "t": 1797717473.9202938, "text": "\":", "n": 5}
+{"ev": "token", "t": 1797717473.9204755, "text": " \"", "n": 6}
+{"ev": "token", "t": 1797717473.9205832, "text": "add", "n": 7}
+{"ev": "telemetry", "t": 1797717474.1617851, "mem_total_kb": 8255680, "mem_avail_kb": 4498496, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 6.795, "ext5v_v": 5.10004, "temp_c": 67.2, "throttled": 0, "energy_j": 294.34}
+{"ev": "token", "t": 1797717474.4131618, "text": "_to", "n": 8}
+{"ev": "token", "t": 1797717474.9057338, "text": "_watch", "n": 9}
+{"ev": "token", "t": 1797717474.9061155, "text": "list", "n": 10}
+{"ev": "token", "t": 1797717474.9064407, "text": "\",", "n": 11}
+{"ev": "token", "t": 1797717474.9067667, "text": " \"", "n": 12}
+{"ev": "token", "t": 1797717474.906882, "text": "arguments", "n": 13}
+{"ev": "telemetry", "t": 1797717475.1629384, "mem_total_kb": 8255680, "mem_avail_kb": 4498976, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 7.6783, "ext5v_v": 5.07994, "temp_c": 67.2, "throttled": 0, "energy_j": 301.08}
+{"ev": "token", "t": 1797717475.3949153, "text": "\":", "n": 14}
+{"ev": "token", "t": 1797717475.3956697, "text": " {\"", "n": 15}
+{"ev": "token", "t": 1797717475.3962202, "text": "stock", "n": 16}
+{"ev": "token", "t": 1797717475.8837328, "text": "\":", "n": 17}
+{"ev": "token", "t": 1797717475.8838675, "text": " \"", "n": 18}
+{"ev": "token", "t": 1797717476.091921, "text": "NV", "n": 19}
+{"ev": "telemetry", "t": 1797717476.165409, "mem_total_kb": 8255680, "mem_avail_kb": 4503008, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 6.3079, "ext5v_v": 5.0853, "temp_c": 66.65, "throttled": 0, "energy_j": 308.84}
+{"ev": "token", "t": 1797717476.2996798, "text": "DA", "n": 20}
+{"ev": "token", "t": 1797717476.789099, "text": "\"}}\n", "n": 21}
+{"ev": "token", "t": 1797717476.9977102, "text": "</tool_call>", "n": 22}
+{"ev": "telemetry", "t": 1797717477.1659684, "mem_total_kb": 8255680, "mem_avail_kb": 4503536, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 6.1115, "ext5v_v": 5.09066, "temp_c": 64.45, "throttled": 0, "energy_j": 315.42}
+{"ev": "token", "t": 1797717477.205053, "text": "\n", "n": 23}
+{"ev": "token", "t": 1797717477.4124932, "text": "<tool_call>", "n": 24}
+{"ev": "token", "t": 1797717477.6196015, "text": "\n", "n": 25}
+{"ev": "token", "t": 1797717477.8271084, "text": "{\"", "n": 26}
+{"ev": "telemetry", "t": 1797717478.1665895, "mem_total_kb": 8255680, "mem_avail_kb": 4503712, "server_rss_kb": 5111552, "server_anon_kb": 3324272, "server_file_kb": 1787280, "peak_rss_kb": 5111552, "power_w": 7.3771, "ext5v_v": 5.06788, "temp_c": 65.55, "throttled": 0, "energy_j": 321.85}
+{"ev": "token", "t": 1797717478.3195474, "text": "name", "n": 27}
+{"ev": "token", "t": 1797717479.8302913, "text": "\":", "n": 28}
+{"ev": "token", "t": 1797717479.8303597, "text": " \"", "n": 29}
+{"ev": "token", "t": 1797717479.8304117, "text": "add", "n": 30}
+{"ev": "token", "t": 1797717479.8304415, "text": "_to", "n": 31}
+{"ev": "token", "t": 1797717479.8304691, "text": "_watch", "n": 32}
+{"ev": "token", "t": 1797717479.8304965, "text": "list", "n": 33}
+{"ev": "token", "t": 1797717479.8305228, "text": "\",", "n": 34}
+{"ev": "token", "t": 1797717479.8305466, "text": " \"", "n": 35}
+{"ev": "token", "t": 1797717479.8305695, "text": "arguments", "n": 36}
+{"ev": "token", "t": 1797717479.8305933, "text": "\":", "n": 37}
+{"ev": "token", "t": 1797717479.8306198, "text": " {\"", "n": 38}
+{"ev": "token", "t": 1797717479.8306468, "text": "stock", "n": 39}
+{"ev": "token", "t": 1797717479.8306754, "text": "\":", "n": 40}
+{"ev": "token", "t": 1797717479.8307033, "text": " \"", "n": 41}
+{"ev": "token", "t": 1797717479.830733, "text": "SY", "n": 42}
+{"ev": "token", "t": 1797717479.8307567, "text": "NX", "n": 43}
+{"ev": "token", "t": 1797717479.8307817, "text": "\"}}\n", "n": 44}
+{"ev": "token", "t": 1797717479.830806, "text": "</tool_call>", "n": 45}
+{"ev": "step", "t": 1797717479.8317616, "attempt": "20261220_025701", "task": "demo_02", "turn": 3, "step": 0, "kind": "calls", "prompt_tokens": 3477, "prompt_processed": 21, "prompt_cached": 3456, "generated": 46, "prefill_ms": 810.816, "decode_ms": 6376.159, "render_ms": 11.54, "tool_ms": 0.33, "latency_ms": 7234.85, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [31, 39], "tool_chars_shown": [31, 39], "filtered": [[], []], "stop_type": "eos", "truncated": false, "continued": false, "output": "<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"NVDA\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"SYNX\"}}\n</tool_call>", "t_start": 1797717472.5962725, "t_end": 1797717479.8311212, "calls": [{"name": "add_to_watchlist", "args": {"stock": "NVDA"}, "valid": true, "errors": [], "key": "match"}, {"name": "add_to_watchlist", "args": {"stock": "SYNX"}, "valid": true, "errors": [], "key": "match"}], "tool_outputs": ["{\"watchlist\": [\"NVDA\", \"OMEG\"]}", "{\"watchlist\": [\"NVDA\", \"OMEG\", \"SYNX\"]}"], "answer_key_turn": ["add_to_watchlist(stock='NVDA')", "add_to_watchlist(stock='SYNX')"]}
+{"ev": "request", "t": 1797717479.844723, "chars_total": 14734, "chars_cached": 14517, "snapshot_chars": 12759, "cached_tail": ">user\nList the Automobile sector stocks.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_available_stocks\", \"arguments\": {\"sector\": \"Automobile\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"stock_list\": [\"TSLA\", \"F\", \"GM\", \"TSLA\", \"F\", \"GM\", \"UNUGJ\", \"BVO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe stocks that trade between $100 and $500 are:\n\n- NVDA\n- SYNX<|im_end|>\n<|im_start|>user\nAdd those to my watchlist.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"NVDA\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"SYNX\"}}\n</tool_call>", "new_text": "<|im_end|>\n<|im_start|>user\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\"]}\n</tool_response>\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717479.8557246, "total": 3571, "cache": 3522, "processed": 3522, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717480.8316698, "mem_total_kb": 8255680, "mem_avail_kb": 4506832, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.8916, "ext5v_v": 5.07324, "temp_c": 63.9, "throttled": 0, "energy_j": 336.59}
+{"ev": "progress", "t": 1797717481.6025777, "total": 3571, "cache": 3522, "processed": 3571, "time_ms": 1746}
+{"ev": "token", "t": 1797717481.6030378, "text": "Your", "n": 1}
+{"ev": "token", "t": 1797717481.8121228, "text": " watch", "n": 2}
+{"ev": "telemetry", "t": 1797717481.833018, "mem_total_kb": 8255680, "mem_avail_kb": 4507312, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.1509, "ext5v_v": 5.09602, "temp_c": 65.0, "throttled": 0, "energy_j": 343.08}
+{"ev": "token", "t": 1797717482.020811, "text": "list", "n": 3}
+{"ev": "token", "t": 1797717482.2297351, "text": " has", "n": 4}
+{"ev": "token", "t": 1797717482.438018, "text": " been", "n": 5}
+{"ev": "token", "t": 1797717482.6467571, "text": " updated", "n": 6}
+{"ev": "telemetry", "t": 1797717482.834969, "mem_total_kb": 8255680, "mem_avail_kb": 4509952, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.3894, "ext5v_v": 5.092, "temp_c": 63.9, "throttled": 0, "energy_j": 349.34}
+{"ev": "token", "t": 1797717482.854736, "text": " with", "n": 7}
+{"ev": "token", "t": 1797717483.0627837, "text": " the", "n": 8}
+{"ev": "token", "t": 1797717483.2713177, "text": " following", "n": 9}
+{"ev": "token", "t": 1797717483.479791, "text": " stocks", "n": 10}
+{"ev": "token", "t": 1797717483.6874852, "text": ":\n\n", "n": 11}
+{"ev": "telemetry", "t": 1797717483.8370378, "mem_total_kb": 8255680, "mem_avail_kb": 4511232, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.3112, "ext5v_v": 5.08664, "temp_c": 64.45, "throttled": 0, "energy_j": 355.52}
+{"ev": "token", "t": 1797717483.8952928, "text": "-", "n": 12}
+{"ev": "token", "t": 1797717484.102703, "text": " NV", "n": 13}
+{"ev": "token", "t": 1797717484.6056755, "text": "DA", "n": 14}
+{"ev": "token", "t": 1797717484.60584, "text": "\n", "n": 15}
+{"ev": "token", "t": 1797717484.6058831, "text": "-", "n": 16}
+{"ev": "token", "t": 1797717484.6059148, "text": " O", "n": 17}
+{"ev": "token", "t": 1797717484.8185067, "text": "ME", "n": 18}
+{"ev": "telemetry", "t": 1797717484.8389683, "mem_total_kb": 8255680, "mem_avail_kb": 4511904, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.1654, "ext5v_v": 5.10272, "temp_c": 64.45, "throttled": 0, "energy_j": 361.95}
+{"ev": "token", "t": 1797717485.0311368, "text": "G", "n": 19}
+{"ev": "token", "t": 1797717485.2421482, "text": "\n", "n": 20}
+{"ev": "token", "t": 1797717485.452201, "text": "-", "n": 21}
+{"ev": "token", "t": 1797717485.663476, "text": " SY", "n": 22}
+{"ev": "telemetry", "t": 1797717485.843973, "mem_total_kb": 8255680, "mem_avail_kb": 4507408, "server_rss_kb": 5111984, "server_anon_kb": 3324704, "server_file_kb": 1787280, "peak_rss_kb": 5111984, "power_w": 6.4466, "ext5v_v": 5.09736, "temp_c": 64.45, "throttled": 0, "energy_j": 368.3}
+{"ev": "token", "t": 1797717486.165013, "text": "NX", "n": 23}
+{"ev": "step", "t": 1797717486.1658375, "attempt": "20261220_025701", "task": "demo_02", "turn": 3, "step": 1, "kind": "answer", "prompt_tokens": 3571, "prompt_processed": 49, "prompt_cached": 3522, "generated": 24, "prefill_ms": 1747.505, "decode_ms": 4561.85, "render_ms": 12.7, "tool_ms": 0.0, "latency_ms": 6333.92, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "eos", "truncated": false, "continued": false, "output": "Your watchlist has been updated with the following stocks:\n\n- NVDA\n- OMEG\n- SYNX", "t_start": 1797717479.831824, "t_end": 1797717486.1657465, "calls": [], "tool_outputs": [], "answer_key_turn": ["add_to_watchlist(stock='NVDA')", "add_to_watchlist(stock='SYNX')"]}
+{"ev": "turn", "t": 1797717486.1658947, "turn": 4, "user": "Show me the details of order 12345."}
+{"ev": "request", "t": 1797717486.1792762, "chars_total": 14929, "chars_cached": 14814, "snapshot_chars": 12759, "cached_tail": "VO\", \"OG\", \"QMQQH\", \"CP\", \"NPIGW\", \"V\", \"TKVI\", \"JY\", \"JWLLW\", \"GEB\", \"C\", \"XX\", \"OSI\", \"RDGUA\", \"FXM\", \"ZXFWC\", \"U\", \"YZ\", \"HYMU\", \"OLD\", \"FBCI\", \"K\", \"... 971 more items omitted (list has 1003 items) ...\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe stocks that trade between $100 and $500 are:\n\n- NVDA\n- SYNX<|im_end|>\n<|im_start|>user\nAdd those to my watchlist.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"NVDA\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"SYNX\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\"]}\n</tool_response>\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nYour watchlist has been updated with the following stocks:\n\n- NVDA\n- OMEG\n- SYNX", "new_text": "<|im_end|>\n<|im_start|>user\nShow me the details of order 12345.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717486.1902645, "total": 3621, "cache": 3594, "processed": 3594, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717486.8469832, "mem_total_kb": 8255680, "mem_avail_kb": 4506400, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 6.2769, "ext5v_v": 5.1121, "temp_c": 65.55, "throttled": 0, "energy_j": 374.51}
+{"ev": "progress", "t": 1797717487.3130846, "total": 3621, "cache": 3594, "processed": 3621, "time_ms": 1122}
+{"ev": "token", "t": 1797717487.3132424, "text": "<tool_call>", "n": 1}
+{"ev": "token", "t": 1797717487.8168228, "text": "\n", "n": 2}
+{"ev": "token", "t": 1797717487.8172572, "text": "{\"", "n": 3}
+{"ev": "token", "t": 1797717487.8176425, "text": "name", "n": 4}
+{"ev": "token", "t": 1797717487.8178732, "text": "\":", "n": 5}
+{"ev": "token", "t": 1797717487.8179963, "text": " \"", "n": 6}
+{"ev": "token", "t": 1797717487.8181317, "text": "get", "n": 7}
+{"ev": "telemetry", "t": 1797717487.8479738, "mem_total_kb": 8255680, "mem_avail_kb": 4499168, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 6.4538, "ext5v_v": 5.09602, "temp_c": 66.65, "throttled": 0, "energy_j": 380.94}
+{"ev": "token", "t": 1797717488.31961, "text": "_order", "n": 8}
+{"ev": "token", "t": 1797717488.8203402, "text": "_details", "n": 9}
+{"ev": "telemetry", "t": 1797717488.8489912, "mem_total_kb": 8255680, "mem_avail_kb": 4499136, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 7.9217, "ext5v_v": 5.1054, "temp_c": 66.1, "throttled": 0, "energy_j": 387.65}
+{"ev": "token", "t": 1797717489.3239875, "text": "\",", "n": 10}
+{"ev": "token", "t": 1797717489.3243973, "text": " \"", "n": 11}
+{"ev": "token", "t": 1797717489.3246799, "text": "arguments", "n": 12}
+{"ev": "token", "t": 1797717489.826508, "text": "\":", "n": 13}
+{"ev": "token", "t": 1797717489.8273273, "text": " {\"", "n": 14}
+{"ev": "token", "t": 1797717489.8279076, "text": "order", "n": 15}
+{"ev": "telemetry", "t": 1797717489.8495393, "mem_total_kb": 8255680, "mem_avail_kb": 4500784, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 6.2025, "ext5v_v": 5.0987, "temp_c": 67.75, "throttled": 0, "energy_j": 394.23}
+{"ev": "token", "t": 1797717490.3302665, "text": "_id", "n": 16}
+{"ev": "token", "t": 1797717490.8320255, "text": "\":", "n": 17}
+{"ev": "token", "t": 1797717490.8321579, "text": " ", "n": 18}
+{"ev": "telemetry", "t": 1797717490.8519888, "mem_total_kb": 8255680, "mem_avail_kb": 4502912, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 6.7506, "ext5v_v": 5.09736, "temp_c": 66.65, "throttled": 0, "energy_j": 400.82}
+{"ev": "token", "t": 1797717491.0470917, "text": "1", "n": 19}
+{"ev": "token", "t": 1797717491.5503201, "text": "2", "n": 20}
+{"ev": "telemetry", "t": 1797717491.8534052, "mem_total_kb": 8255680, "mem_avail_kb": 4504512, "server_rss_kb": 5112016, "server_anon_kb": 3324736, "server_file_kb": 1787280, "peak_rss_kb": 5112016, "power_w": 7.7289, "ext5v_v": 5.11344, "temp_c": 65.55, "throttled": 0, "energy_j": 407.47}
+{"ev": "token", "t": 1797717492.0527625, "text": "3", "n": 21}
+{"ev": "token", "t": 1797717492.0529165, "text": "4", "n": 22}
+{"ev": "token", "t": 1797717492.0529585, "text": "5", "n": 23}
+{"ev": "token", "t": 1797717492.0529852, "text": "}}\n", "n": 24}
+{"ev": "token", "t": 1797717492.2671318, "text": "</tool_call>", "n": 25}
+{"ev": "step", "t": 1797717492.4821532, "attempt": "20261220_025701", "task": "demo_02", "turn": 4, "step": 0, "kind": "calls", "prompt_tokens": 3621, "prompt_processed": 27, "prompt_cached": 3594, "generated": 26, "prefill_ms": 1122.878, "decode_ms": 5167.368, "render_ms": 13.15, "tool_ms": 0.34, "latency_ms": 6315.06, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [7321], "tool_chars_shown": [1812], "filtered": [["cap"]], "stop_type": "eos", "truncated": false, "continued": false, "output": "<tool_call>\n{\"name\": \"get_order_details\", \"arguments\": {\"order_id\": 12345}}\n</tool_call>", "t_start": 1797717486.165911, "t_end": 1797717492.4809678, "calls": [{"name": "get_order_details", "args": {"order_id": 12345}, "valid": true, "errors": [], "key": "match"}], "tool_outputs": ["{\"symbol\": \"AAPL\", \"price\": 210.65, \"num_shares\": 10, \"status\": \"Completed\", \"metadata\": {\"company_overview\": \"\\n    AAPL is one of the most influential companies in its sector. With a global reach, AAPL has been instrumental\\n    in shaping its industry. From groundbreaking products to innovative services, the company has consistently delivered\\n    high-quality offerings that resonate with both consumers and investors. Founded several decades ago, AAPL has grown\\n    exponentially, establishing itself as a market leader. Its extensive portfolio includes diverse products and services,\\n    each contributing to the company\\u2019s robust financial health.\\n\\n    The company has consistently demonstrated a commitment to innovation, regularly introducing new technologies that redefine\\n    how consumers and businesses interact with its products. In recent years, AAPL has placed significant emphasis on \\n    sustainability, investing in environmentally friendly initiatives and aiming for carbon neutrality by the year 2030. This\\n    focus has garnered support from eco-conscious consumers and institutional investors alike, further enhancing the company's\\n    reputation and stock value.\\n    \", \"market_analysis\": \"\\n    AAPL has maintained a strong presence in the market, consistently outperforming many of its competitors. Analysts\\n    regard the stock as a strong buy, citing the company's steady growth trajectory, high margins, and diverse revenue streams.\\n    Despite global economic challenges, AAPL has continued to expand, particularly in emerging markets where it has seen\\n    significant demand for its products. \\n\\n    The company operates in a highly competitive sector, with key rivals like AAPL's closest competitors vying for market\\n    share. However, due to its strong brand loyalty and continuous innovation, AAPL has remained a top choice for both \\n    consumers and businesses. Recent quarterly reports have highlighted the company\\u2019s ability to navigate challenges such as \\n    supply chain disruptions, inflationary pressures, and shifts in consumer behavior.\\n    \", \"technical_analysis\": \"\\n    From a technical analysis perspective, AAPL is currently trading within a key range that has attracted significant\\n    attention from traders. The stock\\u2019s 50-day moving average (MA50) and 200-day moving average (MA200) are converging, \\n    signaling a potential breakout. Additionally, the stock\\u2019s current price of $210.65 reflects a period of consolidation, \\n    where it has been trading in a tight range between $200 and $220. \\n\\n    Indicators such as the Relative Strength Index (RSI) suggest that AAPL is in neutral territory, neither overbought \\n    nor oversold. Many traders are watching the Bollinger Bands, which have tightened in recent weeks, indicating that the \\n    stock could experience higher volatility soon. Historical trends show that AAPL tends to rally after earnings \\n    announcements, especially when the compan"], "answer_key_turn": ["get_order_details(order_id=12345)"]}
+{"ev": "request", "t": 1797717492.496468, "chars_total": 16942, "chars_cached": 15017, "snapshot_chars": 12759, "cached_tail": "..\", \"JSAL\", \"IFD\", \"EM\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nHere are the stocks available in the Automobile sector:\n\n- TSLA\n- F\n- GM\n- UNUGJ\n- BVO\n- OG\n- QMQQH\n- CP\n- NPIGW\n-<|im_end|>\n<|im_start|>user\nAmong TSLA, NVDA, SYNX and NEPT, which trade between $100 and $500?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"filter_stocks_by_price\", \"arguments\": {\"stocks\": [\"TSLA\", \"NVDA\", \"SYNX\", \"NEPT\"], \"min_price\": 100, \"max_price\": 500}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"filtered_stocks\": [\"NVDA\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe stocks that trade between $100 and $500 are:\n\n- NVDA\n- SYNX<|im_end|>\n<|im_start|>user\nAdd those to my watchlist.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"NVDA\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"add_to_watchlist\", \"arguments\": {\"stock\": \"SYNX\"}}\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\"]}\n</tool_response>\n<tool_response>\n{\"watchlist\": [\"NVDA\", \"OMEG\", \"SYNX\"]}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nYour watchlist has been updated with the following stocks:\n\n- NVDA\n- OMEG\n- SYNX<|im_end|>\n<|im_start|>user\nShow me the details of order 12345.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"get_order_details\", \"arguments\": {\"order_id\": 12345}}\n</tool_call>", "new_text": "<|im_end|>\n<|im_start|>user\n<tool_response>\n{\"symbol\": \"AAPL\", \"price\": 210.65, \"num_shares\": 10, \"status\": \"Completed\", \"metadata\": {\"company_overview\": \"AAPL is one of the most influential companies in its sector. With a global reach, AAPL has been instrumental in shaping its industry. From groundbreaking [... 877 more characters omitted]\", \"market_analysis\": \"AAPL has maintained a strong presence in the market, consistently outperforming many of its competitors. Analysts regard the stock as a strong buy, citing the [... 670 more characters omitted]\", \"technical_analysis\": \"From a technical analysis perspective, AAPL is currently trading within a key range that has attracted significant attention from traders. The stock\\u2019s 50-day [... 675 more characters omitted]\", \"financial_highlights\": \"In terms of financials, AAPL boasts impressive metrics. The company has reported consistent revenue growth over the past five years, with a compound annual [... 657 more characters omitted]\", \"risks\": \"Despite its strong performance, AAPL faces several risks that could impact its future growth. One of the primary risks is increased competition, particularly [... 608 more characters omitted]\", \"future_outlook\": \"Looking ahead, AAPL is poised for continued growth. The company has several new products in the pipeline, including expansions into new markets such as [... 682 more characters omitted]\", \"historical_performance\": \"Over the past decade, AAPL has been a standout performer in its sector, delivering consistently high returns to shareholders. The stock has outperformed the [... 646 more characters omitted]\", \"sustainability_initiatives\": \"AAPL has been at the forefront of sustainability initiatives within its industry. The company has made significant investments in renewable energy, with plans [... 503 more characters omitted]\"}}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717492.509193, "total": 4056, "cache": 3646, "processed": 3646, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717492.8543344, "mem_total_kb": 8255680, "mem_avail_kb": 4449024, "server_rss_kb": 5176000, "server_anon_kb": 3388720, "server_file_kb": 1787280, "peak_rss_kb": 5176000, "power_w": 5.7911, "ext5v_v": 5.09334, "temp_c": 64.45, "throttled": 0, "energy_j": 414.06}
+{"ev": "telemetry", "t": 1797717493.8589146, "mem_total_kb": 8255680, "mem_avail_kb": 4377024, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 8.0974, "ext5v_v": 5.09468, "temp_c": 66.1, "throttled": 0, "energy_j": 422.14}
+{"ev": "telemetry", "t": 1797717494.8597505, "mem_total_kb": 8255680, "mem_avail_kb": 4377136, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 5.9728, "ext5v_v": 5.09736, "temp_c": 63.9, "throttled": 0, "energy_j": 428.78}
+{"ev": "telemetry", "t": 1797717495.861371, "mem_total_kb": 8255680, "mem_avail_kb": 4377936, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.9452, "ext5v_v": 5.13354, "temp_c": 65.55, "throttled": 0, "energy_j": 435.33}
+{"ev": "telemetry", "t": 1797717496.8621686, "mem_total_kb": 8255680, "mem_avail_kb": 4380000, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 7.4892, "ext5v_v": 5.0987, "temp_c": 65.55, "throttled": 0, "energy_j": 442.26}
+{"ev": "telemetry", "t": 1797717497.86333, "mem_total_kb": 8255680, "mem_avail_kb": 4383904, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.1341, "ext5v_v": 5.09468, "temp_c": 65.55, "throttled": 0, "energy_j": 449.22}
+{"ev": "telemetry", "t": 1797717498.8668838, "mem_total_kb": 8255680, "mem_avail_kb": 4384480, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 7.0256, "ext5v_v": 5.07994, "temp_c": 65.55, "throttled": 0, "energy_j": 455.79}
+{"ev": "telemetry", "t": 1797717499.8680122, "mem_total_kb": 8255680, "mem_avail_kb": 4387152, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.0807, "ext5v_v": 5.09736, "temp_c": 66.1, "throttled": 0, "energy_j": 462.75}
+{"ev": "telemetry", "t": 1797717500.8686798, "mem_total_kb": 8255680, "mem_avail_kb": 4388848, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 8.1345, "ext5v_v": 5.092, "temp_c": 67.2, "throttled": 0, "energy_j": 469.67}
+{"ev": "telemetry", "t": 1797717501.8696933, "mem_total_kb": 8255680, "mem_avail_kb": 4388048, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.1546, "ext5v_v": 5.092, "temp_c": 66.1, "throttled": 0, "energy_j": 476.35}
+{"ev": "telemetry", "t": 1797717502.8704543, "mem_total_kb": 8255680, "mem_avail_kb": 4379024, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 8.2435, "ext5v_v": 5.09468, "temp_c": 66.1, "throttled": 0, "energy_j": 483.5}
+{"ev": "telemetry", "t": 1797717503.8751996, "mem_total_kb": 8255680, "mem_avail_kb": 4379728, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 5.6736, "ext5v_v": 5.09602, "temp_c": 66.1, "throttled": 0, "energy_j": 490.06}
+{"ev": "telemetry", "t": 1797717504.8763578, "mem_total_kb": 8255680, "mem_avail_kb": 4383792, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 7.1909, "ext5v_v": 5.1322, "temp_c": 66.65, "throttled": 0, "energy_j": 496.57}
+{"ev": "telemetry", "t": 1797717505.8769855, "mem_total_kb": 8255680, "mem_avail_kb": 4385600, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 7.6247, "ext5v_v": 5.09602, "temp_c": 66.1, "throttled": 0, "energy_j": 503.81}
+{"ev": "telemetry", "t": 1797717506.878079, "mem_total_kb": 8255680, "mem_avail_kb": 4387376, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.2799, "ext5v_v": 5.0987, "temp_c": 65.55, "throttled": 0, "energy_j": 511.0}
+{"ev": "telemetry", "t": 1797717507.878898, "mem_total_kb": 8255680, "mem_avail_kb": 4388160, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 8.094, "ext5v_v": 5.0853, "temp_c": 65.55, "throttled": 0, "energy_j": 517.68}
+{"ev": "telemetry", "t": 1797717508.8833005, "mem_total_kb": 8255680, "mem_avail_kb": 4390928, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.0742, "ext5v_v": 5.10004, "temp_c": 66.1, "throttled": 0, "energy_j": 524.8}
+{"ev": "telemetry", "t": 1797717509.8842137, "mem_total_kb": 8255680, "mem_avail_kb": 4393120, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 8.2226, "ext5v_v": 5.09736, "temp_c": 66.65, "throttled": 0, "energy_j": 531.69}
+{"ev": "progress", "t": 1797717510.420502, "total": 4056, "cache": 3646, "processed": 4056, "time_ms": 17911}
+{"ev": "token", "t": 1797717510.4209487, "text": "The", "n": 1}
+{"ev": "telemetry", "t": 1797717510.8855681, "mem_total_kb": 8255680, "mem_avail_kb": 4393184, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.0791, "ext5v_v": 5.10138, "temp_c": 66.65, "throttled": 0, "energy_j": 538.57}
+{"ev": "token", "t": 1797717510.9477587, "text": " details", "n": 2}
+{"ev": "token", "t": 1797717511.1891012, "text": " of", "n": 3}
+{"ev": "token", "t": 1797717511.4659019, "text": " order", "n": 4}
+{"ev": "telemetry", "t": 1797717511.8866432, "mem_total_kb": 8255680, "mem_avail_kb": 4370880, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 5.6901, "ext5v_v": 5.07994, "temp_c": 67.2, "throttled": 0, "energy_j": 544.77}
+{"ev": "token", "t": 1797717512.1544647, "text": " ", "n": 5}
+{"ev": "token", "t": 1797717512.1573873, "text": "1", "n": 6}
+{"ev": "token", "t": 1797717512.157506, "text": "2", "n": 7}
+{"ev": "token", "t": 1797717512.157542, "text": "3", "n": 8}
+{"ev": "token", "t": 1797717512.1575673, "text": "4", "n": 9}
+{"ev": "token", "t": 1797717512.1575916, "text": "5", "n": 10}
+{"ev": "token", "t": 1797717512.1576154, "text": " are", "n": 11}
+{"ev": "token", "t": 1797717512.4409633, "text": " as", "n": 12}
+{"ev": "token", "t": 1797717512.7172759, "text": " follows", "n": 13}
+{"ev": "telemetry", "t": 1797717512.8919337, "mem_total_kb": 8255680, "mem_avail_kb": 4365936, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.3368, "ext5v_v": 5.10406, "temp_c": 66.65, "throttled": 0, "energy_j": 550.68}
+{"ev": "token", "t": 1797717512.9385567, "text": ":\n\n", "n": 14}
+{"ev": "token", "t": 1797717513.1558316, "text": "-", "n": 15}
+{"ev": "token", "t": 1797717513.3725908, "text": " **", "n": 16}
+{"ev": "token", "t": 1797717513.5897093, "text": "Symbol", "n": 17}
+{"ev": "token", "t": 1797717513.806726, "text": "**:", "n": 18}
+{"ev": "telemetry", "t": 1797717513.8937972, "mem_total_kb": 8255680, "mem_avail_kb": 4364432, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.3201, "ext5v_v": 5.0853, "temp_c": 65.55, "throttled": 0, "energy_j": 556.86}
+{"ev": "token", "t": 1797717514.024123, "text": " AAP", "n": 19}
+{"ev": "token", "t": 1797717514.2424543, "text": "L", "n": 20}
+{"ev": "token", "t": 1797717514.4603708, "text": "\n", "n": 21}
+{"ev": "token", "t": 1797717514.6770895, "text": "-", "n": 22}
+{"ev": "telemetry", "t": 1797717514.894905, "mem_total_kb": 8255680, "mem_avail_kb": 4365904, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.1255, "ext5v_v": 5.09602, "temp_c": 65.0, "throttled": 0, "energy_j": 563.19}
+{"ev": "token", "t": 1797717514.895248, "text": " **", "n": 23}
+{"ev": "token", "t": 1797717515.1116319, "text": "Price", "n": 24}
+{"ev": "token", "t": 1797717515.3287175, "text": "**:", "n": 25}
+{"ev": "token", "t": 1797717515.5457983, "text": " $", "n": 26}
+{"ev": "token", "t": 1797717515.7631075, "text": "2", "n": 27}
+{"ev": "telemetry", "t": 1797717515.896262, "mem_total_kb": 8255680, "mem_avail_kb": 4367824, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.0483, "ext5v_v": 5.0987, "temp_c": 64.45, "throttled": 0, "energy_j": 569.38}
+{"ev": "token", "t": 1797717515.9815006, "text": "1", "n": 28}
+{"ev": "token", "t": 1797717516.19848, "text": "0", "n": 29}
+{"ev": "token", "t": 1797717516.7170968, "text": ".", "n": 30}
+{"ev": "token", "t": 1797717516.7172425, "text": "6", "n": 31}
+{"ev": "token", "t": 1797717516.7172832, "text": "5", "n": 32}
+{"ev": "token", "t": 1797717516.717314, "text": "\n", "n": 33}
+{"ev": "telemetry", "t": 1797717516.8970368, "mem_total_kb": 8255680, "mem_avail_kb": 4373024, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.3395, "ext5v_v": 5.08932, "temp_c": 63.9, "throttled": 0, "energy_j": 575.64}
+{"ev": "token", "t": 1797717516.9430597, "text": "-", "n": 34}
+{"ev": "token", "t": 1797717517.19191, "text": " **", "n": 35}
+{"ev": "token", "t": 1797717517.7224333, "text": "Number", "n": 36}
+{"ev": "telemetry", "t": 1797717517.8988426, "mem_total_kb": 8255680, "mem_avail_kb": 4378224, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.2341, "ext5v_v": 5.12282, "temp_c": 65.0, "throttled": 0, "energy_j": 581.97}
+{"ev": "token", "t": 1797717517.9412832, "text": " of", "n": 37}
+{"ev": "token", "t": 1797717518.159089, "text": " Shares", "n": 38}
+{"ev": "token", "t": 1797717518.376701, "text": "**:", "n": 39}
+{"ev": "token", "t": 1797717518.5944002, "text": " ", "n": 40}
+{"ev": "token", "t": 1797717518.8122942, "text": "1", "n": 41}
+{"ev": "telemetry", "t": 1797717518.90044, "mem_total_kb": 8255680, "mem_avail_kb": 4379008, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.0705, "ext5v_v": 5.10272, "temp_c": 63.35, "throttled": 0, "energy_j": 588.2}
+{"ev": "token", "t": 1797717519.0345278, "text": "0", "n": 42}
+{"ev": "token", "t": 1797717519.5165527, "text": "\n", "n": 43}
+{"ev": "telemetry", "t": 1797717519.9024608, "mem_total_kb": 8255680, "mem_avail_kb": 4379072, "server_rss_kb": 5227616, "server_anon_kb": 3440336, "server_file_kb": 1787280, "peak_rss_kb": 5227616, "power_w": 6.5188, "ext5v_v": 5.10808, "temp_c": 66.1, "throttled": 0, "energy_j": 590.75}
+{"ev": "token", "t": 1797717521.4328008, "text": "-", "n": 44}
+{"ev": "token", "t": 1797717521.4328732, "text": " **", "n": 45}
+{"ev": "token", "t": 1797717521.432908, "text": "Status", "n": 46}
+{"ev": "token", "t": 1797717521.4329383, "text": "**:", "n": 47}
+{"ev": "token", "t": 1797717521.4329653, "text": " Completed", "n": 48}
+{"ev": "step", "t": 1797717521.4333959, "attempt": "20261220_025701", "task": "demo_02", "turn": 4, "step": 1, "kind": "answer", "prompt_tokens": 4056, "prompt_processed": 410, "prompt_cached": 3646, "generated": 48, "prefill_ms": 17911.963, "decode_ms": 10385.179, "render_ms": 13.96, "tool_ms": 0.0, "latency_ms": 28951.03, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "limit", "truncated": false, "continued": false, "output": "The details of order 12345 are as follows:\n\n- **Symbol**: AAPL\n- **Price**: $210.65\n- **Number of Shares**: 10\n- **Status**: Completed", "t_start": 1797717492.482256, "t_end": 1797717521.4332895, "calls": [], "tool_outputs": [], "answer_key_turn": ["get_order_details(order_id=12345)"]}
+{"ev": "turn", "t": 1797717521.43345, "turn": 5, "user": "Spend 5% of the balance you told me at the start on as many whole shares of SYNX at $345.67 as that covers."}
+{"ev": "request", "t": 1797717521.4482296, "chars_total": 17263, "chars_cached": 17076, "snapshot_chars": 12759, "cached_tail": " \"technical_analysis\": \"From a technical analysis perspective, AAPL is currently trading within a key range that has attracted significant attention from traders. The stock\\u2019s 50-day [... 675 more characters omitted]\", \"financial_highlights\": \"In terms of financials, AAPL boasts impressive metrics. The company has reported consistent revenue growth over the past five years, with a compound annual [... 657 more characters omitted]\", \"risks\": \"Despite its strong performance, AAPL faces several risks that could impact its future growth. One of the primary risks is increased competition, particularly [... 608 more characters omitted]\", \"future_outlook\": \"Looking ahead, AAPL is poised for continued growth. The company has several new products in the pipeline, including expansions into new markets such as [... 682 more characters omitted]\", \"historical_performance\": \"Over the past decade, AAPL has been a standout performer in its sector, delivering consistently high returns to shareholders. The stock has outperformed the [... 646 more characters omitted]\", \"sustainability_initiatives\": \"AAPL has been at the forefront of sustainability initiatives within its industry. The company has made significant investments in renewable energy, with plans [... 503 more characters omitted]\"}}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe details of order 12345 are as follows:\n\n- **Symbol**: AAPL\n- **Price**: $210.65\n- **Number of Shares**: 10\n- **Status**: Completed", "new_text": "<|im_end|>\n<|im_start|>user\nSpend 5% of the balance you told me at the start on as many whole shares of SYNX at $345.67 as that covers.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717521.4612362, "total": 4152, "cache": 4103, "processed": 4103, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717522.4333384, "mem_total_kb": 8255680, "mem_avail_kb": 4385440, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.4271, "ext5v_v": 5.07056, "temp_c": 63.35, "throttled": 0, "energy_j": 607.32}
+{"ev": "progress", "t": 1797717523.3890994, "total": 4152, "cache": 4103, "processed": 4152, "time_ms": 1927}
+{"ev": "token", "t": 1797717523.38957, "text": "<tool_call>", "n": 1}
+{"ev": "telemetry", "t": 1797717523.4344878, "mem_total_kb": 8255680, "mem_avail_kb": 4389072, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.4427, "ext5v_v": 5.09468, "temp_c": 64.45, "throttled": 0, "energy_j": 613.75}
+{"ev": "token", "t": 1797717523.9202583, "text": "\n", "n": 2}
+{"ev": "token", "t": 1797717523.9204504, "text": "{\"", "n": 3}
+{"ev": "token", "t": 1797717523.9204843, "text": "name", "n": 4}
+{"ev": "token", "t": 1797717523.9205127, "text": "\":", "n": 5}
+{"ev": "token", "t": 1797717523.9205358, "text": " \"", "n": 6}
+{"ev": "token", "t": 1797717523.9205606, "text": "fund", "n": 7}
+{"ev": "telemetry", "t": 1797717524.4371557, "mem_total_kb": 8255680, "mem_avail_kb": 4389552, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.4387, "ext5v_v": 5.07458, "temp_c": 63.9, "throttled": 0, "energy_j": 620.5}
+{"ev": "token", "t": 1797717524.448893, "text": "_account", "n": 8}
+{"ev": "token", "t": 1797717524.449083, "text": "\",", "n": 9}
+{"ev": "token", "t": 1797717524.4491162, "text": " \"", "n": 10}
+{"ev": "token", "t": 1797717524.4491405, "text": "arguments", "n": 11}
+{"ev": "token", "t": 1797717524.9770925, "text": "\":", "n": 12}
+{"ev": "token", "t": 1797717524.9772708, "text": " {\"", "n": 13}
+{"ev": "token", "t": 1797717524.9773037, "text": "amount", "n": 14}
+{"ev": "telemetry", "t": 1797717525.4393241, "mem_total_kb": 8255680, "mem_avail_kb": 4391264, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.6272, "ext5v_v": 5.12684, "temp_c": 64.45, "throttled": 0, "energy_j": 627.17}
+{"ev": "token", "t": 1797717525.5054407, "text": "\":", "n": 15}
+{"ev": "token", "t": 1797717525.505583, "text": " ", "n": 16}
+{"ev": "token", "t": 1797717525.7271829, "text": "5", "n": 17}
+{"ev": "token", "t": 1797717526.2547362, "text": ".", "n": 18}
+{"ev": "telemetry", "t": 1797717526.441328, "mem_total_kb": 8255680, "mem_avail_kb": 4392672, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.8091, "ext5v_v": 5.1054, "temp_c": 64.45, "throttled": 0, "energy_j": 633.77}
+{"ev": "token", "t": 1797717526.4766314, "text": "0", "n": 19}
+{"ev": "token", "t": 1797717526.6972878, "text": "}}\n", "n": 20}
+{"ev": "token", "t": 1797717526.9181285, "text": "</tool_call>", "n": 21}
+{"ev": "telemetry", "t": 1797717527.443449, "mem_total_kb": 8255680, "mem_avail_kb": 4393488, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 7.6073, "ext5v_v": 5.10674, "temp_c": 63.9, "throttled": 0, "energy_j": 639.99}
+{"ev": "token", "t": 1797717527.447239, "text": "\n", "n": 22}
+{"ev": "token", "t": 1797717527.6688492, "text": "<tool_call>", "n": 23}
+{"ev": "token", "t": 1797717528.1981285, "text": "\n", "n": 24}
+{"ev": "token", "t": 1797717528.1983228, "text": "{\"", "n": 25}
+{"ev": "token", "t": 1797717528.1983905, "text": "name", "n": 26}
+{"ev": "token", "t": 1797717528.198429, "text": "\":", "n": 27}
+{"ev": "token", "t": 1797717528.198456, "text": " \"", "n": 28}
+{"ev": "token", "t": 1797717528.1984782, "text": "place", "n": 29}
+{"ev": "telemetry", "t": 1797717528.445067, "mem_total_kb": 8255680, "mem_avail_kb": 4395344, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.1231, "ext5v_v": 5.10138, "temp_c": 63.9, "throttled": 0, "energy_j": 646.54}
+{"ev": "token", "t": 1797717528.726233, "text": "_order", "n": 30}
+{"ev": "token", "t": 1797717528.7264376, "text": "\",", "n": 31}
+{"ev": "token", "t": 1797717528.7264771, "text": " \"", "n": 32}
+{"ev": "token", "t": 1797717528.7265053, "text": "arguments", "n": 33}
+{"ev": "token", "t": 1797717529.2560349, "text": "\":", "n": 34}
+{"ev": "token", "t": 1797717529.2562118, "text": " {\"", "n": 35}
+{"ev": "token", "t": 1797717529.256243, "text": "order", "n": 36}
+{"ev": "telemetry", "t": 1797717529.446952, "mem_total_kb": 8255680, "mem_avail_kb": 4397008, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.563, "ext5v_v": 5.12282, "temp_c": 64.45, "throttled": 0, "energy_j": 652.88}
+{"ev": "token", "t": 1797717529.7891688, "text": "_type", "n": 37}
+{"ev": "token", "t": 1797717530.32287, "text": "\":", "n": 38}
+{"ev": "token", "t": 1797717530.3230042, "text": " \"", "n": 39}
+{"ev": "telemetry", "t": 1797717530.4489033, "mem_total_kb": 8255680, "mem_avail_kb": 4397296, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 7.722, "ext5v_v": 5.09736, "temp_c": 65.0, "throttled": 0, "energy_j": 659.45}
+{"ev": "token", "t": 1797717530.5443208, "text": "Buy", "n": 40}
+{"ev": "token", "t": 1797717530.7648304, "text": "\",", "n": 41}
+{"ev": "token", "t": 1797717530.9851048, "text": " \"", "n": 42}
+{"ev": "token", "t": 1797717531.2060375, "text": "symbol", "n": 43}
+{"ev": "telemetry", "t": 1797717531.4502997, "mem_total_kb": 8255680, "mem_avail_kb": 4396944, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 5.9083, "ext5v_v": 5.07994, "temp_c": 62.8, "throttled": 0, "energy_j": 665.72}
+{"ev": "token", "t": 1797717531.6164932, "text": "\":", "n": 44}
+{"ev": "token", "t": 1797717531.928804, "text": " \"", "n": 45}
+{"ev": "token", "t": 1797717532.3817263, "text": "SY", "n": 46}
+{"ev": "telemetry", "t": 1797717532.4533286, "mem_total_kb": 8255680, "mem_avail_kb": 4384048, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.1573, "ext5v_v": 5.09602, "temp_c": 62.8, "throttled": 0, "energy_j": 672.06}
+{"ev": "token", "t": 1797717532.7074296, "text": "NX", "n": 47}
+{"ev": "token", "t": 1797717532.707562, "text": "\",", "n": 48}
+{"ev": "request", "t": 1797717532.7082667, "chars_total": 17431, "chars_cached": 17431, "snapshot_chars": 12759, "cached_tail": "over the past five years, with a compound annual [... 657 more characters omitted]\", \"risks\": \"Despite its strong performance, AAPL faces several risks that could impact its future growth. One of the primary risks is increased competition, particularly [... 608 more characters omitted]\", \"future_outlook\": \"Looking ahead, AAPL is poised for continued growth. The company has several new products in the pipeline, including expansions into new markets such as [... 682 more characters omitted]\", \"historical_performance\": \"Over the past decade, AAPL has been a standout performer in its sector, delivering consistently high returns to shareholders. The stock has outperformed the [... 646 more characters omitted]\", \"sustainability_initiatives\": \"AAPL has been at the forefront of sustainability initiatives within its industry. The company has made significant investments in renewable energy, with plans [... 503 more characters omitted]\"}}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe details of order 12345 are as follows:\n\n- **Symbol**: AAPL\n- **Price**: $210.65\n- **Number of Shares**: 10\n- **Status**: Completed<|im_end|>\n<|im_start|>user\nSpend 5% of the balance you told me at the start on as many whole shares of SYNX at $345.67 as that covers.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"fund_account\", \"arguments\": {\"amount\": 5.0}}\n</tool_call>\n<tool_call>\n{\"name\": \"place_order\", \"arguments\": {\"order_type\": \"Buy\", \"symbol\": \"SYNX\",", "new_text": "", "n_predict": 464, "continuation": true}
+{"ev": "progress", "t": 1797717532.721196, "total": 4200, "cache": 4199, "processed": 4199, "time_ms": 0}
+{"ev": "progress", "t": 1797717532.9428818, "total": 4200, "cache": 4199, "processed": 4200, "time_ms": 221}
+{"ev": "token", "t": 1797717532.94335, "text": " \"", "n": 1}
+{"ev": "telemetry", "t": 1797717533.4551277, "mem_total_kb": 8255680, "mem_avail_kb": 4381648, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.1666, "ext5v_v": 5.09334, "temp_c": 65.0, "throttled": 0, "energy_j": 678.24}
+{"ev": "token", "t": 1797717533.4727485, "text": "price", "n": 2}
+{"ev": "token", "t": 1797717533.9987633, "text": "\":", "n": 3}
+{"ev": "token", "t": 1797717533.9989269, "text": " ", "n": 4}
+{"ev": "token", "t": 1797717533.9989746, "text": "3", "n": 5}
+{"ev": "token", "t": 1797717534.2185912, "text": "4", "n": 6}
+{"ev": "token", "t": 1797717534.4376626, "text": "5", "n": 7}
+{"ev": "telemetry", "t": 1797717534.458784, "mem_total_kb": 8255680, "mem_avail_kb": 4381744, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 4.6205, "ext5v_v": 5.1389, "temp_c": 62.25, "throttled": 0, "energy_j": 685.99}
+{"ev": "token", "t": 1797717534.965323, "text": ".", "n": 8}
+{"ev": "token", "t": 1797717534.965496, "text": "6", "n": 9}
+{"ev": "token", "t": 1797717534.965541, "text": "7", "n": 10}
+{"ev": "token", "t": 1797717534.965571, "text": ",", "n": 11}
+{"ev": "token", "t": 1797717535.1856754, "text": " \"", "n": 12}
+{"ev": "token", "t": 1797717535.404134, "text": "amount", "n": 13}
+{"ev": "telemetry", "t": 1797717535.4603713, "mem_total_kb": 8255680, "mem_avail_kb": 4383680, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.286, "ext5v_v": 5.12148, "temp_c": 62.8, "throttled": 0, "energy_j": 691.96}
+{"ev": "token", "t": 1797717535.6231887, "text": "\":", "n": 14}
+{"ev": "token", "t": 1797717536.1514204, "text": " ", "n": 15}
+{"ev": "telemetry", "t": 1797717536.461406, "mem_total_kb": 8255680, "mem_avail_kb": 4388768, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.7305, "ext5v_v": 5.10808, "temp_c": 61.7, "throttled": 0, "energy_j": 698.66}
+{"ev": "token", "t": 1797717536.6788855, "text": "1", "n": 16}
+{"ev": "token", "t": 1797717537.203764, "text": "0", "n": 17}
+{"ev": "token", "t": 1797717537.2041526, "text": "0", "n": 18}
+{"ev": "telemetry", "t": 1797717537.462277, "mem_total_kb": 8255680, "mem_avail_kb": 4390912, "server_rss_kb": 5227712, "server_anon_kb": 3440432, "server_file_kb": 1787280, "peak_rss_kb": 5227712, "power_w": 6.8203, "ext5v_v": 5.08396, "temp_c": 63.9, "throttled": 0, "energy_j": 705.58}
+{"ev": "token", "t": 1797717537.7324677, "text": "}}\n", "n": 19}
+{"ev": "token", "t": 1797717538.2615757, "text": "</tool_call>", "n": 20}
+{"ev": "step", "t": 1797717538.2630026, "attempt": "20261220_025701", "task": "demo_02", "turn": 5, "step": 0, "kind": "calls", "prompt_tokens": 4152, "prompt_processed": 50, "prompt_cached": 4103, "generated": 69, "prefill_ms": 2150.8689999999997, "decode_ms": 14635.886999999999, "render_ms": 14.68, "tool_ms": 0.41, "latency_ms": 16828.8, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [66, 93], "tool_chars_shown": [66, 93], "filtered": [[], []], "stop_type": "eos", "truncated": false, "continued": true, "output": "<tool_call>\n{\"name\": \"fund_account\", \"arguments\": {\"amount\": 5.0}}\n</tool_call>\n<tool_call>\n{\"name\": \"place_order\", \"arguments\": {\"order_type\": \"Buy\", \"symbol\": \"SYNX\", \"price\": 345.67, \"amount\": 100}}\n</tool_call>", "t_start": 1797717521.4334707, "t_end": 1797717538.2622688, "calls": [{"name": "fund_account", "args": {"amount": 5.0}, "valid": true, "errors": [], "key": "miss"}, {"name": "place_order", "args": {"order_type": "Buy", "symbol": "SYNX", "price": 345.67, "amount": 100}, "valid": true, "errors": [], "key": "tool"}], "tool_outputs": ["{\"status\": \"Account funded successfully\", \"new_balance\": 100005.0}", "{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 345.67, \"amount\": 100}"], "answer_key_turn": ["place_order(order_type='Buy', symbol='SYNX', price=345.67, amount=14)"]}
+{"ev": "request", "t": 1797717538.2787156, "chars_total": 17783, "chars_cached": 17477, "snapshot_chars": 12759, "cached_tail": "al [... 657 more characters omitted]\", \"risks\": \"Despite its strong performance, AAPL faces several risks that could impact its future growth. One of the primary risks is increased competition, particularly [... 608 more characters omitted]\", \"future_outlook\": \"Looking ahead, AAPL is poised for continued growth. The company has several new products in the pipeline, including expansions into new markets such as [... 682 more characters omitted]\", \"historical_performance\": \"Over the past decade, AAPL has been a standout performer in its sector, delivering consistently high returns to shareholders. The stock has outperformed the [... 646 more characters omitted]\", \"sustainability_initiatives\": \"AAPL has been at the forefront of sustainability initiatives within its industry. The company has made significant investments in renewable energy, with plans [... 503 more characters omitted]\"}}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nThe details of order 12345 are as follows:\n\n- **Symbol**: AAPL\n- **Price**: $210.65\n- **Number of Shares**: 10\n- **Status**: Completed<|im_end|>\n<|im_start|>user\nSpend 5% of the balance you told me at the start on as many whole shares of SYNX at $345.67 as that covers.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n{\"name\": \"fund_account\", \"arguments\": {\"amount\": 5.0}}\n</tool_call>\n<tool_call>\n{\"name\": \"place_order\", \"arguments\": {\"order_type\": \"Buy\", \"symbol\": \"SYNX\", \"price\": 345.67, \"amount\": 100}}\n</tool_call>", "new_text": "<|im_end|>\n<|im_start|>user\n<tool_response>\n{\"status\": \"Account funded successfully\", \"new_balance\": 100005.0}\n</tool_response>\n<tool_response>\n{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 345.67, \"amount\": 100}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", "n_predict": 48, "continuation": false}
+{"ev": "progress", "t": 1797717538.2917855, "total": 4306, "cache": 4220, "processed": 4220, "time_ms": 0}
+{"ev": "telemetry", "t": 1797717538.4642837, "mem_total_kb": 8255680, "mem_avail_kb": 4393152, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.8526, "ext5v_v": 5.10942, "temp_c": 64.45, "throttled": 0, "energy_j": 712.42}
+{"ev": "telemetry", "t": 1797717539.465545, "mem_total_kb": 8255680, "mem_avail_kb": 4393968, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 8.2085, "ext5v_v": 5.10674, "temp_c": 64.45, "throttled": 0, "energy_j": 719.5}
+{"ev": "telemetry", "t": 1797717540.4661038, "mem_total_kb": 8255680, "mem_avail_kb": 4395584, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 5.7168, "ext5v_v": 5.05582, "temp_c": 65.0, "throttled": 0, "energy_j": 726.98}
+{"ev": "telemetry", "t": 1797717541.4667695, "mem_total_kb": 8255680, "mem_avail_kb": 4396288, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 8.2382, "ext5v_v": 5.11478, "temp_c": 65.0, "throttled": 0, "energy_j": 734.27}
+{"ev": "progress", "t": 1797717541.5608397, "total": 4306, "cache": 4220, "processed": 4306, "time_ms": 3269}
+{"ev": "token", "t": 1797717541.561565, "text": "Your", "n": 1}
+{"ev": "token", "t": 1797717542.0889976, "text": " order", "n": 2}
+{"ev": "token", "t": 1797717542.3095708, "text": " for", "n": 3}
+{"ev": "telemetry", "t": 1797717542.4679585, "mem_total_kb": 8255680, "mem_avail_kb": 4396496, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.2628, "ext5v_v": 5.0987, "temp_c": 63.9, "throttled": 0, "energy_j": 741.05}
+{"ev": "token", "t": 1797717542.5277255, "text": " ", "n": 4}
+{"ev": "token", "t": 1797717542.7459412, "text": "1", "n": 5}
+{"ev": "token", "t": 1797717542.9644504, "text": "0", "n": 6}
+{"ev": "telemetry", "t": 1797717543.4698608, "mem_total_kb": 8255680, "mem_avail_kb": 4396384, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.8456, "ext5v_v": 5.092, "temp_c": 65.0, "throttled": 0, "energy_j": 747.57}
+{"ev": "token", "t": 1797717543.4936638, "text": "0", "n": 7}
+{"ev": "token", "t": 1797717543.4938028, "text": " shares", "n": 8}
+{"ev": "token", "t": 1797717543.7136316, "text": " of", "n": 9}
+{"ev": "token", "t": 1797717543.9326599, "text": " SY", "n": 10}
+{"ev": "token", "t": 1797717544.469098, "text": "NX", "n": 11}
+{"ev": "token", "t": 1797717544.4692216, "text": " at", "n": 12}
+{"ev": "token", "t": 1797717544.4692535, "text": " $", "n": 13}
+{"ev": "token", "t": 1797717544.4692795, "text": "3", "n": 14}
+{"ev": "token", "t": 1797717544.469303, "text": "4", "n": 15}
+{"ev": "token", "t": 1797717544.469325, "text": "5", "n": 16}
+{"ev": "token", "t": 1797717544.4693532, "text": ".", "n": 17}
+{"ev": "token", "t": 1797717544.4693751, "text": "6", "n": 18}
+{"ev": "token", "t": 1797717544.469396, "text": "7", "n": 19}
+{"ev": "telemetry", "t": 1797717544.4712732, "mem_total_kb": 8255680, "mem_avail_kb": 4396384, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.2427, "ext5v_v": 5.09066, "temp_c": 63.9, "throttled": 0, "energy_j": 753.92}
+{"ev": "token", "t": 1797717544.9946299, "text": " has", "n": 20}
+{"ev": "token", "t": 1797717545.2142067, "text": " been", "n": 21}
+{"ev": "token", "t": 1797717545.434697, "text": " placed", "n": 22}
+{"ev": "telemetry", "t": 1797717545.472864, "mem_total_kb": 8255680, "mem_avail_kb": 4393264, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.1134, "ext5v_v": 5.09736, "temp_c": 65.0, "throttled": 0, "energy_j": 760.36}
+{"ev": "token", "t": 1797717545.6560214, "text": " and", "n": 23}
+{"ev": "token", "t": 1797717545.876951, "text": " is", "n": 24}
+{"ev": "token", "t": 1797717546.0970962, "text": " currently", "n": 25}
+{"ev": "token", "t": 1797717546.3173685, "text": " pending", "n": 26}
+{"ev": "telemetry", "t": 1797717546.4748394, "mem_total_kb": 8255680, "mem_avail_kb": 4391840, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.0796, "ext5v_v": 5.09066, "temp_c": 65.0, "throttled": 0, "energy_j": 766.38}
+{"ev": "token", "t": 1797717546.537944, "text": ".", "n": 27}
+{"ev": "token", "t": 1797717546.758517, "text": " The", "n": 28}
+{"ev": "token", "t": 1797717546.9941542, "text": " total", "n": 29}
+{"ev": "token", "t": 1797717547.2351987, "text": " cost", "n": 30}
+{"ev": "token", "t": 1797717547.4553375, "text": " of", "n": 31}
+{"ev": "telemetry", "t": 1797717547.4767067, "mem_total_kb": 8255680, "mem_avail_kb": 4385024, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.3532, "ext5v_v": 5.09066, "temp_c": 63.9, "throttled": 0, "energy_j": 772.37}
+{"ev": "token", "t": 1797717547.6760373, "text": " the", "n": 32}
+{"ev": "token", "t": 1797717547.896059, "text": " order", "n": 33}
+{"ev": "token", "t": 1797717548.42285, "text": " is", "n": 34}
+{"ev": "telemetry", "t": 1797717548.4787402, "mem_total_kb": 8255680, "mem_avail_kb": 4384016, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.417, "ext5v_v": 5.09334, "temp_c": 64.45, "throttled": 0, "energy_j": 778.85}
+{"ev": "token", "t": 1797717548.644825, "text": " $", "n": 35}
+{"ev": "token", "t": 1797717548.8653753, "text": "3", "n": 36}
+{"ev": "token", "t": 1797717549.0866475, "text": "4", "n": 37}
+{"ev": "telemetry", "t": 1797717549.480637, "mem_total_kb": 8255680, "mem_avail_kb": 4384336, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.9683, "ext5v_v": 5.10674, "temp_c": 66.1, "throttled": 0, "energy_j": 785.21}
+{"ev": "token", "t": 1797717549.6142886, "text": ",", "n": 38}
+{"ev": "token", "t": 1797717549.8365018, "text": "5", "n": 39}
+{"ev": "token", "t": 1797717550.0575998, "text": "6", "n": 40}
+{"ev": "token", "t": 1797717550.2781236, "text": "7", "n": 41}
+{"ev": "telemetry", "t": 1797717550.48273, "mem_total_kb": 8255680, "mem_avail_kb": 4388240, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 6.251, "ext5v_v": 5.09066, "temp_c": 63.9, "throttled": 0, "energy_j": 791.54}
+{"ev": "token", "t": 1797717550.4988954, "text": ".", "n": 42}
+{"ev": "token", "t": 1797717550.7189598, "text": "0", "n": 43}
+{"ev": "token", "t": 1797717550.9388425, "text": "0", "n": 44}
+{"ev": "token", "t": 1797717551.159698, "text": ".\n\n", "n": 45}
+{"ev": "token", "t": 1797717551.3798842, "text": "Your", "n": 46}
+{"ev": "telemetry", "t": 1797717551.4845598, "mem_total_kb": 8255680, "mem_avail_kb": 4390832, "server_rss_kb": 5227776, "server_anon_kb": 3440496, "server_file_kb": 1787280, "peak_rss_kb": 5227776, "power_w": 5.8652, "ext5v_v": 5.09736, "temp_c": 65.0, "throttled": 0, "energy_j": 797.56}
+{"ev": "token", "t": 1797717551.5998561, "text": " account", "n": 47}
+{"ev": "token", "t": 1797717551.8249865, "text": " balance", "n": 48}
+{"ev": "step", "t": 1797717551.8257487, "attempt": "20261220_025701", "task": "demo_02", "turn": 5, "step": 1, "kind": "answer", "prompt_tokens": 4306, "prompt_processed": 86, "prompt_cached": 4220, "generated": 48, "prefill_ms": 3269.951, "decode_ms": 10263.365, "render_ms": 15.53, "tool_ms": 0.0, "latency_ms": 13562.59, "prompt_mode": "spliced", "prefix_identical": true, "prefix_diverge_at": null, "prefix_diverge_text": null, "tool_chars_raw": [], "tool_chars_shown": [], "filtered": [], "stop_type": "limit", "truncated": false, "continued": false, "output": "Your order for 100 shares of SYNX at $345.67 has been placed and is currently pending. The total cost of the order is $34,567.00.\n\nYour account balance", "t_start": 1797717538.2630744, "t_end": 1797717551.8256598, "calls": [], "tool_outputs": [], "answer_key_turn": ["place_order(order_type='Buy', symbol='SYNX', price=345.67, amount=14)"]}
+{"ev": "session", "t": 1797717551.8748078, "attempt": "20261220_025701", "task": "demo_02", "involved_classes": ["MessageAPI", "TradingBot"], "custom": true, "early_detail": true, "session_success": false, "bfcl_checker_success": false, "functional_check": false, "functional_check_reason": "Buy order for exactly 14 SYNX", "official_error_type": "multi_turn:empty_turn_model_response", "error": null, "per_turn_correct": [false, true, true, true, true, false], "per_turn_accuracy": 0.6667, "turns": 6, "turns_reached": 6, "steps": 11, "calls": 7, "valid_calls": 7, "call_validity": 1.0, "step_limit_hits": 0, "prompt_tokens": 39323, "prompt_processed": 922, "prompt_cached": 38403, "generated": 438, "prefill_ms": 36735.93, "decode_ms": 85431.4, "tool_ms": 8.45, "render_ms": 130.22, "final_context_tokens": 4306, "wall_s": 123.22, "warm_time_to_first_call_s": 11.74, "cold_time_to_first_call_s": 18.89, "peak_rss_kb": 5227776, "temp_start_c": 52.9, "temp_end_c": 65.0, "throttled": "0x0", "t_start": 1797717428.6066804, "t_end": 1797717551.8258038, "snapshot_restore": {"n_restored": 3006, "restore_ms": 101.929}, "energy": {"label": "demo_02", "duration_s": 123.219, "covered_s": 123.219, "n_samples": 587, "max_gap_s": 2.0, "energy_j": 799.607, "energy_above_idle_j": null, "mean_w": 6.489, "peak_w": 8.417, "temp_start_c": 55.1, "temp_max_c": 68.3, "throttled_bits": "0x0", "throttled_now": false}, "throttled_end": "0x0"}
+{"ev": "bye", "t": 1797717552.2521048}

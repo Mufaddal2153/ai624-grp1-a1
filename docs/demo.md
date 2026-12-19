@@ -67,3 +67,21 @@ the page cache. Wall 98.2 s: prefill 23.6 s, decode 74.2 s. Energy 633 J at 6.44
 
 0/3 session success matches what the test split predicts (5/15). The demo shows the pipeline and how it fails. It
 does not show a model that always succeeds.
+
+## Pi recordings with the final stack (H10 included), 2026-12-20
+
+These were recorded through the live dashboard (`dashboard/live_server.py`, target Pi). They are the replay
+fallback. Older recordings in `dashboard/recordings/` from before 02:50 were made without H10.
+
+| Recording | Run folder | Turns | Wall | Cold start | What to point out |
+|---|---|---|---|---|---|
+| `pi-demo_01_20261220_025459.jsonl` | `live-demo_01_20261220_025501` | 4/6 | 99.5 s | 11.6 s | Turn 4: no symbol lookup. Turn 6: `receiver_id='bob'` without `get_user_id`, so the message fails. |
+| `pi-demo_02_20261220_025659.jsonl` | `live-demo_02_20261220_025701` | 4/6 | 123.2 s | 18.9 s | Turn 1 asks for a login instead of calling `get_account_info`. Turn 6 funds $5 and buys 100 SYNX instead of 14. |
+| `pi-demo_03_20261220_025930.jsonl` | `live-demo_03_20261220_025932` | 3/6 | 202.5 s | 10.2 s | Turn 3 repeats `search_messages` 20 times until the step limit. BFCL still scores it correct, because a read-only loop changes no state (the H2 lesson). Turn 5: `receiver_id='Alice'` without `get_user_id`. |
+
+**H10 in these runs:** it never fired. 25/25 calls were valid and 0 were unclosed. On the Pi, demo_03 took a
+different route from the laptop rehearsal: in turn 5 it answered in prose instead of writing prose followed by a
+call.
+
+**Common failure:** every demo task fails at least once the same way: the model sends a name ("bob", "Alice") as
+the user ID instead of looking it up with `get_user_id`.

@@ -1,0 +1,41 @@
+0.00.000.988 I srv  llama_server: initializing ...
+0.00.002.297 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.002.801 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.004.149 I srv    load_model: loading model '/home/ai624-grp1/ai624-grp1-a1/models/Qwen3-1.7B-Q8_0.gguf'
+0.00.490.690 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.03.625.847 I cmn          init: llama threadpool init, n_threads = 3
+0.04.525.828 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.04.526.042 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.04.537.379 I srv  server_run_i: model loaded
+0.04.537.388 I srv  server_on_li: listening on http://127.0.0.1:8080
+0.07.272.963 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.07.273.004 I slot launch_slot_: id  0 | task 2 | processing task, is_child = 0
+0.10.743.819 I slot print_timing: id  0 | task 2 | prompt eval time =     828.52 ms /    22 tokens (   37.66 ms per token,    26.55 tokens per second)
+0.10.743.824 I slot print_timing: id  0 | task 2 |        eval time =    2642.25 ms /    17 tokens (  165.14 ms per token,     6.06 tokens per second)
+0.10.743.825 I slot print_timing: id  0 | task 2 |       total time =    3470.77 ms /    39 tokens
+0.10.743.830 I slot print_timing: id  0 | task 2 |    graphs reused =          5
+0.10.743.830 I slot print_timing: id  0 | task 2 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.10.743.838 I slot print_timing: id  0 | task 2 | draft acceptance = 0.29167 (    7 accepted /    24 generated), mean len =  3.33
+0.10.744.028 I slot      release: id  0 | task 2 | stop processing: n_tokens = 3044, truncated = 0
+0.10.770.628 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.10.770.670 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+0.20.397.385 I slot print_timing: id  0 | task 13 | prompt eval time =    2886.76 ms /    88 tokens (   32.80 ms per token,    30.48 tokens per second)
+0.20.397.389 I slot print_timing: id  0 | task 13 |        eval time =    6739.92 ms /    42 tokens (  164.39 ms per token,     6.08 tokens per second)
+0.20.397.390 I slot print_timing: id  0 | task 13 |       total time =    9626.68 ms /   130 tokens
+0.20.397.392 I slot print_timing: id  0 | task 13 |    graphs reused =         32
+0.20.397.393 I slot print_timing: id  0 | task 13 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.20.397.401 I slot print_timing: id  0 | task 13 | draft acceptance = 0.68750 (   11 accepted /    16 generated), mean len =  6.50
+0.20.397.589 I slot      release: id  0 | task 13 | stop processing: n_tokens = 3173, truncated = 0
+0.22.674.360 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.22.674.407 I slot launch_slot_: id  0 | task 45 | processing task, is_child = 0
+0.26.909.825 I slot print_timing: id  0 | task 45 | prompt eval time =     807.73 ms /    20 tokens (   40.39 ms per token,    24.76 tokens per second)
+0.26.909.830 I slot print_timing: id  0 | task 45 |        eval time =    3427.65 ms /    22 tokens (  163.22 ms per token,     6.13 tokens per second)
+0.26.909.831 I slot print_timing: id  0 | task 45 |       total time =    4235.38 ms /    42 tokens
+0.26.909.833 I slot print_timing: id  0 | task 45 |    graphs reused =         38
+0.26.909.834 I slot print_timing: id  0 | task 45 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.26.909.844 I slot print_timing: id  0 | task 45 | draft acceptance = 0.27500 (   11 accepted /    40 generated), mean len =  3.20
+0.26.910.031 I slot      release: id  0 | task 45 | stop processing: n_tokens = 3214, truncated = 0
+0.26.932.146 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.26.932.196 I slot launch_slot_: id  0 | task 57 | processing task, is_child = 0
+0.29.936.542 W srv          stop: cancel task, id_task = 57
+0.32.520.451 I srv    operator(): operator(): cleaning up before exit...
