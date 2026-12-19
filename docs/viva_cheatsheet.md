@@ -50,6 +50,94 @@ system-prompt KV snapshot, H10 (client). Full test split on the Pi: 45/71, 5/15,
 The Pareto plots (`results/plots/pareto_energy.png`, `pareto_wall.png`) show this path: S0 → S4b moves left only
 (cost); S5a/S5b move up (accuracy); S10 → H1 move left again. S7 is the only point that is worse on both axes.
 
+## Every step explained like you are 10
+
+The picture to keep in mind: the robot (the model) lives on a tiny computer (the Pi). Each time you ask it
+something, it has to **read** everything said so far (that is *prefill*), then **write** its answer one word at a
+time (that is *decode*). Writing each word means flipping through its whole brain (the weights) and its whole
+notebook (the KV cache). Anything that means less reading, less flipping, or fewer wrong turns is a win.
+
+**S0, the baseline (the starting point).** The robot forgets everything after each sentence, so every time it
+has to re-read the whole conversation from the very first word. Its brain is in a number format (BF16) the Pi's
+chip cannot do math on directly. That is why one task took hours. We kept it only as the "before" picture.
+
+**S1, F16 weights. Kept.** Same brain, written in a number format (F16) the Pi's chip understands natively, like
+handing someone a book in their own language instead of one they must translate word by word. Nothing in the
+answers changed, and it was 17× faster.
+
+**S2, prompt caching. Kept.** The robot keeps a bookmark: it remembers what it already read and only reads the
+new part. Like reading a story to a friend and starting from where you stopped, not from page one. Same answers,
+about 3× faster again.
+
+**S3, Q8_0 weights. Kept.** We wrote the brain with smaller numbers (8 bits instead of 16), so there is half as
+much to flip through for every word. Like carrying a pocket dictionary instead of a huge one. It wrote faster and
+used less memory, and got the same turns right.
+
+**S2a, append-only prompts. Kept.** We found the bookmark from S2 was not really working: the conversation was
+being rewritten slightly differently each time (a hidden "thinking" box disappeared), so the robot thought it was
+a new story and re-read it. Now we only ever add to the end of the story and never rewrite the start. The
+bookmark always matches. It fixed a hidden bug, so we kept it.
+
+**S4, 3 threads. Kept.** The Pi has 4 workers (cores). Using 3 instead of 4 got the same speed for less
+electricity, because the workers were mostly waiting for the same narrow hallway (memory) anyway. A 4th worker
+just stands in the queue.
+
+**S4b, flash attention off. Kept.** Flash attention is a trick made for big graphics cards. On the Pi, it made
+the robot use a slow, one-at-a-time way to look things up in its notebook. Turning it off let it use the fast
+way. Almost twice as fast, same answers. The price: a bit more memory.
+
+**S5a, numeric compaction. Kept.** Some tools answer with thousands of numbers (prices over 2,000 days). The
+notebook has room for only so much, and it overflowed, so the robot could not continue. We now give it a short
+summary instead (how many, first and last few, smallest, biggest, average). It answered many more turns
+correctly (27 → 35 out of 71).
+
+**S5b, list cap 32. Kept.** Same idea for long lists of stock names: show the first 29 and the last 3 and say
+"1,000 more not shown". We checked first that the answers never needed the hidden middle. More turns right
+again (35 → 45 out of 71): the biggest accuracy win.
+
+**S8, q8_0 K cache. Kept.** The notebook (KV cache) has two halves, K and V. We wrote the K half in smaller
+numbers, so the notebook takes less memory. Same answers, about 0.4 GiB less memory. We could not shrink the V half,
+because that needs flash attention, which S4b turned off.
+
+**S9 and S9b, LoRA distillation from the 8B model. Not kept.** We tried to teach our small robot by showing it how
+a big, clever robot (8B) solved tasks. It learned the wrong lesson: "after you check something, check it again",
+and got stuck repeating itself. It got fewer turns right (45 → 39 and 40), so we threw it away. Trying again with
+less training did not fix it.
+
+**S7, Q4_K_M weights. Not kept.** Even smaller numbers for the brain (4 bits). Each word was written a quarter to a
+third faster, but the robot got confused about when to stop and repeated the same question many times, taking
+nearly 4× as many steps. More steps ate all the speed. On the Pi it got 1 of 17 turns right instead of 9, so we
+threw it away.
+
+**S10, answer cap 48. Kept.** After using its tools, the robot wrote long, chatty explanations that nobody
+grades. We let it write only the first 48 tokens of an explanation, but never cut a tool call short. Like telling
+someone "just the short version, please". Same answers, much less writing time.
+
+**S11, n-gram speculative decoding. Kept.** When the robot fills in a tool call, it often copies names and
+numbers that already appeared earlier. So we guess the next few words by looking back in the conversation, and
+the robot checks all the guesses at once instead of writing them one by one. Like finishing a friend's sentence
+and they just nod "yes". Writing got about 20% faster, and much more at long context. Same answers.
+
+**H1 + H2, dedup text + stub repeated calls. Not kept.** When the robot asked the same question again, we
+answered "same as before, nothing changed". But in one task that made it do something nobody asked for (move
+money), so it lost turns. Lesson: interrupting a loop can be worse than letting it finish.
+
+**H3, prose cap 160. Kept.** Some tool answers had long filler paragraphs. We keep only the first sentence or so
+(160 characters) and say how much was cut. Less to read, so almost half the time on the Pi, same answers.
+
+**H1 on its own, text dedup. Kept, but tiny.** If the exact same long text already appeared, we point back to it
+instead of repeating it. After H3 there was little left to remove: 1% faster, which is within noise. It met the
+rule we wrote in advance and never hurt a score, so we kept it, but we do not call it a speed-up.
+
+**H6, system-prompt snapshot. Kept.** At every fresh start the robot had to read its 30-tool instruction manual
+(about 3,000 tokens) before doing anything. Now we save its memory of the manual once and load it like a game
+save. Time to first answer after a fresh start went from about 92 s to about 16 s. Same answers.
+
+**H10, finish a call that comes after talking. Kept (a bug fix).** The answer cap from S10 sometimes cut off a
+tool call when the robot chatted first and then started the call. Now, if a call has started, we let it finish.
+Same score on the test split, and far fewer broken calls on the practice split (invalid calls down from 13.5% to
+5%).
+
 ## Hard questions
 
 **"Your bandwidth check says decode uses more than STREAM's bandwidth. How?"**
