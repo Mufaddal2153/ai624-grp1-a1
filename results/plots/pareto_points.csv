@@ -1,0 +1,18 @@
+id,label,status,energy_kj,wall_s,pi_turns_ok,pi_turns,host_turns_ok,host_turns,host_acc,kj_per_correct_pi_turn,pi_runs,host_run
+S0,"Baseline: BF16, stateless",baseline,402.32,66016.9,7,17,27,71,0.3803,57.474,baseline-bf16_20261123_212743 baseline-bf16-t130_20261127_003535,baseline-bf16-host_20261122_012100
+S1,F16 weights,kept,31.78,3938.8,7,17,27,71,0.3803,4.54,f16_p2,f16-host_20261205_133749
+S2,Prompt caching,kept,7.96,1190.2,7,17,27,71,0.3803,1.137,f16-cache_p2,f16-cache-host_p2
+S3,Q8_0 weights,kept,7.78,1235.7,7,17,27,71,0.3803,1.112,q8-cache_p2,q8-0-host_p2
+S2a,Append-only prompts,kept,8.35,1332.6,7,17,27,71,0.3803,1.193,q8-cache-append_p2,q8-cache-append-host_p2
+S4,3 threads,kept,8.02,1313.3,7,17,27,71,0.3803,1.146,s4-t3_n1,q8-cache-append-host_p2
+S4b,Flash attention off,kept,5.01,749.7,7,17,27,71,0.3803,0.716,s4b-fa0_n1,q8-cache-append-host_p2
+S5a,Numeric compaction,kept,10.15,1486.9,9,17,35,71,0.493,1.128,s5a_n1,s5a-compact-test-host_20261216_145518
+S5b,List cap 32,kept,9.41,1376.8,9,17,45,71,0.6338,1.046,s5b32_n1,s5b32-gpu-test-host_20261216_211102
+S8,q8_0 K cache,kept,9.51,1411.5,9,17,45,71,0.6338,1.056,s8-ctkq8_n2,s5b32-gpu-test-host_20261216_211102
+S7,Q4_K_M weights,discarded,21.29,3276.4,1,17,37,71,0.5211,21.289,s7-q4km-plain_n2,s7-q4km-plain-test-host_20261217_070319
+S10,Answer cap 48,kept,9.3,1380.1,9,17,45,71,0.6338,1.034,s10-cap48_n2,s10-cap48-test-host_20261217_091921
+S11,N-gram speculative decoding,kept,8.37,1216.8,9,17,45,71,0.6338,0.931,s11-ngram_n2,s11-ngram-test-host_20261217_093356
+H3,Prose cap 160,kept,4.02,602.3,9,17,45,71,0.6338,0.447,h3-cap160_n3,h3-test-host_20261217_151236
+H1,Text dedup,kept,3.95,593.3,9,17,45,71,0.6338,0.438,h13-cap160-dedup_n3,h13-test-host_20261217_155407
+H6,System-prompt KV snapshot,kept,6.35,942.8,9,17,45,71,0.6338,0.706,h6-snapshot_n4,h6-test-host_20261219_210451
+H10,Cap continues prose-then-call,kept,6.33,943.7,9,17,45,71,0.6338,0.704,h10-anywhere_n4,h10-test-host_20261220_005702
