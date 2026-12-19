@@ -121,6 +121,44 @@ def splice_prompt(rendered, prev_prompt, prev_out):
         end = start + len(prev_out) - 1
 
 
+SLOT_DIR = ROOT / "cache/slots"        # --slot-save-path of servers the harness launches (gitignored)
+
+
+class SlotSnapshot:
+    """H6: the KV cache of the system prompt (30 tool schemas, ~3k tokens), saved to disk once and restored into
+    slot 0 at the start of every task, so a task's first request only prefills its user turn.
+
+    The prefix is the rendered prompt up to the first user message; every task's prompt starts with it (checked per
+    task). The file name hashes the prefix, the model and the server args, so a changed template, tool set, model or
+    KV type never restores a stale cache. The file persists across processes: a cold start (fresh server) restores
+    it from storage instead of prefilling the schemas. Restoring the same snapshot at every task start keeps tasks
+    independent of their order, like --cold-task-start."""
+
+    def __init__(self, srv, tools, server_args):
+        import hashlib
+        probe = srv.render([{"role": "user", "content": "x"}], tools, {"enable_thinking": False})
+        self.prefix = probe[:probe.index("<|im_start|>user")]
+        props = srv.props()
+        key = "\n".join([str(props.get("model_path")), str(props.get("build_info")), server_args, self.prefix])
+        self.filename = f"sys_{hashlib.sha1(key.encode()).hexdigest()[:12]}.bin"
+        self.srv = srv
+        self.info = {"filename": self.filename, "prefix_chars": len(self.prefix)}
+        t0 = time.time()
+        try:
+            r = self.restore()
+            self.info.update(built=False, first_restore_ms=r["restore_ms"], n_tokens=r["n_restored"])
+        except ServerError:
+            # No file yet (or written by another build): prefill the prefix once and save it.
+            resp = srv.complete(self.prefix, n_predict=1, temperature=0.0, cache_prompt=True, id_slot=0)
+            saved = srv.post("/slots/0?action=save", {"filename": self.filename})
+            self.info.update(built=True, build_s=round(time.time() - t0, 2), n_tokens=saved.get("n_saved"),
+                             prefill_ms=resp.get("timings", {}).get("prompt_ms"), save_ms=saved.get("timings", {}).get("save_ms"))
+
+    def restore(self):
+        r = self.srv.post("/slots/0?action=restore", {"filename": self.filename})
+        return {"n_restored": r.get("n_restored"), "restore_ms": r.get("timings", {}).get("restore_ms")}
+
+
 def complete_step(srv, prompt, cfg, cache_prompt):
     """One model request. With --answer-cap N the request asks for N tokens; a tool call cut at N is continued
     (prompt + output, up to n_predict in total), prose stops at N. Every call output starts with <tool_call>
@@ -140,7 +178,7 @@ def complete_step(srv, prompt, cfg, cache_prompt):
             "timings": timings, "continued": True}
 
 
-def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_from):
+def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_from, snapshot=None, on_step=None):
     # BFCL turns this key into a Python variable name, so it must not start with a digit.
     key = re.sub(r"\W", "_", f"s{attempt}_{task['id']}")
     backend = bfcl.Backend(task, key)
@@ -154,6 +192,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                          getattr(cfg, "cap_strings", None))
     srv.reset_peak_rss()
     t_start, temp_start, first_call_t = time.time(), read_temp(), None
+    restored = snapshot.restore() if snapshot else None     # inside the session clock: it is part of the real cost
 
     for turn, user_msgs in enumerate(task["question"]):
         messages += user_msgs
@@ -180,7 +219,9 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
             try:
                 # --cold-task-start: the task's first request reuses nothing from the previous task, so a task's
                 # output does not depend on which task ran before it (task order, sharding, resume).
-                cold = getattr(cfg, "cold_task_start", False) and prev_prompt is None
+                # With a slot snapshot the first request reuses only the restored system prompt, which is the same
+                # for every task, so order independence holds and the cache stays on.
+                cold = getattr(cfg, "cold_task_start", False) and prev_prompt is None and not snapshot
                 resp = complete_step(srv, prompt, cfg, cache_prompt=cfg.cache_prompt and not cold)
             except ServerError as e:
                 error = "context_overflow" if e.context_overflow else f"server_error: {e}"
@@ -230,8 +271,12 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
                    "calls": [{"name": c["name"], "args": c["args"], "valid": c["valid"], "errors": c["errors"]}
                              for c in calls],
                    "output": text, "t_start": t0, "t_end": t1}
+            if snapshot and prev_prompt is None:
+                rec["snapshot_prefix_ok"] = prompt.startswith(snapshot.prefix)
             steps_f.write(json.dumps(rec) + "\n")
             steps_f.flush()
+            if on_step:
+                on_step(rec)
 
             n_steps += 1
             n_calls += len(calls)
@@ -251,7 +296,10 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
             break
 
     t_end = time.time()
-    scored = bfcl.score(task, model_calls, key)
+    if task.get("ground_truth"):
+        scored = bfcl.score(task, model_calls, key)
+    else:                                       # free-form demo request: no answer key to score against
+        scored = {"session_success": None, "official_error_type": None, "per_turn_correct": []}
     graded = [x for x in scored["per_turn_correct"] if x is not None]
     # Custom tasks: session success = their functional check on the final backend state (any correct route
     # passes). BFCL tasks: BFCL's official checker. Both results are kept for custom tasks.
@@ -259,7 +307,8 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
     if task.get("check"):
         from tasks.custom_checks import CHECKS
         check_passed, check_reason = CHECKS[task["check"]](backend.final_instances())
-    success = (check_passed if task.get("check") else scored["session_success"]) and error is None
+    success = (check_passed if task.get("check") else scored["session_success"])
+    success = success and error is None if success is not None else None
     return {
         "attempt": attempt, "task": task["id"], "involved_classes": task["involved_classes"],
         "custom": bool(task.get("check")), "early_detail": task.get("early_detail"),
@@ -277,6 +326,7 @@ def run_session(task, srv, cfg, tools, schemas, mapping, steps_f, attempt, cold_
         "cold_time_to_first_call_s": round(first_call_t - cold_from, 2) if (first_call_t and cold_from) else None,
         "peak_rss_kb": srv.peak_rss_kb(), "temp_start_c": temp_start, "temp_end_c": read_temp(),
         "throttled": read_throttled(), "t_start": t_start, "t_end": t_end,
+        "snapshot_restore": restored,
     }
 
 
@@ -305,6 +355,9 @@ def main():
     ap.add_argument("--dedup-text", action="store_true",
                     help="H1: long string already shown in this task -> one-line reference (harness/outfilter.py)")
     ap.add_argument("--cap-strings", type=int, metavar="N", help="H3: cut strings longer than N characters")
+    ap.add_argument("--slot-snapshot", action="store_true",
+                    help="H6: restore the system prompt's KV cache from disk at each task start (server needs "
+                         "--slot-save-path; added automatically when the harness launches the server)")
     ap.add_argument("--cold-task-start", action="store_true",
                     help="no prompt-cache reuse across tasks: each task's first request is processed from scratch")
     ap.add_argument("--max-steps", type=int, default=20, help="model requests per user turn (BFCL uses 20)")
@@ -320,6 +373,8 @@ def main():
         ap.error("--compact-lists needs --compact-outputs")
     if not cfg.url and not (cfg.server_bin and cfg.model):
         ap.error("give --url, or --server-bin and --model")
+    if cfg.slot_snapshot and not cfg.cache_prompt:
+        ap.error("--slot-snapshot needs --cache-prompt")
 
     bfcl.use_bfcl(cfg.bfcl)
     from bfcl_eval.constants.type_mappings import GORILLA_TO_OPENAPI
@@ -347,10 +402,18 @@ def main():
             subprocess.run([sys.executable, str(ROOT / "pi/check_setup.py"), "--json", str(out / f"env_{attempt}.json"),
                             "--models-dir", str(Path(cfg.model).parent), "--llama-dir", str(ROOT / "llama.cpp"),
                             "--fix-governor"])
+        extra = shlex.split(cfg.server_args)
+        if cfg.slot_snapshot and "--slot-save-path" not in extra:
+            SLOT_DIR.mkdir(parents=True, exist_ok=True)
+            extra += ["--slot-save-path", str(SLOT_DIR)]
         srv = LlamaServer.launch(cfg.server_bin, cfg.model, cfg.ctx, cfg.threads, cfg.port,
-                                 shlex.split(cfg.server_args), out / f"server_{attempt}.log")
+                                 extra, out / f"server_{attempt}.log")
         print(f"   server ready in {srv.t_ready - srv.t_spawn:.1f}s")
     power = PowerLogger(out) if cfg.power else None
+    snapshot = None
+    if cfg.slot_snapshot:
+        snapshot = SlotSnapshot(srv, tools, cfg.server_args)
+        print(f"   slot snapshot {snapshot.info}")
 
     props = srv.props()
     manifest = {"attempt": attempt, "args": {k: str(v) for k, v in vars(cfg).items()},
@@ -358,7 +421,8 @@ def main():
                 "props": {k: props.get(k) for k in ("model_path", "build_info", "default_generation_settings",
                                                      "total_slots", "chat_template")},
                 "repo_commit": git_commit(ROOT), "llama_cpp_commit": git_commit(ROOT / "llama.cpp"),
-                "bfcl_commit": git_commit(bfcl.use_bfcl(cfg.bfcl)), "host": platform.platform(), "tasks": [t["id"] for t in todo]}
+                "bfcl_commit": git_commit(bfcl.use_bfcl(cfg.bfcl)), "host": platform.platform(), "tasks": [t["id"] for t in todo],
+                "slot_snapshot": snapshot.info if snapshot else None}
     with open(out / f"run_{attempt}.json", "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
 
@@ -368,7 +432,7 @@ def main():
              open(sessions_path, "a", encoding="utf-8") as sess_f:
             for i, task in enumerate(todo):
                 print(f"-- [{i + 1}/{len(todo)}] {task['id']} ({len(task['question'])} turns)", flush=True)
-                s = run_session(task, srv, cfg, tools, schemas, GORILLA_TO_OPENAPI, steps_f, attempt, cold_from)
+                s = run_session(task, srv, cfg, tools, schemas, GORILLA_TO_OPENAPI, steps_f, attempt, cold_from, snapshot)
                 cold_from = None
                 if power:
                     s["energy"] = power.energy(task["id"], s["t_start"], s["t_end"])

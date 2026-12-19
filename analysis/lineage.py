@@ -104,6 +104,10 @@ SPOT_PAIRS = [
     ("H3", "h3-cap160_n3", "h3-test-host_20261217_151236"),
     ("H3+H1", "h13-cap160-dedup_n3", "h13-test-host_20261217_155407"),
     ("H3+H1 full", "final-h13-full-test_n3", "h13-test-host_20261217_155407"),
+    # H6 restores the same state at every task start, like the host's --cold-task-start.
+    ("H6", "h6-snapshot_n4", "h6-test-host_20261219_210451"),
+    ("H6 paired", "h6b-snapshot_n4", "h6-test-host_20261219_210451"),
+    ("H6 paired control", "h6b-control_n4", "h13-test-host_20261217_155407"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -142,9 +146,21 @@ HARNESS_DEV = [("S11 reference", "s11-ref-dev-host_20261217_125705"),
                ("H3 + H1 (kept, marginal)", "h13-dev-host_20261217_152450")]
 HARNESS_TEST = [("S11", "s11-ngram-test-host_20261217_093356"),
                 ("H3: prose cap 160 (kept)", "h3-test-host_20261217_151236"),
-                ("H3 + H1 (kept, marginal)", "h13-test-host_20261217_155407")]
+                ("H3 + H1 (kept, marginal)", "h13-test-host_20261217_155407"),
+                ("H6: system-prompt KV snapshot (kept)", "h6-test-host_20261219_210451")]
 HARNESS_PI = [("S11", ["s11-ngram_n2"]), ("H3: prose cap 160 (kept)", ["h3-cap160_n3"]),
-              ("H3 + H1 (kept, marginal)", ["h13-cap160-dedup_n3"])]
+              ("H3 + H1 (kept, marginal)", ["h13-cap160-dedup_n3"]),
+              ("H6: system-prompt KV snapshot (kept)", ["h6-snapshot_n4"])]
+# H6 paired check on the Pi: 4 test tasks outside the 7-task set (135, 142, custom 02, 04), both runs with
+# --cold-task-start so every task starts from the same state; only the snapshot differs.
+HARNESS_PI_PAIRED = [("Control: S11 + H3 + H1, system prompt prefilled per task", ["h6b-control_n4"]),
+                     ("H6: system prompt restored per task", ["h6b-snapshot_n4"])]
+# Time to first call per run: (label, run dir).
+FIRST_CALL = [("Parent S11 + H3 + H1, 7 tasks, warm server", "h13-cap160-dedup_n3"),
+              ("H6, 7 tasks, warm server (snapshot built in this run)", "h6-snapshot_n4"),
+              ("Control, 4 tasks, --cold-task-start", "h6b-control_n4"),
+              ("H6, 4 tasks, --cold-task-start (snapshot restored from disk)", "h6b-snapshot_n4"),
+              ("Demo CLI, demo_01 (snapshot restored from disk)", "demo-demo_01_20261219_223109")]
 # S5a on the Arc GPU (Vulkan build of the same llama.cpp commit), cold task start. Added to the host table once
 # all 15 tasks are in; compared with the CPU S5a run in GPU_VS_CPU.
 GPU_S5A = "s5a-gpu-test-host_20261216_194730"
@@ -487,6 +503,30 @@ def t_harness_pi(_=None):
     return "\n".join(out)
 
 
+def t_harness_pi_paired(_=None):
+    out = ["| Run | " + " | ".join(h for h, _, _ in PI_COLS) + " |", "|" + "---|" * (len(PI_COLS) + 1)]
+    for label, dirs in HARNESS_PI_PAIRED:
+        out.append(f"| {label} | " + " | ".join(pi_cells(agg(list(sessions(dirs).values())))) + " |")
+    return "\n".join(out)
+
+
+def t_first_call(_=None):
+    """Time to first call: cold = process start -> first call of the first task; warm = session start -> first call
+    (first task, then the mean and range over the other tasks); plus first-request prompt tokens of the first task."""
+    out = ["| Run | Cold s (first task) | Warm s, first task | Warm s, other tasks (mean, range) "
+           "| First request of first task: new / cached tokens, prefill s |", "|---|---|---|---|---|"]
+    for label, d in FIRST_CALL:
+        ss = [json.loads(l) for l in (RUNS / d / "sessions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        first = ss[0]
+        rest = [s["warm_time_to_first_call_s"] for s in ss[1:] if s.get("warm_time_to_first_call_s") is not None]
+        st = next(json.loads(l) for l in (RUNS / d / "steps.jsonl").read_text(encoding="utf-8").splitlines()
+                  if l.strip() and json.loads(l)["task"] == first["task"])
+        other = f"{sum(rest) / len(rest):.1f} ({min(rest):.1f}–{max(rest):.1f})" if rest else "—"
+        out.append(f"| {label} (`{d}`) | {first['cold_time_to_first_call_s']} | {first['warm_time_to_first_call_s']} "
+                   f"| {other} | {st['prompt_processed']:,} / {st['prompt_cached'] or 0:,}, {st['prefill_ms'] / 1000:.1f} |")
+    return "\n".join(out)
+
+
 def t_dev(_=None):
     return _host_rows(DEV_TABLE, split=True)
 
@@ -766,7 +806,8 @@ TABLES = {"PI_TABLE": t_pi_table, "PI_CUSTOM": t_pi_custom, "DELTA": t_delta, "R
           "PREFILL_REGIME": t_prefill_regime, "MICROBENCH": t_microbench, "MEMORY": t_memory, "S4_TABLE": t_s4,
           "KV_TABLE": t_kv, "ORACLE_SIZES": t_oracle_sizes, "GPU_VS_CPU": t_gpu_vs_cpu, "DEV_TABLE": t_dev, "FULL_PI": t_full_pi,
           "HARNESS_DEV": lambda _=None: _host_rows(HARNESS_DEV, split=True),
-          "HARNESS_TEST": lambda _=None: _host_rows(HARNESS_TEST), "HARNESS_PI": t_harness_pi}
+          "HARNESS_TEST": lambda _=None: _host_rows(HARNESS_TEST), "HARNESS_PI": t_harness_pi,
+          "HARNESS_PI_PAIRED": t_harness_pi_paired, "FIRST_CALL": t_first_call}
 
 
 # ---------------------------------------------------------------------------------------------- values

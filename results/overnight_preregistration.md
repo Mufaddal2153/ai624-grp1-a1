@@ -112,3 +112,53 @@ split on the laptop, then the Pi (7-task set first, full test split for the fina
 ### H1 on top of H3 result (recorded 2026-12-17 16:50) -> kept (marginal)
 - Dev 44/122, host test 45/71, 5/15, 160/160, Pi 7-task 919 s (< 1,710 s; vs its parent H3 928 s, −1%, within
   noise). Final harness stack (S11 + H3 + H1) on the Pi, full test split: 45/71, 5/15, 0 overflows, 1,823 s.
+
+### H6 system-prompt KV snapshot (written 2026-12-19 21:15, while the host test run was in progress; parent S11 + H3 + H1)
+- Note on order: the host test run (`h6-test-host`) started at 21:05, before this entry was written. The rule below
+  is the one H6 was designed for (speed only) and was not changed after seeing any score.
+- Change: `--slot-snapshot` (harness/run.py `SlotSnapshot`). Dev run skipped: H6 changes no prompt text, only where
+  the first 3,006 tokens of each task's KV cache come from.
+- **Keep if:** host test 45/71 turns, 5/15 sessions, validity ≥ 99%, with the same per-turn result on every task as
+  the parent `h13-test-host_20261217_155407`; every task's first request processes < 200 prompt tokens; and on
+  the Pi the warm time to first call drops below 20 s (parent 82.8 s). Tokens may differ slightly from the parent
+  (the prefix is prefilled in a different batch split), so generated-token counts are reported, not required equal.
+
+### H6 host result (recorded 2026-12-19 21:45) -> host conditions met, Pi pending
+- `h6-test-host_20261219_210451`: 45/71, 5/15, 160/160 valid; per-turn result identical to the parent on 15/15 tasks, and generated tokens
+  identical on 15/15. First request of every task processed 18–61 prompt tokens (parent 3,024–3,067); 3,006 come
+  from the snapshot (restore ~70 ms on the laptop). Host wall times are not comparable: demo rehearsals shared the
+  GPU during this run. Remaining condition: Pi warm time to first call < 20 s (parent 82.8 s).
+
+### H6 Pi result (recorded 2026-12-19 22:45) -> kept
+- `h6-snapshot_n4` (7-task set, `pi/run_one.sh`, same flags as the parent `h13-cap160-dedup_n3` + `--slot-snapshot`):
+  22/31 turns, 3/7 sessions, all calls valid, per-turn result identical to the parent on 7/7 tasks, 0x0, Tmax 70.0 °C (power log).
+- Keep condition met: the warm time to first call of the first task fell from 83.8 s to 7.1 s (first request 3,062 → 56
+  prompt tokens, 78.8 s → 1.9 s prefill; restore 0.10 s). Task 101 wall 135.6 → 58.7 s.
+- Only the first task gains: `run_one.sh` keeps the server warm across tasks (no `--cold-task-start`), so in the parent
+  tasks 2–7 already reused the previous task's cached system prompt. Their first requests are unchanged (±3 tokens).
+- The 7-task wall went **up**, 919 → 1,258 s (energy 6.1 → 8.4 kJ), all from task 120: 35 → 60 steps (879 → 1,433
+  generated tokens). Both runs score 0 on 120. With H6 the Pi now takes exactly the host's route on 120 (same call
+  sequence and 1,433 vs 1,424 tokens as both host runs, including a `get_transaction_history` step), while the parent Pi
+  run diverged at step 10 (`withdraw_funds`). Cause: without H6 a task's starting cache state depended on the task
+  before it; H6 restores the same state at every task start, which is what `--cold-task-start` does on the host. So
+  H6 removes a task-order dependence of the Pi runs; the wall change is a route change on a failing task, not a cost
+  of H6. Excluding 120: 681 → 600 s (−12%, from task 101).
+- Cold start, demo CLI (`demo-demo_01_20261219_223109`, snapshot file already on disk): process start → first call
+  11.4 s (parent harness 90.3 s). Caveat: the model (1.9 GB) and snapshot (264 MB) were in the page cache (restore
+  0.10 s ≈ 2.6 GB/s, faster than the USB drive). From storage, add about 12 s for the model (16.6 s load measured
+  2026-12-16) and about 1.4 s for the snapshot at ~190 MB/s: about 25 s. Needs `drop_caches` (sudo) to measure.
+
+### H6 paired check on 4 more tasks (recorded 2026-12-19 23:35; requested after the keep decision, not part of the rule)
+- Tasks 135, 142, custom 02, custom 04 (test split, not in the 7-task set). Both runs on the Pi with `--cold-task-start`,
+  so every task starts from the same state: `h6b-control_n4` prefills the system prompt per task, `h6b-snapshot_n4`
+  restores it (existing file, not rebuilt; restore 0.10 s).
+- Accuracy: per-turn result identical on 4/4 tasks (20/23 turns, 2/4 sessions both), 28/28 valid both, same step
+  counts, generated tokens within ±6 per task; both also match the full-split Pi run `final-h13-full-test_n3` task for task.
+- Per task, first request 3,024–3,041 → 18–35 prompt tokens (77 s → ~1 s prefill); warm first call 81.5–85.4 s →
+  5.2–9.2 s.
+- 4 tasks total: wall 827 → 529 s (−36%), prefill 484 → 178 s, decode 336 → 341 s (unchanged), energy 5.6 → 3.5 kJ
+  (−38%), peak RSS 5.01 GiB both, 0x0, Tmax 70.0 °C (power log).
+- Cold start (first task, process start → first call): 91.9 → 15.9 s (page-cached files, see caveat above).
+- Reading: H6 saves one ~77 s system-prompt prefill per session that starts from a clean state (every demo, every
+  `--cold-task-start` run, every cold start); it costs nothing in accuracy or decode. In a warm multi-task run it only
+  helps the first task, as the 7-task run showed.

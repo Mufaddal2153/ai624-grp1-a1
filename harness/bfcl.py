@@ -30,6 +30,11 @@ def load_tasks(split, bfcl_path=None, split_file=None, custom_file=None):
     frozen = json.loads(Path(split_file or ROOT / "tasks/bfcl_split.json").read_text(encoding="utf-8"))
     custom_path = Path(custom_file or ROOT / "tasks/custom_tasks.jsonl")
     custom = {t["id"]: t for t in _jsonl(custom_path)} if custom_path.exists() else {}
+    demo_path = ROOT / "tasks/demo_tasks.jsonl"          # live-demo tasks: outside the trace set, only by id or 'demo'
+    demo = {t["id"]: t for t in _jsonl(demo_path)} if demo_path.exists() else {}
+    if split == "demo":
+        return list(demo.values())
+    custom = {**custom, **{i: t for i, t in demo.items() if i in split.split(",")}}
     which, _, part = split.partition("-") if "-" in split else ("both", "", split)
     if part in ("dev", "test"):
         ids = (frozen[part] if which in ("both", "bfcl") else []) + \

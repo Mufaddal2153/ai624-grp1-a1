@@ -1,0 +1,76 @@
+[1m== demo_01[0m  Prune the watchlist, buy Tesla, cancel it, then tell Bob the cancelled order's ID.
+   [2mlog: /home/ai624-grp1/ai624-grp1-a1/results/runs/demo-demo_01_20261219_223109[0m
+   starting llama-server (Qwen3-1.7B-Q8_0.gguf, 3 threads, ctx 16384) ...
+   model loaded, server ready in 4.5s
+   system prompt + 30 tool schemas: restored 3006 tokens from disk in 0.10s
+
+[1m[turn 1/6] user:[0m What's on my watchlist?
+   [2mprefill    19 new tok ( 3006 cached)   0.76s | decode  17 tok   3.82s ( 4.5 tok/s) | tool   0.01s | context  3025 tok | 60 °C[0m
+   [36mcall[0m get_watchlist()  [[32mvalid[0m]  [2moutput 7,014 chars -> 282 shown (96% cut)[0m
+   [2mprefill   165 new tok ( 3041 cached)   5.29s | decode  48 tok   9.94s ( 4.8 tok/s) | tool   0.00s | context  3206 tok | 64 °C[0m
+   [32massistant:[0m Your watchlist contains the following stocks:
+
+- NVDA
+- OMEG
+- JHGUN
+- LMAT
+- YNK
+- W
+- XSW
+- XZEHV
+- R
+- UI
+   [1mturn latency  19.86s[0m  = prefill   6.05s + decode  13.75s + tool   0.01s + client/HTTP   0.05s   [2m(2 model requests)[0m
+
+[1m[turn 2/6] user:[0m Take OMEG off my watchlist.
+   [2mprefill    24 new tok ( 3253 cached)   0.87s | decode  24 tok   3.43s ( 7.0 tok/s) | tool   0.00s | context  3277 tok | 66 °C[0m
+   [36mcall[0m remove_stock_from_watchlist(symbol='OMEG')  [[32mvalid[0m]  [2moutput 61 chars[0m
+   [2mprefill    32 new tok ( 3300 cached)   1.18s | decode  24 tok   5.16s ( 4.6 tok/s) | tool   0.00s | context  3332 tok | 66 °C[0m
+   [32massistant:[0m Stock OMEG has been successfully removed from your watchlist. Let me know if you need any further assistance!
+   [1mturn latency  10.68s[0m  = prefill   2.05s + decode   8.59s + tool   0.00s + client/HTTP   0.04s   [2m(2 model requests)[0m
+
+[1m[turn 3/6] user:[0m Show me all the Technology sector stocks.
+   [2mprefill    22 new tok ( 3355 cached)   0.90s | decode  22 tok   3.33s ( 6.6 tok/s) | tool   0.00s | context  3377 tok | 66 °C[0m
+   [36mcall[0m get_available_stocks(sector='Technology')  [[32mvalid[0m]  [2moutput 7,051 chars -> 306 shown (96% cut)[0m
+   [2mprefill   168 new tok ( 3398 cached)   5.57s | decode  48 tok  10.53s ( 4.6 tok/s) | tool   0.00s | context  3566 tok | 64 °C[0m
+   [32massistant:[0m Here are the Technology sector stocks available:
+
+- AAPL
+- GOOG
+- MSFT
+- NVDA
+- LGY
+- HW
+- OLMK
+- O
+- ZTMG
+- BZHAI
+   [1mturn latency  20.37s[0m  = prefill   6.47s + decode  13.86s + tool   0.00s + client/HTTP   0.04s   [2m(2 model requests)[0m
+
+[1m[turn 4/6] user:[0m Place a buy order for 15 shares of Tesla at $667.92.
+   [2mprefill    57 new tok ( 3591 cached)   2.05s | decode  47 tok   9.98s ( 4.7 tok/s) | tool   0.00s | context  3648 tok | 64 °C[0m
+   [36mcall[0m place_order(order_type='Buy', symbol='TSLA', price=667.92, amount=15)  [[32mvalid[0m]  [2moutput 92 chars[0m
+   [2mprefill    59 new tok ( 3694 cached)   2.25s | decode  48 tok   6.61s ( 7.3 tok/s) | tool   0.00s | context  3753 tok | 62 °C[0m
+   [32massistant:[0m Your buy order for 15 shares of Tesla at $667.92 has been placed and is currently pending. The order ID is 12446. Let me know if you need any further assistance!
+   [1mturn latency  20.94s[0m  = prefill   4.30s + decode  16.59s + tool   0.00s + client/HTTP   0.05s   [2m(2 model requests)[0m
+
+[1m[turn 5/6] user:[0m Actually, cancel that order.
+   [2mprefill    20 new tok ( 3800 cached)   0.81s | decode  25 tok   3.02s ( 8.3 tok/s) | tool   0.00s | context  3820 tok | 63 °C[0m
+   [36mcall[0m cancel_order(order_id=12446)  [[32mvalid[0m]  [2moutput 42 chars[0m
+   [2mprefill    34 new tok ( 3844 cached)   1.39s | decode  33 tok   2.74s (12.1 tok/s) | tool   0.00s | context  3878 tok | 63 °C[0m
+   [32massistant:[0m Your buy order for 15 shares of Tesla at $667.92 has been cancelled. Let me know if you need any further assistance!
+   [1mturn latency   8.01s[0m  = prefill   2.20s + decode   5.75s + tool   0.00s + client/HTTP   0.05s   [2m(2 model requests)[0m
+
+[1m[turn 6/6] user:[0m Send Bob a message saying I cancelled my Tesla order, and include the order ID.
+   [2mprefill    31 new tok ( 3910 cached)   1.31s | decode  42 tok   7.81s ( 5.4 tok/s) | tool   0.00s | context  3941 tok | 63 °C[0m
+   [36mcall[0m send_message(receiver_id='bob', message='I have cancelled my Tesla order with order ID 12446.')  [[32mvalid[0m]  [2moutput 41 chars[0m
+   [2mprefill    30 new tok ( 3982 cached)   1.23s | decode  39 tok   7.82s ( 5.0 tok/s) | tool   0.00s | context  4012 tok | 64 °C[0m
+   [32massistant:[0m The receiver ID "bob" could not be found. Let me know if you need to send the message to a different recipient or if there's any other information you'd like to include.
+   [1mturn latency  18.23s[0m  = prefill   2.54s + decode  15.64s + tool   0.00s + client/HTTP   0.05s   [2m(2 model requests)[0m
+
+[1m== session [31mFAILED[0m[1m[0m  no message to USR004 containing all of ('12446',)
+   per-turn correct: ✓ ✓ ✓ ✗ ✓ ✗
+   wall 98.2s = prefill  23.61s + decode  74.19s + tool   0.01s + client/other
+   time to first call: cold 11.35s (process start -> first call), warm 4.7s
+   calls 6/6 valid | prompt tokens processed 661, cached 42,174 | final context 4012 tokens
+   energy 632.748 J, mean 6.444 W | peak RSS 4.88 GiB | temp 49.05 -> 62.25 °C | throttled 0x0

@@ -1,0 +1,101 @@
+== 22:07:49 h6-snapshot_n4  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot  (temp 48.5 C after 20s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.6 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.093 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.00
+[WARN] background procs       2820492 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/h6-snapshot_n4 --tag h6-snapshot_n4 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/h6-snapshot_n4
+   7 tasks, 0 already done, 7 to run
+   server ready in 4.5s
+   slot snapshot {'filename': 'sys_a475a0307b80.bin', 'prefix_chars': 12759, 'built': True, 'build_s': 76.45, 'n_tokens': 3006, 'prefill_ms': 76290.833, 'save_ms': 152.385}
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3700 wall=58.7s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=71.44s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3776 wall=62.06s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=60 ctx=12564 wall=658.8s error=None
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4172 wall=91.81s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=4752 wall=147.02s error=None
+-- [7/7] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=16 ctx=5185 wall=168.54s error=None
+   22:30:12 h6-snapshot_n4 done  throttled=0x0
+== 23:04:03 h6b-control_n4  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --cold-task-start  (temp 49.6 C after 0s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.13
+[WARN] background procs       2880442 python3 -m harness.run --split multi_turn_long_context_135,multi_turn_long_context_142,custom_long_context_02,custom_long_context_04 --out results/runs/h6b-control_n4 --tag h6b-control_n4 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --cold-task-start
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/h6b-control_n4
+   4 tasks, 0 already done, 4 to run
+   server ready in 4.5s
+-- [1/4] multi_turn_long_context_135 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=4529 wall=189.32s error=None
+-- [2/4] multi_turn_long_context_142 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4072 wall=174.88s error=None
+-- [3/4] custom_long_context_02 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=4514 wall=200.14s error=None
+-- [4/4] custom_long_context_04 (8 turns)
+   success=False per_turn=0.75 validity=1.0 steps=16 ctx=5235 wall=262.75s error=None
+   23:17:57 h6b-control_n4 done  throttled=0x0
+== 23:18:37 h6b-snapshot_n4  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --cold-task-start --slot-snapshot  (temp 49.0 C after 40s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.103 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[WARN] idle load              loadavg 1m = 2.72
+[WARN] background procs       2893966 python3 -m harness.run --split multi_turn_long_context_135,multi_turn_long_context_142,custom_long_context_02,custom_long_context_04 --out results/runs/h6b-snapshot_n4 --tag h6b-snapshot_n4 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --cold-task-start --slot-snapshot
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 4 WARN
+== results/runs/h6b-snapshot_n4
+   4 tasks, 0 already done, 4 to run
+   server ready in 4.5s
+   slot snapshot {'filename': 'sys_a475a0307b80.bin', 'prefix_chars': 12759, 'built': False, 'first_restore_ms': 101.8, 'n_tokens': 3006}
+-- [1/4] multi_turn_long_context_135 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=4536 wall=114.62s error=None
+-- [2/4] multi_turn_long_context_142 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4072 wall=102.81s error=None
+-- [3/4] custom_long_context_02 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=4514 wall=122.46s error=None
+-- [4/4] custom_long_context_04 (8 turns)
+   success=False per_turn=0.75 validity=1.0 steps=16 ctx=5237 wall=188.59s error=None
+   23:27:33 h6b-snapshot_n4 done  throttled=0x0

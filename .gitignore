@@ -12,3 +12,4 @@ distill/runs/*/merged/
 quant/*.txt
 quant/*.dat
 quant/*.gguf
+cache/

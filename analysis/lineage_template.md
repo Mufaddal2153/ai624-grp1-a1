@@ -698,6 +698,53 @@ energy 6.2 → 6.1 kJ. (d) H3 already removed most of the repeated text, so litt
 within run-to-run noise; it is kept because the pre-registered rule is met and it never changed a score, but it
 should not be presented as a measurable speed-up.
 
+### H6: system-prompt KV snapshot. **Kept.**
+(a) The first call of a session waits for the prefill of the system prompt: 30 tool schemas, 3,006 tokens, about
+77 s on the Pi (warm time to first call 82.8 s, cold 90.3 s). The prompt is the same for every task, so this is
+pure repeated work whenever the server's slot does not already hold it: a cold start, a restart, a slot used for
+another prompt (`--cache-ram 0` keeps no copy), or every task under `--cold-task-start`.
+(b) `--slot-snapshot` (`SlotSnapshot` in `harness/run.py`): the server gets `--slot-save-path cache/slots`. Once,
+the client prefills the prompt up to the first user message and saves slot 0 (`POST /slots/0?action=save`). At
+the start of every task it restores that file (`?action=restore`), so the first request only prefills the user
+turn. The file name hashes the prefix, model, build and server args, so a changed template, tool set, model or KV
+type never restores a stale cache. The file is 264 MB on the Pi (q8_0 K, f16 V). Every task starts from the same
+state, so the first request keeps the prompt cache on even with `--cold-task-start`.
+(c) Host test split: 45/71, 5/15, 160/160 valid, the same per-turn result on 15/15 tasks as H3 + H1 and the same
+generated tokens on 15/15; first requests 18–61 instead of ~3,050 prompt tokens. Pi, 7-task set (warm server,
+`pi/run_one.sh`): same turns on 7/7 tasks; first task: warm first call 83.8 → 7.1 s, wall 136 → 59 s. The 7-task
+wall rises 919 → 1,258 s, all from task 120 (35 → 60 steps, 0 turns either way; see (d)). Paired Pi check, 4
+tasks outside the 7-task set (135, 142, custom 02, 04), both with `--cold-task-start`: same turns on 4/4, wall
+827 → 529 s (−36%), prefill 484 → 178 s, decode unchanged (336 → 341 s), energy 5.6 → 3.5 kJ (−38%), peak RSS
+5.01 GiB both. Cold start (process start → first call) 90–92 → 11–16 s.
+(d) Restoring 3,006 tokens of KV takes ~0.1 s; prefilling them takes ~77 s at ~40 tok/s. On a warm server running
+tasks back to back the slot already holds the prompt after the first task (prompt caching, S2), so H6 saves time
+only on the first task there. It also removes a task-order dependence: without it a task on a warm Pi server
+started from whatever the previous task left in the slot, and task 120 took a different route on the Pi than on
+the host (`withdraw_funds` at step 10). With H6 the Pi takes exactly the host's route on 120 (same calls, 1,433 vs
+1,424 tokens), including a costly `get_transaction_history` step, which is the whole 7-task wall increase.
+Caveat: the cold-start numbers had the model and snapshot in the page cache (restore at ~2.6 GB/s, faster than the
+USB drive); from storage, add ~12 s for the model and ~1.4 s for the snapshot (~25 s total). Measuring that needs
+`drop_caches` (sudo).
+
+**Pi, H6 paired check (4 tasks, both runs with `--cold-task-start`):**
+
+{{HARNESS_PI_PAIRED}}
+
+**Time to first call (Pi):**
+
+{{FIRST_CALL}}
+
+### Live demo (Task 8)
+`harness/demo.py` runs one session on the Pi with the final stack (S11 + H3 + H1 + H6) and prints every step:
+calls and validity, raw vs shown tool-output size, prefill / decode / tool time per step and per turn, and at the
+end the functional check, time to first call, energy, peak RSS and `get_throttled`. The demo tasks
+(`tasks/demo_tasks.jsonl`, 3 tasks) were written after the final stack was frozen and are in neither split; they
+are not used for tuning. Pi rehearsal of demo_01 (`results/runs/demo-demo_01_20261219_223109`): 4/6 turns,
+session failed (a message sent to `receiver_id='bob'` without `get_user_id`), cold start 11.4 s, wall 98 s
+(prefill 24 s, decode 74 s), 633 J, 4.88 GiB, 0x0. The laptop rehearsals of all three demo tasks failed (4/6, 4/6,
+3/6), in line with 5/15 on the test split; details in `docs/demo.md`. The demo_03 rehearsal exposed a generic S10
+weakness (prose before a call gets the call cut at the cap; 38 such steps on the dev split), listed as H10.
+
 ### Final harness stack on the full test split (S11 + H3 + H1, Pi)
 Run `results/runs/final-h13-full-test_n3`: the S11 command plus `--cap-strings 160 --dedup-text`, all 15 frozen
 test tasks on the Pi.
@@ -710,7 +757,7 @@ test tasks on the Pi.
 - Against the baseline on the 5 tasks it finished on the Pi: wall 66,017 → 591 s (112× less), energy 402 →
   3.9 kJ (103× less), turns 7/17 → 9/17, sessions 1/5 → 2/5, overflows 3 → 0.
 - Time to first call is unchanged (cold 89.8 s; warm first task 82.8 s; later tasks 6–8 s): the system prompt is
-  the same.
+  the same. H6 (above) addresses this: cold start 11–16 s, warm first task 7 s.
 - Where the time now goes: decode 1,084 s (59%), prefill 689 s (38%). The next harness candidates (H4–H9 in
   `results/harness_improvements.md`) target accuracy (empty turns, early details) and time to first call (H6).
 
@@ -744,7 +791,7 @@ rebuild both files on the laptop with the commands above to check that they matc
 3. **Long-context decode:** Night 0 runs `-fa 0/1` and `-ctk/-ctv q8_0` at depth 0/8k/15k (+28k).
 4. **Re-tokenization residual:** send token IDs instead of text for spliced prompts, so a cut-off output cannot
    re-tokenize differently ({{v:S2a.extra_big_sum}} tokens in S2a).
-5. **Cold start:** {{v:S2.warm_first}} s of warm time to first call (first task of a run) is mostly prefilling the
+5. **Cold start (done: H6, kept):** {{v:S2.warm_first}} s of warm time to first call (first task of a run) is mostly prefilling the
    shared system prompt (≥{{v:sys_prompt_tok}} tokens); try saving and restoring
    that cache slot (`--slot-save-path`).
 6. **Bandwidth reference:** STREAM (Milestone 1 build) reports 8.5 GB/s, below the ~{{v:mb.q8_bw}} GB/s that decode

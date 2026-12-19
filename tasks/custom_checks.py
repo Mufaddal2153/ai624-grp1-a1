@@ -92,3 +92,29 @@ def check_08(inst):
 
 
 CHECKS = {f"check_{i:02d}": globals()[f"check_{i:02d}"] for i in range(1, 9)}
+
+
+# ---- live-demo tasks (tasks/demo_tasks.jsonl; outside the trace set, never used for tuning) ----------------------
+
+def demo_01(inst):    # early detail: the cancelled order's ID, from turn 4, sent in turn 6
+    tb, msg = inst["TradingBot"], inst["MessageAPI"]
+    oid = _order(tb, "TSLA", "Buy", 15, "Cancelled")
+    return _all(("OMEG" not in tb.watch_list, "OMEG removed from watchlist"),
+                (oid is not None, "TSLA Buy 15 order cancelled" if oid else "no cancelled TSLA Buy 15 order"),
+                _message_with(msg, "USR004", str(oid)) if oid else (False, "no order ID to message"))
+
+
+def demo_02(inst):    # early detail: 5% of the balance reported in turn 1 -> 14 whole SYNX shares
+    tb = inst["TradingBot"]
+    return _all((all(s in tb.watch_list for s in ("NVDA", "SYNX")), "NVDA and SYNX on watchlist"),
+                (_order(tb, "SYNX", "Buy", 14) is not None, "Buy order for exactly 14 SYNX"))
+
+
+def demo_03(inst):
+    tb, msg = inst["TradingBot"], inst["MessageAPI"]
+    sent = " ".join(str(t) for t in _messages_to(msg, "USR003")).lower()
+    return _all((_order(tb, "NEPT", "Buy", 30) is not None, "Buy order for 30 NEPT"),
+                ("30" in sent and ("nept" in sent or "neptune" in sent), "message to Alice names 30 NEPT shares"))
+
+
+CHECKS.update(demo_01=demo_01, demo_02=demo_02, demo_03=demo_03)
