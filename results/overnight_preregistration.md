@@ -162,3 +162,40 @@ split on the laptop, then the Pi (7-task set first, full test split for the fina
 - Reading: H6 saves one ~77 s system-prompt prefill per session that starts from a clean state (every demo, every
   `--cold-task-start` run, every cold start); it costs nothing in accuracy or decode. In a warm multi-task run it only
   helps the first task, as the 7-task run showed.
+
+### H10 answer cap continues prose-then-call (written 2026-12-20, before any H10 run)
+- **Motivation (measured):** S10 continues a capped output only if it *starts* with `<tool_call>`. When the model
+  writes prose first, the call is cut at 48 tokens, is invalid (unclosed `<tool_call>`), and the model tends to
+  repeat it until the step limit. Parent dev run `h13-dev-host_20261217_152450`: 38 such steps, all in task 131
+  (13 step-limit hits in the run, 436 calls, 377 valid). Test split: 0. Demo rehearsal demo_03: 19 in one turn
+  (demo tasks are not used for this decision).
+- **Change:** `--cap-continue-anywhere`: continue a capped output if `<tool_call>` appears anywhere in it. Prose
+  without a call is still cut at 48 tokens. Prompt construction is unchanged.
+- **Parents:** host runs without H6 (`h13-dev-host_20261217_152450`, `h13-test-host_20261217_155407`; H6 is
+  output-neutral on the host, 15/15 identical tokens), Pi run with H6 (`h6-snapshot_n4`, the current stack).
+- **Expected:** the 38 unclosed-call steps on dev disappear; task 131 may change route. Test split and the Pi
+  7-task set should be unchanged, since the trigger never occurs there.
+- **Keep if, in order:** (1) dev: unclosed-call steps < 38, turns ≥ 43/122 (parent 44 − 1), sessions ≥ 2/26,
+  validity not lower than 377/436; (2) host test: ≥ 45/71, ≥ 5/15, validity ≥ 99%; (3) Pi 7-task set: same turns
+  on every task as `h6-snapshot_n4`, wall no more than 5% above 1,258 s. If (1) passes only because nothing else
+  changed (same turns everywhere), it is still kept as a fix: it removes invalid calls at no cost.
+- Run order note: to save time on 2026-12-20 the dev, test and Pi runs were started together, after this rule was
+  written. The decision still applies the conditions in order: the Pi result counts only if dev and test pass.
+
+### H10 result (recorded 2026-12-20 01:40) -> kept (a fix; no score change)
+- Dev `h10-dev-host_20261220_005702`: unclosed-call steps 38 → 0 (condition < 38), turns 44/122 (≥ 43), sessions
+  2/26 (≥ 2), validity 377/436 = 86.5% → 396/417 = 95.0%, steps 521 → 503, step-limit hits 13 → 12, overflows 1 → 1.
+  Only task 131's output changed (69 → 51 steps, valid calls 26/65 → 45/46, same turns 2/7).
+- Test `h10-test-host_20261220_005702`: 45/71, 5/15, 160/160; per-turn result and generated tokens identical on
+  15/15 tasks (the trigger never occurs on the test split).
+- Pi `h10-anywhere_n4` (7 tasks, with H6): identical per-turn results, steps and generated tokens on 7/7 tasks; wall
+  1,258.4 → 1,260.3 s (+0.15%, within 5%), energy 8.44 → 8.42 kJ, 95/95 valid, 0x0.
+- Reading: H10 removes a failure mode of S10 (a call after prose cut at the cap and retried until the step limit)
+  at no measurable cost. It does not make a wrong action right (task 131 still fails the same turns).
+
+### Final stack on the full test split (recorded 2026-12-20 02:30)
+- `final-h10-full-test_n4` (S11 + H3 + H1 + H6 + H10, Pi): 45/71, 5/15, 144/144 valid, 0 overflows, the same per-turn
+  result on 15/15 tasks as `final-h13-full-test_n3` and as the host twin. Wall 1,823 → 2,225 s and energy 12.0 →
+  14.7 kJ, all from route changes on 120 (35 → 60 steps) and 123 (8 → 10). Without those two: 1,514 → 1,456 s.
+  Cold start 13.8 s, warm first call 7.2 s. Correction to the H6 Pi note: H6 does not make every Pi route match the
+  host (123 moved away from it, and 113 differs in every Pi run). The cause is numerical, not only task order.

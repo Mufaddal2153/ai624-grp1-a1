@@ -162,12 +162,16 @@ class SlotSnapshot:
 def complete_step(srv, prompt, cfg, cache_prompt):
     """One model request. With --answer-cap N the request asks for N tokens; a tool call cut at N is continued
     (prompt + output, up to n_predict in total), prose stops at N. Every call output starts with <tool_call>
-    (S8: 88 of 88), so the first tokens tell the two apart. Timings of the two requests are summed."""
+    (S8: 88 of 88), so the first tokens tell the two apart. Timings of the two requests are summed.
+    H10 (--cap-continue-anywhere): also continue when prose comes first and a <tool_call> starts later in the
+    capped output (otherwise that call is cut, invalid, and the model tends to retry it to the step limit)."""
     cap = getattr(cfg, "answer_cap", None)
     first = srv.complete(prompt, n_predict=cap or cfg.n_predict, temperature=cfg.temperature, seed=cfg.seed,
                          cache_prompt=cache_prompt, id_slot=0)
     text = first.get("content", "")
-    if not cap or first.get("stop_type") != "limit" or not text.lstrip().startswith("<tool_call>"):
+    is_call = ("<tool_call>" in text if getattr(cfg, "cap_continue_anywhere", False)
+               else text.lstrip().startswith("<tool_call>"))
+    if not cap or first.get("stop_type") != "limit" or not is_call:
         return first
     rest = srv.complete(prompt + text, n_predict=cfg.n_predict - cap, temperature=cfg.temperature, seed=cfg.seed,
                         cache_prompt=True, id_slot=0)
@@ -364,6 +368,9 @@ def main():
     ap.add_argument("--n-predict", type=int, default=512)
     ap.add_argument("--answer-cap", type=int, metavar="N",
                     help="ask for N tokens per step; continue tool calls cut at N, end prose at N (S10)")
+    ap.add_argument("--cap-continue-anywhere", action="store_true",
+                    help="H10 (with --answer-cap): continue a capped output if <tool_call> appears anywhere in it, "
+                         "not only at the start")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=624)
     ap.add_argument("--power", action="store_true", help="run pi/power_logger.py and report energy per session")

@@ -99,3 +99,95 @@
 -- [4/4] custom_long_context_04 (8 turns)
    success=False per_turn=0.75 validity=1.0 steps=16 ctx=5237 wall=188.59s error=None
    23:27:33 h6b-snapshot_n4 done  throttled=0x0
+== 00:57:15 h10-anywhere_n4  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot --cap-continue-anywhere  (temp 48.5 C after 10s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              50.5 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.100 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.00
+[WARN] background procs       2993685 python3 -m harness.run --split multi_turn_long_context_101,multi_turn_long_context_111,multi_turn_long_context_113,multi_turn_long_context_120,multi_turn_long_context_130,custom_long_context_01,custom_long_context_03 --out results/runs/h10-anywhere_n4 --tag h10-anywhere_n4 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot --cap-continue-anywhere
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/h10-anywhere_n4
+   7 tasks, 0 already done, 7 to run
+   server ready in 4.5s
+   slot snapshot {'filename': 'sys_a475a0307b80.bin', 'prefix_chars': 12759, 'built': False, 'first_restore_ms': 107.739, 'n_tokens': 3006}
+-- [1/7] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3700 wall=59.91s error=None
+-- [2/7] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=68.11s error=None
+-- [3/7] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3776 wall=56.36s error=None
+-- [4/7] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=60 ctx=12564 wall=660.89s error=None
+-- [5/7] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4172 wall=98.44s error=None
+-- [6/7] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=4752 wall=149.88s error=None
+-- [7/7] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=16 ctx=5185 wall=166.74s error=None
+   01:18:23 h10-anywhere_n4 done  throttled=0x0
+== 01:46:49 final-h10-full-test_n4  model=models/Qwen3-1.7B-Q8_0.gguf  server-args='--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8'  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot --cap-continue-anywhere  (temp 48.5 C after 20s, throttled=0x0)
+[PASS] board                  Raspberry Pi 5 Model B Rev 1.0
+[PASS] 64-bit OS              Debian GNU/Linux 13 (trixie) / aarch64 / 64-bit userland
+[PASS] RAM                    8062 MiB
+[WARN] swap                   /dev/zram0
+[PASS] NEON/dotprod/fp16      present
+[PASS] i8mm/SVE/BF16 absent   as expected (A76)
+[PASS] governor               {'performance'} (use --fix-governor for 'performance')
+[PASS] get_throttled          0x0
+[PASS] idle temp              51.0 C
+[PASS] PSU current limit      5000 mA
+[PASS] EXT5V input            5.101 V
+[WARN] fan                    0 RPM while driven at pwm 75: speed signal missing or fan stalled; confirm airflow
+[PASS] model storage          models on /dev/sda2 (usb) -- affects cold start
+[PASS] idle load              loadavg 1m = 0.03
+[WARN] background procs       3003194 python3 -m harness.run --split test --out results/runs/final-h10-full-test_n4 --tag final-h10-full-test_n4 --power --server-bin llama.cpp/build/bin/llama-server --model models/Qwen3-1.7B-Q8_0.gguf --ctx 16384 --threads 3 --cache-prompt --append-prompt --server-args --cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 --dedup-text --slot-snapshot --cap-continue-anywhere
+[PASS] llama.cpp              dde879bc4f95, build type Release
+
+0 FAIL, 3 WARN
+== results/runs/final-h10-full-test_n4
+   15 tasks, 0 already done, 15 to run
+   server ready in 4.5s
+   slot snapshot {'filename': 'sys_a475a0307b80.bin', 'prefix_chars': 12759, 'built': False, 'first_restore_ms': 114.625, 'n_tokens': 3006}
+-- [1/15] multi_turn_long_context_101 (3 turns)
+   success=True per_turn=1.0 validity=1.0 steps=6 ctx=3700 wall=59.09s error=None
+-- [2/15] multi_turn_long_context_111 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=3686 wall=71.51s error=None
+-- [3/15] multi_turn_long_context_113 (2 turns)
+   success=False per_turn=0.0 validity=1.0 steps=6 ctx=3776 wall=58.05s error=None
+-- [4/15] multi_turn_long_context_120 (3 turns)
+   success=False per_turn=0.0 validity=1.0 steps=60 ctx=12564 wall=669.66s error=None
+-- [5/15] multi_turn_long_context_121 (4 turns)
+   success=False per_turn=0.25 validity=1.0 steps=8 ctx=4113 wall=93.15s error=None
+-- [6/15] multi_turn_long_context_123 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=10 ctx=4382 wall=99.59s error=None
+-- [7/15] multi_turn_long_context_130 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4172 wall=94.96s error=None
+-- [8/15] multi_turn_long_context_135 (4 turns)
+   success=True per_turn=1.0 validity=1.0 steps=8 ctx=4536 wall=114.42s error=None
+-- [9/15] multi_turn_long_context_141 (5 turns)
+   success=False per_turn=0.4 validity=1.0 steps=10 ctx=4587 wall=130.36s error=None
+-- [10/15] multi_turn_long_context_142 (5 turns)
+   success=True per_turn=1.0 validity=1.0 steps=10 ctx=4072 wall=102.29s error=None
+-- [11/15] multi_turn_long_context_146 (4 turns)
+   success=False per_turn=0.0 validity=1.0 steps=7 ctx=3869 wall=81.84s error=None
+-- [12/15] custom_long_context_01 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=14 ctx=4752 wall=152.71s error=None
+-- [13/15] custom_long_context_02 (6 turns)
+   success=False per_turn=0.8333 validity=1.0 steps=12 ctx=4514 wall=129.16s error=None
+-- [14/15] custom_long_context_03 (8 turns)
+   success=True per_turn=1.0 validity=1.0 steps=16 ctx=5185 wall=175.47s error=None
+-- [15/15] custom_long_context_04 (8 turns)
+   success=False per_turn=0.75 validity=1.0 steps=16 ctx=5237 wall=193.21s error=None
+   02:24:03 final-h10-full-test_n4 done  throttled=0x0

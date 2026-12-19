@@ -7,7 +7,7 @@ each tool output was compacted, and the latency split into prefill / decode / to
 latency the user feels, and the session ends with its functional check, energy, peak memory and thermal state.
 Every run is logged like a harness run (steps.jsonl, sessions.jsonl) under results/runs/demo-<task>_<time>/.
 
-On the Pi (final stack S11 + H3 + H1 + H6; defaults below):
+On the Pi (final stack S11 + H3 + H1 + H6 + H10; defaults below):
   python3 -m harness.demo --task demo_01 --power
   python3 -m harness.demo --free --power          # type your own requests (empty line ends the session)
 
@@ -126,11 +126,12 @@ def main():
     ap.add_argument("--no-snapshot", action="store_true", help="skip H6 (prefill the system prompt instead)")
     a = ap.parse_args()
 
-    # Final-stack client settings (S5b compaction, S10 answer cap, H3 string cap, H1 text dedup, H6 snapshot).
+    # Final-stack client settings (S5b compaction, S10 answer cap, H3 string cap, H1 text dedup, H6 snapshot,
+    # H10 continue a call that follows prose).
     cfg = argparse.Namespace(cache_prompt=True, append_prompt=True, compact_outputs=True, compact_lists=32,
                              answer_cap=48, cap_strings=160, dedup_text=True, dedup_calls=False,
                              cold_task_start=True, slot_snapshot=not a.no_snapshot, max_steps=20, n_predict=512,
-                             temperature=0.0, seed=624)
+                             cap_continue_anywhere=True, temperature=0.0, seed=624)
     bfcl.use_bfcl()
     from bfcl_eval.constants.type_mappings import GORILLA_TO_OPENAPI
     raw_schemas = bfcl.load_schemas()

@@ -734,8 +734,24 @@ USB drive); from storage, add ~12 s for the model and ~1.4 s for the snapshot (~
 
 {{FIRST_CALL}}
 
+### H10: answer cap continues a call that follows prose. **Kept (fix, no score change).**
+(a) S10 asks for 48 tokens and continues the output only if it *starts* with `<tool_call>` (true for 88 of 88 call
+outputs when S10 was designed). When the model writes prose first ("I apologize… let me try again.") and then a
+call, the call is cut at 48 tokens, fails validation as an unclosed `<tool_call>`, and the model repeats the same
+prose and cut call until the step limit. Dev split (H3 + H1): 38 such steps, all in task 131; test split: 0. Found
+in a demo rehearsal (demo_03, 19 in one turn); the decision uses dev/test/Pi only, never the demo tasks.
+(b) `--cap-continue-anywhere`: continue a capped output if `<tool_call>` appears anywhere in it. Prose without a
+call is still cut at 48 tokens. Prompts are unchanged.
+(c) Dev: unclosed-call steps 38 → 0, validity 377/436 = 86.5% → 396/417 = 95.0%, steps 521 → 503, turns 44/122
+and sessions 2/26 unchanged (only task 131's output changed: 69 → 51 steps, valid calls 26/65 → 45/46). Test:
+identical on 15/15 tasks (same turns and tokens). Pi 7 tasks: identical on 7/7, wall +0.15%, energy −0.2%.
+(d) The fix only matters when prose precedes a call, which the test split never does. It makes the call complete
+and valid, but it cannot make a wrong action right: in 131 the completed calls are still the wrong ones, so the
+turns stay wrong. It is kept because it removes invalid calls at no measured cost, not as an accuracy gain. It
+also shows that call validity and task success move separately (the spec asks to report them separately).
+
 ### Live demo (Task 8)
-`harness/demo.py` runs one session on the Pi with the final stack (S11 + H3 + H1 + H6) and prints every step:
+`harness/demo.py` runs one session on the Pi with the final stack (S11 + H3 + H1 + H6 + H10) and prints every step:
 calls and validity, raw vs shown tool-output size, prefill / decode / tool time per step and per turn, and at the
 end the functional check, time to first call, energy, peak RSS and `get_throttled`. The demo tasks
 (`tasks/demo_tasks.jsonl`, 3 tasks) were written after the final stack was frozen and are in neither split; they
@@ -760,6 +776,30 @@ test tasks on the Pi.
   the same. H6 (above) addresses this: cold start 11–16 s, warm first task 7 s.
 - Where the time now goes: decode 1,084 s (59%), prefill 689 s (38%). The next harness candidates (H4–H9 in
   `results/harness_improvements.md`) target accuracy (empty turns, early details) and time to first call (H6).
+
+### Final stack on the full test split (S11 + H3 + H1 + H6 + H10, Pi)
+Run `results/runs/final-h10-full-test_n4` (2026-12-20): the S11 + H3 + H1 command plus `--slot-snapshot
+--cap-continue-anywhere`, all 15 frozen test tasks, `pi/run_one.sh`.
+
+- Accuracy: 45/71 turns, 5/15 sessions, 144/144 valid calls, 0 overflows. The per-turn result is the same on every
+  task as the previous full-split run (`final-h13-full-test_n3`) and as the host twin (`h10-test-host_20261220_005702`).
+- Time to first call: cold 13.8 s (was 89.8 s; model and snapshot page-cached), warm first task 7.2 s (was 82.8 s).
+- Wall 1,823 → **2,225 s (+22%)**, energy 12.0 → 14.7 kJ, prefill 689 → 988 s, decode 1,084 → 1,166 s,
+  steps 174 → 201, peak RSS 5.02 → 5.41 GiB (task 120's 12.6k-token context), 0x0.
+- All of the increase is two route changes on tasks whose score does not change:
+  - 120: 35 → 60 steps, 230 → 670 s, 0 turns both. It now takes the host's route, which includes a
+    `get_transaction_history` step.
+  - 123: 8 → 10 steps, 79 → 100 s, same turns. The host twin takes 8 steps, so this one moved *away* from the host.
+- Without 120 and 123: wall 1,514 → 1,456 s (−4%), energy 10.0 → 9.5 kJ (H6 on the first task: 134 → 59 s).
+- Reading: H6 and H10 change no score and no prompt text, but they change the numerical state at a task's start (the
+  system prompt's KV now comes from one restored batch instead of the previous task's cache). At temperature 0 a
+  tiny numerical difference can flip one token and send a task down a different route. Task 113 shows the same
+  effect between Pi and host in every run since S3. Route-level wall time on 2 of 15 tasks is therefore noise
+  of about ±400 s on this split. Per-task speed gains must be read on tasks with the same route, and the headline
+  speed claim against the baseline must name the run: on the baseline's 5 Pi tasks (101, 111, 113, 120, 130) the
+  final stack takes 953 s and 6.4 kJ, **69× less wall time and 63× less energy** than the baseline (66,017 s,
+  402 kJ). The previous full-split run had 591 s (112×) on the same 5 tasks; the difference is task 120's route.
+  Both runs score the same turns.
 
 ## Model files (exact commands)
 

@@ -22,7 +22,8 @@ decomposed and cold start measured.
 ## How to run it on the Pi
 
 The defaults are the final stack: Q8_0 weights, 3 threads, FA off, q8_0 K cache, n-gram speculative decoding,
-compaction, answer cap, string cap, text dedup, and the H6 snapshot.
+compaction, answer cap (H10: it also completes a call that follows prose), string cap, text dedup, and the H6
+snapshot.
 
 ```
 python3 -m harness.demo --task demo_01 --power

@@ -97,12 +97,14 @@ the spot check below confirms this.
 | H6 | `h6-snapshot_n4` | `h6-test-host_20261219_210451` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 6/7 | 5/7 | 64.0% (task 113: 206 vs 572) |
 | H6 paired | `h6b-snapshot_n4` | `h6-test-host_20261219_210451` | 135,142,custom_long_context_02,custom_long_context_04 | 4/4 | 4/4 | 3/4 | 2/4 | 4.0% (task custom_long_context_02: 410 vs 427) |
 | H6 paired control | `h6b-control_n4` | `h13-test-host_20261217_155407` | 135,142,custom_long_context_02,custom_long_context_04 | 4/4 | 4/4 | 3/4 | 1/4 | 4.7% (task custom_long_context_02: 407 vs 427) |
-| **All** | 23 Pi runs | | 156 task pairs | **156/156** | **155/156** | **137/156** | 74/156 | 153.8% |
+| H10 | `h10-anywhere_n4` | `h10-test-host_20261220_005702` | 101,111,113,120,130,custom_long_context_01,custom_long_context_03 | 7/7 | 7/7 | 6/7 | 5/7 | 64.0% (task 113: 206 vs 572) |
+| Final (H6+H10) full | `final-h10-full-test_n4` | `h10-test-host_20261220_005702` | 101,111,113,120,121,123,130,135,141,142,146,custom_long_context_01,custom_long_context_02,custom_long_context_03,custom_long_context_04 | 15/15 | 15/15 | 12/15 | 7/15 | 64.0% (task 113: 206 vs 572) |
+| **All** | 25 Pi runs | | 178 task pairs | **178/178** | **177/178** | **155/178** | 86/178 | 153.8% |
 
 **What this shows.** For every Pi run and its host twin, per-turn correctness agrees in
-**156/156** task pairs across 23 Pi runs, and the error type in
-155/156 (the one mismatch is in the discarded S7 Q4_K_M run). The call route is identical in
-137/156 pairs and generated token counts in 74/156; the largest
+**178/178** task pairs across 25 Pi runs, and the error type in
+177/178 (the one mismatch is in the discarded S7 Q4_K_M run). The call route is identical in
+155/178 pairs and generated token counts in 86/178; the largest
 token-count gap is 153.8%. Up to S4b the only difference is a few tokens in the length of a prose answer.
 From S8 on, the twins also differ in K-cache type (q8_0 on the Pi, F16 on the S5b host run) and in hardware (Pi CPU
 vs Arc GPU, different kernels and rounding), and from S11 speculative drafts change the rounding path again. These
@@ -839,6 +841,8 @@ on the host. With the S8 stack the whole frozen test split (11 BFCL + 4 custom) 
 | Final stack S11 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 31/31 | 1 | 44 | 1,214 | 953 | 252 | 5.62 | 18,392 | 195,091 | 1,418 | 8.4 | 6.89 | 5.56 | 70.0 | 0x0 |
 | Final harness stack S11 + H3 + H1 (Pi, full test split) | all (15) | 5/15 | 45/71 | 113/113 | 0 | 174 | 1,823 | 689 | 1,084 | 5.59 | 19,263 | 676,641 | 6,063 | 12.0 | 6.58 | 5.02 | 70.5 | 0x0 |
 | Final harness stack S11 + H3 + H1 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 49/49 | 0 | 65 | 591 | 271 | 303 | 6.39 | 8,070 | 272,503 | 1,933 | 3.9 | 6.66 | 5.00 | 70.0 | 0x0 |
+| Final stack S11 + H3 + H1 + H6 + H10 (Pi, full test split) | all (15) | 5/15 | 45/71 | 144/144 | 0 | 201 | 2,225 | 988 | 1,166 | 5.74 | 22,216 | 1,005,098 | 6,693 | 14.7 | 6.60 | 5.41 | 70.5 | 0x0 |
+| Final stack S11 + H3 + H1 + H6 + H10 (Pi, full test split) | baseline's 5 (5) | 2/5 | 9/17 | 77/77 | 0 | 90 | 953 | 549 | 378 | 6.58 | 10,658 | 591,253 | 2,488 | 6.4 | 6.70 | 5.41 | 70.5 | 0x0 |
 
 The Pi run matches the S5b host run (Arc GPU) task for task: 45/71 turns, 5/15 sessions, the same correct turns
 on every task, one overflow (task 120) in both. The q8_0 K cache, 3 threads and CPU kernels therefore change no
@@ -1143,6 +1147,9 @@ and takes 811 s (27% of the run). No task question asks about that prose, and BF
 | H3 + H1 (kept, marginal) | `h13-dev-host_20261217_152450` | 2/26 | 44/122 = 0.361 | 377/436 | 1 | 123,125 | 20,323 |
 | H3 + H1 (kept, marginal) — BFCL | `h13-dev-host_20261217_152450` | 1/22 | 21/94 = 0.223 | 348/407 | 1 | 105,698 | 18,278 |
 | H3 + H1 (kept, marginal) — custom | `h13-dev-host_20261217_152450` | 1/4 | 23/28 = 0.821 | 29/29 | 0 | 17,427 | 2,045 |
+| H10: answer cap continues prose-then-call (kept) | `h10-dev-host_20261220_005702` | 2/26 | 44/122 = 0.361 | 396/417 | 1 | 122,636 | 19,628 |
+| H10: answer cap continues prose-then-call (kept) — BFCL | `h10-dev-host_20261220_005702` | 1/22 | 21/94 = 0.223 | 367/388 | 1 | 105,209 | 17,583 |
+| H10: answer cap continues prose-then-call (kept) — custom | `h10-dev-host_20261220_005702` | 1/4 | 23/28 = 0.821 | 29/29 | 0 | 17,427 | 2,045 |
 
 **Test split (laptop, 15 tasks):**
 
@@ -1152,6 +1159,7 @@ and takes 811 s (27% of the run). No task question asks about that prose, and BF
 | H3: prose cap 160 (kept) | `h3-test-host_20261217_151236` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 68,321 | 6,996 |
 | H3 + H1 (kept, marginal) | `h13-test-host_20261217_155407` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 67,565 | 6,989 |
 | H6: system-prompt KV snapshot (kept) | `h6-test-host_20261219_210451` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 22,475 | 6,989 |
+| H10: answer cap continues prose-then-call (kept) | `h10-test-host_20261220_005702` | 5/15 | 45/71 = 0.634 | 160/160 | 0 | 67,565 | 6,989 |
 
 **Pi, 7-task set (101, 111, 113, 120, 130, custom 01, 03):**
 
@@ -1161,6 +1169,7 @@ and takes 811 s (27% of the run). No task question asks about that prose, and BF
 | H3: prose cap 160 (kept) | 3/7 | 22/31 | 67/67 | 0 | 95 | 928 | 397 | 507 | 6.06 | 11,375 | 393,344 | 3,069 | 6.2 | 6.64 | 5.04 | 70.5 | 0x0 |
 | H3 + H1 (kept, marginal) | 3/7 | 22/31 | 67/67 | 0 | 95 | 919 | 381 | 512 | 5.99 | 10,997 | 388,552 | 3,069 | 6.1 | 6.62 | 5.01 | 70.0 | 0x0 |
 | H6: system-prompt KV snapshot (kept) | 3/7 | 22/31 | 95/95 | 0 | 120 | 1,258 | 656 | 578 | 6.27 | 13,591 | 707,296 | 3,624 | 8.4 | 6.71 | 5.41 | 70.0 | 0x0 |
+| H10: + answer cap continues prose-then-call (kept) | 3/7 | 22/31 | 95/95 | 0 | 120 | 1,260 | 655 | 574 | 6.32 | 13,591 | 707,296 | 3,624 | 8.4 | 6.68 | 5.41 | 69.4 | 0x0 |
 
 ### H1 + H2: repeated-text dedup + repeated-call stub. **Discarded (dev).**
 (a) Task 120 loops on one call; 7 of 20 order-detail outputs repeat text already shown. (b) `--dedup-calls`: an
@@ -1238,8 +1247,24 @@ USB drive); from storage, add ~12 s for the model and ~1.4 s for the snapshot (~
 | H6, 4 tasks, --cold-task-start (snapshot restored from disk) (`h6b-snapshot_n4`) | 15.87 | 9.22 | 5.8 (5.2–6.2) | 34 / 3,006, 1.2 |
 | Demo CLI, demo_01 (snapshot restored from disk) (`demo-demo_01_20261219_223109`) | 11.35 | 4.7 | — | 19 / 3,006, 0.8 |
 
+### H10: answer cap continues a call that follows prose. **Kept (fix, no score change).**
+(a) S10 asks for 48 tokens and continues the output only if it *starts* with `<tool_call>` (true for 88 of 88 call
+outputs when S10 was designed). When the model writes prose first ("I apologize… let me try again.") and then a
+call, the call is cut at 48 tokens, fails validation as an unclosed `<tool_call>`, and the model repeats the same
+prose and cut call until the step limit. Dev split (H3 + H1): 38 such steps, all in task 131; test split: 0. Found
+in a demo rehearsal (demo_03, 19 in one turn); the decision uses dev/test/Pi only, never the demo tasks.
+(b) `--cap-continue-anywhere`: continue a capped output if `<tool_call>` appears anywhere in it. Prose without a
+call is still cut at 48 tokens. Prompts are unchanged.
+(c) Dev: unclosed-call steps 38 → 0, validity 377/436 = 86.5% → 396/417 = 95.0%, steps 521 → 503, turns 44/122
+and sessions 2/26 unchanged (only task 131's output changed: 69 → 51 steps, valid calls 26/65 → 45/46). Test:
+identical on 15/15 tasks (same turns and tokens). Pi 7 tasks: identical on 7/7, wall +0.15%, energy −0.2%.
+(d) The fix only matters when prose precedes a call, which the test split never does. It makes the call complete
+and valid, but it cannot make a wrong action right: in 131 the completed calls are still the wrong ones, so the
+turns stay wrong. It is kept because it removes invalid calls at no measured cost, not as an accuracy gain. It
+also shows that call validity and task success move separately (the spec asks to report them separately).
+
 ### Live demo (Task 8)
-`harness/demo.py` runs one session on the Pi with the final stack (S11 + H3 + H1 + H6) and prints every step:
+`harness/demo.py` runs one session on the Pi with the final stack (S11 + H3 + H1 + H6 + H10) and prints every step:
 calls and validity, raw vs shown tool-output size, prefill / decode / tool time per step and per turn, and at the
 end the functional check, time to first call, energy, peak RSS and `get_throttled`. The demo tasks
 (`tasks/demo_tasks.jsonl`, 3 tasks) were written after the final stack was frozen and are in neither split; they
@@ -1264,6 +1289,30 @@ test tasks on the Pi.
   the same. H6 (above) addresses this: cold start 11–16 s, warm first task 7 s.
 - Where the time now goes: decode 1,084 s (59%), prefill 689 s (38%). The next harness candidates (H4–H9 in
   `results/harness_improvements.md`) target accuracy (empty turns, early details) and time to first call (H6).
+
+### Final stack on the full test split (S11 + H3 + H1 + H6 + H10, Pi)
+Run `results/runs/final-h10-full-test_n4` (2026-12-20): the S11 + H3 + H1 command plus `--slot-snapshot
+--cap-continue-anywhere`, all 15 frozen test tasks, `pi/run_one.sh`.
+
+- Accuracy: 45/71 turns, 5/15 sessions, 144/144 valid calls, 0 overflows. The per-turn result is the same on every
+  task as the previous full-split run (`final-h13-full-test_n3`) and as the host twin (`h10-test-host_20261220_005702`).
+- Time to first call: cold 13.8 s (was 89.8 s; model and snapshot page-cached), warm first task 7.2 s (was 82.8 s).
+- Wall 1,823 → **2,225 s (+22%)**, energy 12.0 → 14.7 kJ, prefill 689 → 988 s, decode 1,084 → 1,166 s,
+  steps 174 → 201, peak RSS 5.02 → 5.41 GiB (task 120's 12.6k-token context), 0x0.
+- All of the increase is two route changes on tasks whose score does not change:
+  - 120: 35 → 60 steps, 230 → 670 s, 0 turns both. It now takes the host's route, which includes a
+    `get_transaction_history` step.
+  - 123: 8 → 10 steps, 79 → 100 s, same turns. The host twin takes 8 steps, so this one moved *away* from the host.
+- Without 120 and 123: wall 1,514 → 1,456 s (−4%), energy 10.0 → 9.5 kJ (H6 on the first task: 134 → 59 s).
+- Reading: H6 and H10 change no score and no prompt text, but they change the numerical state at a task's start (the
+  system prompt's KV now comes from one restored batch instead of the previous task's cache). At temperature 0 a
+  tiny numerical difference can flip one token and send a task down a different route. Task 113 shows the same
+  effect between Pi and host in every run since S3. Route-level wall time on 2 of 15 tasks is therefore noise
+  of about ±400 s on this split. Per-task speed gains must be read on tasks with the same route, and the headline
+  speed claim against the baseline must name the run: on the baseline's 5 Pi tasks (101, 111, 113, 120, 130) the
+  final stack takes 953 s and 6.4 kJ, **69× less wall time and 63× less energy** than the baseline (66,017 s,
+  402 kJ). The previous full-split run had 591 s (112×) on the same 5 tasks; the difference is task 120's route.
+  Both runs score the same turns.
 
 ## Model files (exact commands)
 

@@ -108,6 +108,8 @@ SPOT_PAIRS = [
     ("H6", "h6-snapshot_n4", "h6-test-host_20261219_210451"),
     ("H6 paired", "h6b-snapshot_n4", "h6-test-host_20261219_210451"),
     ("H6 paired control", "h6b-control_n4", "h13-test-host_20261217_155407"),
+    ("H10", "h10-anywhere_n4", "h10-test-host_20261220_005702"),
+    ("Final (H6+H10) full", "final-h10-full-test_n4", "h10-test-host_20261220_005702"),
 ]
 HOST_TABLE = [
     ("BF16 stateless (S0)", "baseline-bf16-host_20261122_012100"),
@@ -137,20 +139,24 @@ DEV_TABLE = [("S5a dev, CPU, warm", "s5a-compact-dev-host_20261216_133524"),
 FULL_PI = [("S0 baseline (Pi, 5 tasks finished)", ["baseline-bf16_20261123_212743", "baseline-bf16-t130_20261127_003535"]),
            ("S8 (Pi, full test split)", ["s8-full-test_n2"]),
            ("Final stack S11 (Pi, full test split)", ["final-s11-full-test_n2"]),
-           ("Final harness stack S11 + H3 + H1 (Pi, full test split)", ["final-h13-full-test_n3"])]
+           ("Final harness stack S11 + H3 + H1 (Pi, full test split)", ["final-h13-full-test_n3"]),
+           ("Final stack S11 + H3 + H1 + H6 + H10 (Pi, full test split)", ["final-h10-full-test_n4"])]
 # Harness category (client-side changes on top of S11; results/harness_improvements.md).
 HARNESS_DEV = [("S11 reference", "s11-ref-dev-host_20261217_125705"),
                ("H1+H2: text dedup + repeated-call stub (discarded)", "h12-dev-host_20261217_133044"),
                ("H3: prose cap 160 (kept)", "h3-dev-host_20261217_140749"),
                ("H1 alone: text dedup", "h1-dev-host_20261217_143934"),
-               ("H3 + H1 (kept, marginal)", "h13-dev-host_20261217_152450")]
+               ("H3 + H1 (kept, marginal)", "h13-dev-host_20261217_152450"),
+               ("H10: answer cap continues prose-then-call (kept)", "h10-dev-host_20261220_005702")]
 HARNESS_TEST = [("S11", "s11-ngram-test-host_20261217_093356"),
                 ("H3: prose cap 160 (kept)", "h3-test-host_20261217_151236"),
                 ("H3 + H1 (kept, marginal)", "h13-test-host_20261217_155407"),
-                ("H6: system-prompt KV snapshot (kept)", "h6-test-host_20261219_210451")]
+                ("H6: system-prompt KV snapshot (kept)", "h6-test-host_20261219_210451"),
+                ("H10: answer cap continues prose-then-call (kept)", "h10-test-host_20261220_005702")]
 HARNESS_PI = [("S11", ["s11-ngram_n2"]), ("H3: prose cap 160 (kept)", ["h3-cap160_n3"]),
               ("H3 + H1 (kept, marginal)", ["h13-cap160-dedup_n3"]),
-              ("H6: system-prompt KV snapshot (kept)", ["h6-snapshot_n4"])]
+              ("H6: system-prompt KV snapshot (kept)", ["h6-snapshot_n4"]),
+              ("H10: + answer cap continues prose-then-call (kept)", ["h10-anywhere_n4"])]
 # H6 paired check on the Pi: 4 test tasks outside the 7-task set (135, 142, custom 02, 04), both runs with
 # --cold-task-start so every task starts from the same state; only the snapshot differs.
 HARNESS_PI_PAIRED = [("Control: S11 + H3 + H1, system prompt prefilled per task", ["h6b-control_n4"]),
