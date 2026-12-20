@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
-  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 body { display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--grid);
   flex-wrap: wrap; }
@@ -33,89 +33,106 @@ button:disabled { opacity: .4; cursor: default; }
 .spacer { flex: 1; }
 #pi { display: flex; gap: 6px; flex-wrap: wrap; }
 
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 12px; padding: 12px; }
-.col { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
-.card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 0 0 8px;
-  font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
-.card h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px;
+  overflow: auto; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; flex: none; }
+.kpis .tile.wide { grid-column: span 2; }
+.bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; flex: none; }
+.work { flex: 1; min-height: 420px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; }
+.panel { display: flex; flex-direction: column; min-height: 0; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 0 0 10px;
+  font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.card h2 > span:not(.t) { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.card h2 .t span { color: var(--ink); text-transform: none; letter-spacing: 0; }
 .scroll { overflow: auto; min-height: 0; flex: 1; }
+.info { font-style: normal; cursor: help; color: var(--ink-2); text-transform: none; }
+.info::before { content: "ⓘ"; }
+.info[title=""] { display: none; }
+.dim { color: var(--ink-2); font-weight: 400; }
+.taskdesc { color: var(--ink-2); font-size: 14px; margin: -4px 0 10px; }
+.turnsbox { display: flex; align-items: center; gap: 8px; }
+.pwrow { display: flex; align-items: center; gap: 12px; }
+.pwrow svg { flex: 1; height: 40px; min-width: 60px; }
+.bar.thin { height: 6px; margin-bottom: 10px; flex: none; }
+.logbox { margin-top: 8px; flex: none; }
+.logbox #log { max-height: 110px; }
 
 /* stat tiles */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
-.tile .k { font-size: 11px; color: var(--ink-2); }
-.tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
-.tile .v small { font-size: 12px; color: var(--ink-2); font-weight: 400; margin-left: 3px; }
-.tile .sub { font-size: 11px; color: var(--ink-2); }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 14px; }
+.tile .k { font-size: 13px; color: var(--ink-2); }
+.tile .v { font-size: 30px; font-weight: 600; margin-top: 2px; line-height: 1.15; white-space: nowrap; }
+.tile .v small { font-size: 14px; color: var(--ink-2); font-weight: 400; margin-left: 3px; }
+.tile .sub { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* segmented bars */
-.bar { position: relative; height: 22px; background: var(--surface-2); border-radius: 4px; overflow: hidden;
+.bar { position: relative; height: 28px; background: var(--surface-2); border-radius: 4px; overflow: hidden;
   display: flex; gap: 0; }
 .bar .seg { height: 100%; transition: width .25s linear; border-right: 2px solid var(--surface); }
 .bar .seg:last-child { border-right: 0; }
 .bar .seg.pulse { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px;
   vertical-align: -1px; }
 .legend b { color: var(--ink); font-weight: 600; margin-left: 4px; }
-.big { font-size: 13px; margin-bottom: 6px; }
-.big b { font-size: 18px; }
+.big { font-size: 14px; margin-bottom: 8px; color: var(--ink-2); }
+.big b { font-size: 22px; color: var(--ink); }
 .note { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
 
 /* turns */
 .turns { display: flex; gap: 6px; flex-wrap: wrap; }
-.turnchip { min-width: 34px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--surface-2);
-  font-size: 12px; color: var(--ink-2); border: 1px solid transparent; }
+.turnchip { min-width: 38px; text-align: center; padding: 3px 7px; border-radius: 6px; background: var(--surface-2);
+  font-size: 13px; color: var(--ink-2); border: 1px solid transparent; }
 .turnchip.cur { border-color: var(--s1); color: var(--ink); }
 .turnchip.ok { color: var(--good-text); } .turnchip.no { color: var(--bad); }
 
 /* feed */
 .turn { margin-bottom: 14px; }
 .user { background: #1d2a3a; border: 1px solid #2a3e57; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
-.user .who { font-size: 11px; color: var(--ink-2); }
+.user .who { font-size: 12px; color: var(--ink-2); }
 .stepbox { border-left: 2px solid var(--grid); margin: 6px 0 6px 6px; padding: 2px 0 2px 10px; }
 .stepbox.active { border-left-color: var(--s2); }
-.stephead { font-size: 11px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; }
-.out { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; margin: 4px 0;
+.stephead { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; }
+.out { font-family: var(--mono); font-size: 13.5px; white-space: pre-wrap; word-break: break-word; margin: 4px 0;
   color: #d9d9d9; }
 .cursor::after { content: "▍"; color: var(--s2); animation: pulse 1s infinite; }
 .call { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
-.call code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); word-break: break-word; }
-.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; margin-right: 6px;
+.call code { font-family: var(--mono); font-size: 13.5px; color: var(--ink); word-break: break-word; }
+.badge { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 4px; margin-right: 6px;
   font-weight: 600; border: 1px solid currentColor; }
 .badge.good { color: var(--good-text); } .badge.bad { color: var(--bad); } .badge.warn { color: var(--warn); }
 .badge.dim { color: var(--ink-2); }
 details { margin-top: 4px; }
-summary { cursor: pointer; font-size: 12px; color: var(--ink-2); }
+summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
 details pre { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
   max-height: 220px; overflow: auto; background: var(--page); padding: 8px; border-radius: 6px; margin: 4px 0 0; }
 .answer { background: #17291c; border: 1px solid #24502c; border-radius: 10px; padding: 8px 12px; margin: 6px 0 0 6px; }
-.answer .who { font-size: 11px; color: var(--good-text); }
-.phase { color: var(--ink-2); font-size: 12px; margin: 3px 0; }
+.answer .who { font-size: 12px; color: var(--good-text); }
+.phase { color: var(--ink-2); font-size: 13px; margin: 3px 0; }
 .phase b { color: var(--ink); font-weight: 500; }
 .err { color: var(--bad); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
 
 /* prompt panel */
-#prompt { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+#prompt { font-family: var(--mono); font-size: 13px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
 #prompt .snap { display: block; border: 1px dashed var(--s1); color: var(--s1); border-radius: 6px; padding: 6px 8px;
   margin-bottom: 6px; font-family: system-ui, sans-serif; }
-#prompt .old { color: #6f6f6f; }
+#prompt .old { color: #7a7a7a; }
 #prompt .new { color: var(--ink); background: rgba(231,102,36,.16); box-shadow: inset 2px 0 0 var(--s2); }
 #prompt .gen { color: var(--ink); background: rgba(210,142,5,.16); }
-#prompt .tag { display: block; font-family: system-ui, sans-serif; font-size: 11px; margin: 6px 0 2px;
+#prompt .tag { display: block; font-family: system-ui, sans-serif; font-size: 12.5px; font-weight: 600; margin: 6px 0 2px;
   color: var(--ink-2); }
 #prompt .tag.n { color: var(--s2); } #prompt .tag.g { color: var(--s4); }
-.split { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; flex-wrap: wrap; }
+.split { display: flex; gap: 16px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px; flex-wrap: wrap; }
 .split b { color: var(--ink); }
 #summary { display: none; }
 #summary.show { display: block; border-color: var(--s1); }
-.sumgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-#summary { flex: none; max-height: 45%; overflow: auto; }
-#summary .tile .v { font-size: 18px; }
-#log { font-family: var(--mono); font-size: 11px; color: var(--ink-2); max-height: 120px; overflow: auto;
+.sumgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+#summary { flex: none; }
+#summary .tile .v { font-size: 24px; }
+#summary .tile { background: var(--surface-2); }
+#log { font-family: var(--mono); font-size: 12px; color: var(--ink-2); max-height: 120px; overflow: auto;
   white-space: pre-wrap; }
 #freebox { display: none; gap: 8px; margin-top: 8px; }
 #freebox.show { display: flex; }
@@ -145,35 +162,33 @@ svg text { fill: var(--ink-2); font-size: 10px; }
 </header>
 
 <main>
-  <!-- left: resources -->
-  <div class="col scroll" style="flex:none">
-    <div class="card">
-      <h2>Live metrics <span id="elapsed">0.0 s</span></h2>
-      <div class="tiles">
-        <div class="tile"><div class="k">Prefill speed</div><div class="v" id="t-pf">–<small>tok/s</small></div>
-          <div class="sub" id="t-pf-sub">last request</div></div>
-        <div class="tile"><div class="k">Decode speed</div><div class="v" id="t-dc">–<small>tok/s</small></div>
-          <div class="sub" id="t-dc-sub">live</div></div>
-        <div class="tile"><div class="k">Energy this session</div><div class="v" id="t-en">–<small>J</small></div>
-          <div class="sub" id="t-en-sub">PMIC rails</div></div>
-        <div class="tile"><div class="k">Power now</div><div class="v" id="t-pw">–<small>W</small></div>
-          <div class="sub" id="t-pw-sub">&nbsp;</div></div>
-        <div class="tile"><div class="k">SoC temperature</div><div class="v" id="t-tp">–<small>°C</small></div>
-          <div class="sub" id="t-th">throttled –</div></div>
-        <div class="tile"><div class="k">Tool calls</div><div class="v" id="t-calls">0<small>valid</small></div>
-          <div class="sub" id="t-calls-sub">&nbsp;</div></div>
-      </div>
-      <svg id="spark" width="100%" height="46" viewBox="0 0 300 46" preserveAspectRatio="none" style="margin-top:8px">
-        <title>PMIC power, last 2 minutes</title>
-        <line x1="0" y1="45" x2="300" y2="45" stroke="var(--axis)" stroke-width="1"/>
-        <polyline id="sparkline" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <text x="2" y="10" id="sparkmax"></text>
-      </svg>
-      <div class="note" style="margin-top:0">power, last 2 min</div>
-    </div>
+  <!-- row 1: headline numbers -->
+  <section class="kpis">
+    <div class="tile"><div class="k">Prefill speed</div><div class="v" id="t-pf">–<small>tok/s</small></div>
+      <div class="sub" id="t-pf-sub">last request</div></div>
+    <div class="tile"><div class="k">Decode speed</div><div class="v" id="t-dc">–<small>tok/s</small></div>
+      <div class="sub" id="t-dc-sub">live</div></div>
+    <div class="tile wide"><div class="k">Power now <span class="dim">· last 2 min</span></div>
+      <div class="pwrow"><div class="v" id="t-pw">–<small>W</small></div>
+        <svg id="spark" viewBox="0 0 300 46" preserveAspectRatio="none">
+          <title>PMIC power, last 2 minutes</title>
+          <line x1="0" y1="45" x2="300" y2="45" stroke="var(--axis)" stroke-width="1"/>
+          <polyline id="sparkline" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <text x="2" y="10" id="sparkmax"></text>
+        </svg></div>
+      <div class="sub" id="t-pw-sub">&nbsp;</div></div>
+    <div class="tile"><div class="k">Energy this session</div><div class="v" id="t-en">–<small>J</small></div>
+      <div class="sub" id="t-en-sub">PMIC rails</div></div>
+    <div class="tile"><div class="k">SoC temperature</div><div class="v" id="t-tp">–<small>°C</small></div>
+      <div class="sub" id="t-th">throttled –</div></div>
+    <div class="tile"><div class="k">Tool calls</div><div class="v" id="t-calls">0<small>valid</small></div>
+      <div class="sub" id="t-calls-sub">&nbsp;</div></div>
+  </section>
 
+  <!-- row 2: resources -->
+  <section class="bars">
     <div class="card">
-      <h2>Memory (RAM) <span id="m-total"></span></h2>
+      <h2><span class="t">Memory (RAM) <i class="info" id="m-note" title=""></i></span><span id="m-total"></span></h2>
       <div class="big" id="m-big">–</div>
       <div class="bar" id="m-bar">
         <div class="seg" id="m-srv" style="background:var(--s1);width:0"></div>
@@ -181,16 +196,14 @@ svg text { fill: var(--ink-2); font-size: 10px; }
         <div class="seg" id="m-oth" style="background:#5a5a5a;width:0"></div>
       </div>
       <div class="legend">
-        <span><i style="background:var(--s1)"></i>llama-server: KV + buffers<b id="m-srv-v">–</b></span>
+        <span><i style="background:var(--s1)"></i>KV + buffers<b id="m-srv-v">–</b></span>
         <span><i style="background:var(--s7)"></i>weights (mmap)<b id="m-wt-v">–</b></span>
         <span><i style="background:#5a5a5a"></i>OS + rest<b id="m-oth-v">–</b></span>
         <span><i style="background:var(--surface-2);border:1px solid var(--axis)"></i>free<b id="m-free-v">–</b></span>
       </div>
-      <div class="note" id="m-note"></div>
     </div>
-
     <div class="card">
-      <h2>KV cache <span id="kv-total"></span></h2>
+      <h2><span class="t">KV cache <i class="info" id="kv-note" title=""></i></span><span id="kv-total"></span></h2>
       <div class="big" id="kv-big">–</div>
       <div class="bar" id="kv-bar">
         <div class="seg" id="kv-snap" style="background:var(--s1);width:0"></div>
@@ -201,14 +214,13 @@ svg text { fill: var(--ink-2); font-size: 10px; }
       <div class="legend">
         <span><i style="background:var(--s1)"></i>system prompt<b id="kv-snap-v">–</b></span>
         <span><i style="background:var(--s3)"></i>cached history<b id="kv-hist-v">–</b></span>
-        <span><i style="background:var(--s2)"></i>new (prefill)<b id="kv-new-v">–</b></span>
+        <span><i style="background:var(--s2)"></i>new<b id="kv-new-v">–</b></span>
         <span><i style="background:var(--s4)"></i>generated<b id="kv-gen-v">–</b></span>
       </div>
-      <div class="note" id="kv-note"></div>
     </div>
-
     <div class="card">
-      <h2>Turn latency <span id="lat-total"></span></h2>
+      <h2><span class="t">Turn latency <i class="info" id="lat-note" title="Current turn as the user feels it: request shown → final answer."></i></span><span id="lat-total"></span></h2>
+      <div class="big" id="lat-big">&nbsp;</div>
       <div class="bar" id="lat-bar">
         <div class="seg" id="lat-pf" style="background:var(--s1);width:0"></div>
         <div class="seg" id="lat-dc" style="background:var(--s2);width:0"></div>
@@ -221,40 +233,33 @@ svg text { fill: var(--ink-2); font-size: 10px; }
         <span><i style="background:var(--s3)"></i>tool<b id="lat-tl-v">–</b></span>
         <span><i style="background:#5a5a5a"></i>client<b id="lat-ot-v">–</b></span>
       </div>
-      <div class="note" id="lat-note">current turn, as the user feels it</div>
     </div>
+  </section>
 
-    <div class="card">
-      <h2>Turns <span id="turns-sub"></span></h2>
-      <div class="turns" id="turns"></div>
-      <div class="note">live: calls vs answer key · final ✓/✗: BFCL state + response checker</div>
-    </div>
-  </div>
+  <div class="card" id="summary"></div>
 
-  <!-- middle: conversation -->
-  <div class="col">
-    <div class="card" id="summary"></div>
-    <div class="card scroll" id="feedcard" style="display:flex;flex-direction:column">
-      <h2>Agent session <span id="taskdesc"></span></h2>
+  <!-- row 3: what the agent does, and what the model sees -->
+  <section class="work">
+    <div class="card panel" id="feedcard">
+      <h2><span class="t">Agent session · <span id="elapsed">0.0 s</span></span>
+        <span class="turnsbox"><span id="turns-sub"></span><span class="turns" id="turns"
+          title="live: calls vs answer key · final ✓/✗: BFCL state + response checker"></span></span></h2>
+      <div class="taskdesc" id="taskdesc"></div>
       <div class="scroll" id="feed"><div class="empty">Pick a task and press Run.</div></div>
       <div id="freebox"><input id="freetext" placeholder="Type a request for the agent (empty = end session)">
         <button class="primary" id="freesend">Send</button></div>
     </div>
-  </div>
-
-  <!-- right: prompt -->
-  <div class="col">
-    <div class="card scroll" style="display:flex;flex-direction:column">
-      <h2>Prompt sent to the model <span id="p-req"></span></h2>
+    <div class="card panel">
+      <h2><span class="t">Prompt sent to the model</span><span id="p-req"></span></h2>
       <div class="split" id="p-split"></div>
-      <div class="bar" style="height:8px;margin-bottom:8px"><div class="seg" id="p-prog"
-        style="background:var(--s2);width:0"></div></div>
-      <div class="scroll" id="promptwrap"><div id="prompt"><div class="empty">The prompt of each model request
-        appears here: grey = already in the KV cache (not recomputed), orange = new tokens prefilled now,
-        yellow = the reply as it is decoded.</div></div></div>
+      <div class="bar thin"><div class="seg" id="p-prog" style="background:var(--s2);width:0"></div></div>
+      <div class="scroll" id="promptwrap"><div id="prompt"><div class="empty">Each model request appears here:
+        <span style="color:#8a8a8a">grey</span> = already in the KV cache (not recomputed),
+        <span style="color:var(--s2)">orange</span> = new tokens prefilled now,
+        <span style="color:var(--s4)">yellow</span> = the reply as it is decoded.</div></div></div>
+      <details class="logbox"><summary>Log</summary><div id="log"></div></details>
     </div>
-    <div class="card"><h2>Log</h2><div id="log"></div></div>
-  </div>
+  </section>
 </main>
 
 <script>
@@ -271,6 +276,7 @@ function reset() {
        snapTokens: 0, lat: null, perTurnKey: [], turnT0: null, energy: null};
   $("feed").innerHTML = ""; $("prompt").innerHTML = ""; $("log").textContent = "";
   $("summary").className = "card"; $("summary").innerHTML = "";
+  document.querySelector(".kpis").style.display = "";
   $("p-split").innerHTML = ""; $("p-req").textContent = ""; setW("p-prog", 0);
   ["t-pf", "t-dc"].forEach(id => $(id).innerHTML = "–<small>tok/s</small>");
   $("t-en").innerHTML = "–<small>J</small>"; $("t-calls").innerHTML = "0<small>valid</small>";
@@ -290,7 +296,7 @@ function setKV(snap, hist, nw, gen) {
   $("kv-big").innerHTML = `<b>${fmt(used)}</b> / ${fmt(n)} tokens · ${(100 * used / n).toFixed(1)}% full`;
   if (h) {
     $("kv-total").textContent = `${(used * bpt / 1048576).toFixed(0)} of ${(n * bpt / 1048576).toFixed(0)} MiB`;
-    $("kv-note").textContent = `K ${h.cache_type_k} / V ${h.cache_type_v}: ${(bpt / 1024).toFixed(1)} KiB per token ` +
+    $("kv-note").title = `K ${h.cache_type_k} / V ${h.cache_type_v}: ${(bpt / 1024).toFixed(1)} KiB per token ` +
       `(28 layers × 8 KV heads × 128 dims). The whole ${fmt(n)}-token cache is allocated at start; this bar is how much holds tokens.`;
   }
 }
@@ -298,11 +304,12 @@ function setKV(snap, hist, nw, gen) {
 // ---------------------------------------------------------------- latency bar
 function setLat(a) {
   if (!a) { ["pf", "dc", "tl", "ot"].forEach(k => { setW("lat-" + k, 0); $("lat-" + k + "-v").textContent = "–"; });
-    $("lat-total").textContent = ""; return; }
+    $("lat-total").textContent = ""; $("lat-big").innerHTML = "&nbsp;"; return; }
   const wall = Math.max(a.wall, a.pf + a.dc + a.tl), other = Math.max(0, wall - a.pf - a.dc - a.tl);
   const parts = {pf: a.pf, dc: a.dc, tl: a.tl, ot: other};
   for (const k in parts) { setW("lat-" + k, parts[k] / wall); $("lat-" + k + "-v").textContent = sec(parts[k]); }
-  $("lat-total").textContent = `turn ${a.turn + 1}: ${sec(wall)}${a.done ? "" : " …"}`;
+  $("lat-total").textContent = `turn ${a.turn + 1}${a.done ? "" : " · in progress"}`;
+  $("lat-big").innerHTML = `<b>${sec(wall)}</b> request → answer`;
 }
 
 // ---------------------------------------------------------------- memory
@@ -322,7 +329,7 @@ function setMem(e) {
   const h = S.hello;
   if (h && h.model_bytes) {
     const w = h.model_bytes / 1073741824, kv = h.n_ctx * h.kv_bytes_per_token / 1073741824;
-    $("m-note").textContent = `Weights file ${w.toFixed(2)} GiB (${h.model}, mmapped). KV cache ${kv.toFixed(2)} GiB, ` +
+    $("m-note").title = `Weights file ${w.toFixed(2)} GiB (${h.model}, mmapped). KV cache ${kv.toFixed(2)} GiB, ` +
       `allocated at start. For scale, the BF16 baseline needed 3.8 GiB weights + 1.75 GiB KV.`;
   }
 }
@@ -399,6 +406,10 @@ const H = {
   },
   await_input() { $("freebox").classList.add("show"); $("freetext").focus(); setStatus("waiting for your request", "run"); },
   request(e) {
+    if (S.curStep) {          // previous request got no step event: its output hit the answer cap and is continued now
+      S.curStep.classList.remove("active"); S.curStep.querySelector(".out").classList.remove("cursor");
+      S.curStep.querySelector(".m").textContent = `stopped at the ${S.ntok}-token answer cap: a tool call, so it is continued`;
+    }
     S.req++; S.reqT = e.t; S.firstTokT = null; S.ntok = 0; S.reqInfo = e; S.genText = "";
     S.curStep = feedAdd(`<div class="stephead">model request #${S.req}${e.continuation ? " (continuation after answer cap)" : ""}
       <span class="m">prefilling…</span></div><div class="out cursor"></div>`, "stepbox active");
@@ -455,6 +466,7 @@ const H = {
   },
   step(e) {
     const st = S.curStep; S.steps++;
+    const gtag = document.querySelector("#prompt .tag.g"); if (gtag) gtag.textContent = "MODEL OUTPUT";
     $("kv-new").classList.remove("pulse");
     if (st) {
       st.classList.remove("active");
@@ -532,7 +544,7 @@ const H = {
         ${tile("Peak memory", e.peak_rss_kb ? GiB(e.peak_rss_kb) : "–", "llama-server RSS")}
         ${tile("Thermals", `${e.temp_end_c ?? "–"}<small>°C</small>`, `start ${e.temp_start_c ?? "–"} °C · ${e.throttled_end || e.throttled || ""}`)}
       </div>`;
-    $("summary").className = "card show"; turnChips();
+    $("summary").className = "card show"; document.querySelector(".kpis").style.display = "none"; turnChips();
     setStatus(ok ? "session succeeded" : ok === false ? "session failed" : "done", ok ? "ok" : ok === false ? "bad" : "");
   },
   error(e) { feedAdd(esc(e.message) + (e.trace ? "\n" + esc(e.trace) : ""), "err"); setStatus("error", "bad"); },
