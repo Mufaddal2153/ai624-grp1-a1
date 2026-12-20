@@ -6,18 +6,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root {
+  /* light (default) */
+  color-scheme: light;
+  --page: #f4f5f7; --surface: #ffffff; --surface-2: #f1f2f4; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ink: #191919; --ink-2: #666666; --ring: rgba(11,11,11,0.10); --shadow: 0 1px 2px rgba(11,11,11,.06);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s7: #6a4ce2; --other: #a3a3a3;
+  --s1-text: #1b64be; --s2-text: #b8480f; --s7-text: #5135c4;
+  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --bad: #dc3c3d; --good-text: #006c10; --warn-text: #8a5f00;
+  --user-bg: #eaf2fd; --user-bd: #b6d5f8; --answer-bg: #eaf7ec; --answer-bd: #a8dcb0;
+  --out-ink: #2b2b2b; --old-ink: #8f8f8f; --new-bg: rgba(244,114,48,.14); --gen-bg: rgba(106,76,226,.12);
+  --code-bg: #f7f7f8;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+:root[data-theme="dark"] {
   color-scheme: dark;
   --page: #0b0b0b; --surface: #191919; --surface-2: #222; --grid: #303030; --axis: #474747;
-  --ink: #efefef; --ink-2: #9c9c9c; --ring: rgba(255,255,255,0.10);
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s7: #9887ef;
-  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --bad: #dc3c3d; --good-text: #53c556;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ink: #efefef; --ink-2: #9c9c9c; --ring: rgba(255,255,255,0.10); --shadow: none;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s7: #9887ef; --other: var(--other);
+  --s1-text: #338ced; --s2-text: #e76624; --s7-text: #9887ef;
+  --good-text: #53c556; --warn-text: #fbb315;
+  --user-bg: #1d2a3a; --user-bd: #2a3e57; --answer-bg: #17291c; --answer-bd: #24502c;
+  --out-ink: #d9d9d9; --old-ink: #7a7a7a; --new-bg: rgba(231,102,36,.16); --gen-bg: rgba(152,135,239,.18);
+  --code-bg: #0b0b0b;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--page); color: var(--ink);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 body { display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--grid);
+header { background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--grid);
   flex-wrap: wrap; }
 header h1 { font-size: 16px; margin: 0 12px 0 0; font-weight: 600; }
 header h1 small { color: var(--ink-2); font-weight: 400; margin-left: 6px; }
@@ -40,7 +56,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;
 .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; flex: none; }
 .work { flex: 1; min-height: 420px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; }
 .panel { display: flex; flex-direction: column; min-height: 0; }
-.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+.card { background: var(--surface); border: 1px solid var(--ring); box-shadow: var(--shadow); border-radius: 12px; padding: 14px 16px; }
 .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 0 0 10px;
   font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .card h2 > span:not(.t) { text-transform: none; letter-spacing: 0; font-weight: 400; }
@@ -60,7 +76,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;
 
 /* stat tiles */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 14px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); box-shadow: var(--shadow); border-radius: 12px; padding: 10px 14px; }
 .tile .k { font-size: 13px; color: var(--ink-2); }
 .tile .v { font-size: 30px; font-weight: 600; margin-top: 2px; line-height: 1.15; white-space: nowrap; }
 .tile .v small { font-size: 14px; color: var(--ink-2); font-weight: 400; margin-left: 3px; }
@@ -90,25 +106,25 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;
 
 /* feed */
 .turn { margin-bottom: 14px; }
-.user { background: #1d2a3a; border: 1px solid #2a3e57; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+.user { background: var(--user-bg); border: 1px solid var(--user-bd); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
 .user .who { font-size: 12px; color: var(--ink-2); }
 .stepbox { border-left: 2px solid var(--grid); margin: 6px 0 6px 6px; padding: 2px 0 2px 10px; }
 .stepbox.active { border-left-color: var(--s2); }
 .stephead { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; }
 .out { font-family: var(--mono); font-size: 13.5px; white-space: pre-wrap; word-break: break-word; margin: 4px 0;
-  color: #d9d9d9; }
+  color: var(--out-ink); }
 .cursor::after { content: "▍"; color: var(--s2); animation: pulse 1s infinite; }
 .call { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
 .call code { font-family: var(--mono); font-size: 13.5px; color: var(--ink); word-break: break-word; }
 .badge { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 4px; margin-right: 6px;
   font-weight: 600; border: 1px solid currentColor; }
-.badge.good { color: var(--good-text); } .badge.bad { color: var(--bad); } .badge.warn { color: var(--warn); }
+.badge.good { color: var(--good-text); } .badge.bad { color: var(--bad); } .badge.warn { color: var(--warn-text); }
 .badge.dim { color: var(--ink-2); }
 details { margin-top: 4px; }
 summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
 details pre { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
-  max-height: 220px; overflow: auto; background: var(--page); padding: 8px; border-radius: 6px; margin: 4px 0 0; }
-.answer { background: #17291c; border: 1px solid #24502c; border-radius: 10px; padding: 8px 12px; margin: 6px 0 0 6px; }
+  max-height: 220px; overflow: auto; background: var(--code-bg); padding: 8px; border-radius: 6px; margin: 4px 0 0; }
+.answer { background: var(--answer-bg); border: 1px solid var(--answer-bd); border-radius: 10px; padding: 8px 12px; margin: 6px 0 0 6px; }
 .answer .who { font-size: 12px; color: var(--good-text); }
 .phase { color: var(--ink-2); font-size: 13px; margin: 3px 0; }
 .phase b { color: var(--ink); font-weight: 500; }
@@ -116,14 +132,14 @@ details pre { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap
 
 /* prompt panel */
 #prompt { font-family: var(--mono); font-size: 13px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
-#prompt .snap { display: block; border: 1px dashed var(--s1); color: var(--s1); border-radius: 6px; padding: 6px 8px;
+#prompt .snap { display: block; border: 1px dashed var(--s1); color: var(--s1-text); border-radius: 6px; padding: 6px 8px;
   margin-bottom: 6px; font-family: system-ui, sans-serif; }
-#prompt .old { color: #7a7a7a; }
-#prompt .new { color: var(--ink); background: rgba(231,102,36,.16); box-shadow: inset 2px 0 0 var(--s2); }
-#prompt .gen { color: var(--ink); background: rgba(210,142,5,.16); }
+#prompt .old { color: var(--old-ink); }
+#prompt .new { color: var(--ink); background: var(--new-bg); box-shadow: inset 2px 0 0 var(--s2); }
+#prompt .gen { color: var(--ink); background: var(--gen-bg); }
 #prompt .tag { display: block; font-family: system-ui, sans-serif; font-size: 12.5px; font-weight: 600; margin: 6px 0 2px;
   color: var(--ink-2); }
-#prompt .tag.n { color: var(--s2); } #prompt .tag.g { color: var(--s4); }
+#prompt .tag.n { color: var(--s2-text); } #prompt .tag.g { color: var(--s7-text); }
 .split { display: flex; gap: 16px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px; flex-wrap: wrap; }
 .split b { color: var(--ink); }
 #summary { display: none; }
@@ -157,6 +173,7 @@ svg text { fill: var(--ink-2); font-size: 10px; }
   <button class="primary" id="run">Run</button>
   <button class="stop" id="stop" disabled>Stop</button>
   <span class="pill" id="status">idle</span>
+  <button id="theme" title="Light / dark">◐</button>
   <span class="spacer"></span>
   <div id="pi"></div>
 </header>
@@ -168,13 +185,12 @@ svg text { fill: var(--ink-2); font-size: 10px; }
       <div class="sub" id="t-pf-sub">last request</div></div>
     <div class="tile"><div class="k">Decode speed</div><div class="v" id="t-dc">–<small>tok/s</small></div>
       <div class="sub" id="t-dc-sub">live</div></div>
-    <div class="tile wide"><div class="k">Power now <span class="dim">· last 2 min</span></div>
+    <div class="tile wide"><div class="k">Power now <span class="dim">· last 2 min, 0–<span id="sparkmax">8 W</span> scale</span></div>
       <div class="pwrow"><div class="v" id="t-pw">–<small>W</small></div>
         <svg id="spark" viewBox="0 0 300 46" preserveAspectRatio="none">
           <title>PMIC power, last 2 minutes</title>
           <line x1="0" y1="45" x2="300" y2="45" stroke="var(--axis)" stroke-width="1"/>
           <polyline id="sparkline" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <text x="2" y="10" id="sparkmax"></text>
         </svg></div>
       <div class="sub" id="t-pw-sub">&nbsp;</div></div>
     <div class="tile"><div class="k">Energy this session</div><div class="v" id="t-en">–<small>J</small></div>
@@ -193,12 +209,12 @@ svg text { fill: var(--ink-2); font-size: 10px; }
       <div class="bar" id="m-bar">
         <div class="seg" id="m-srv" style="background:var(--s1);width:0"></div>
         <div class="seg" id="m-wt" style="background:var(--s7);width:0"></div>
-        <div class="seg" id="m-oth" style="background:#5a5a5a;width:0"></div>
+        <div class="seg" id="m-oth" style="background:var(--other);width:0"></div>
       </div>
       <div class="legend">
         <span><i style="background:var(--s1)"></i>KV + buffers<b id="m-srv-v">–</b></span>
         <span><i style="background:var(--s7)"></i>weights (mmap)<b id="m-wt-v">–</b></span>
-        <span><i style="background:#5a5a5a"></i>OS + rest<b id="m-oth-v">–</b></span>
+        <span><i style="background:var(--other)"></i>OS + rest<b id="m-oth-v">–</b></span>
         <span><i style="background:var(--surface-2);border:1px solid var(--axis)"></i>free<b id="m-free-v">–</b></span>
       </div>
     </div>
@@ -209,13 +225,13 @@ svg text { fill: var(--ink-2); font-size: 10px; }
         <div class="seg" id="kv-snap" style="background:var(--s1);width:0"></div>
         <div class="seg" id="kv-hist" style="background:var(--s3);width:0"></div>
         <div class="seg" id="kv-new" style="background:var(--s2);width:0"></div>
-        <div class="seg" id="kv-gen" style="background:var(--s4);width:0"></div>
+        <div class="seg" id="kv-gen" style="background:var(--s7);width:0"></div>
       </div>
       <div class="legend">
         <span><i style="background:var(--s1)"></i>system prompt<b id="kv-snap-v">–</b></span>
         <span><i style="background:var(--s3)"></i>cached history<b id="kv-hist-v">–</b></span>
         <span><i style="background:var(--s2)"></i>new<b id="kv-new-v">–</b></span>
-        <span><i style="background:var(--s4)"></i>generated<b id="kv-gen-v">–</b></span>
+        <span><i style="background:var(--s7)"></i>generated<b id="kv-gen-v">–</b></span>
       </div>
     </div>
     <div class="card">
@@ -225,13 +241,13 @@ svg text { fill: var(--ink-2); font-size: 10px; }
         <div class="seg" id="lat-pf" style="background:var(--s1);width:0"></div>
         <div class="seg" id="lat-dc" style="background:var(--s2);width:0"></div>
         <div class="seg" id="lat-tl" style="background:var(--s3);width:0"></div>
-        <div class="seg" id="lat-ot" style="background:#5a5a5a;width:0"></div>
+        <div class="seg" id="lat-ot" style="background:var(--other);width:0"></div>
       </div>
       <div class="legend">
         <span><i style="background:var(--s1)"></i>prefill<b id="lat-pf-v">–</b></span>
         <span><i style="background:var(--s2)"></i>decode<b id="lat-dc-v">–</b></span>
         <span><i style="background:var(--s3)"></i>tool<b id="lat-tl-v">–</b></span>
-        <span><i style="background:#5a5a5a"></i>client<b id="lat-ot-v">–</b></span>
+        <span><i style="background:var(--other)"></i>client<b id="lat-ot-v">–</b></span>
       </div>
     </div>
   </section>
@@ -254,9 +270,9 @@ svg text { fill: var(--ink-2); font-size: 10px; }
       <div class="split" id="p-split"></div>
       <div class="bar thin"><div class="seg" id="p-prog" style="background:var(--s2);width:0"></div></div>
       <div class="scroll" id="promptwrap"><div id="prompt"><div class="empty">Each model request appears here:
-        <span style="color:#8a8a8a">grey</span> = already in the KV cache (not recomputed),
-        <span style="color:var(--s2)">orange</span> = new tokens prefilled now,
-        <span style="color:var(--s4)">yellow</span> = the reply as it is decoded.</div></div></div>
+        <span style="color:var(--old-ink)">grey</span> = already in the KV cache (not recomputed),
+        <span style="color:var(--s2-text)">orange</span> = new tokens prefilled now,
+        <span style="color:var(--s7-text)">violet</span> = the reply as it is decoded.</div></div></div>
       <details class="logbox"><summary>Log</summary><div id="log"></div></details>
     </div>
   </section>
@@ -629,6 +645,11 @@ $("freetext").onkeydown = e => { if (e.key === "Enter") sendFree(); };
 
 loadTasks(); piStatus(); setInterval(piStatus, 15000);
 fetch("/api/state").then(r => r.json()).then(s => { connect(); });
+
+// light by default; dark kept for dim rooms (remembered per browser)
+function applyTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem("a1-theme", t); }
+applyTheme(localStorage.getItem("a1-theme") || "light");
+$("theme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 </script>
 </body>
 </html>
