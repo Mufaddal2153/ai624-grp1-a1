@@ -6,6 +6,7 @@ Stdlib Python 3 + bash only. Optional: `sudo apt install time` (peak RSS in benc
 |---|---|
 | `check_setup.py` | Sanity gate + env capture: board, 64-bit OS, page size, RAM, swap, NEON/dotprod present & i8mm/SVE/BF16 absent, governor, `get_throttled`, idle temp, PSU current limit (5000 mA), EXT5V voltage, fan, model storage type (SD/NVMe/USB), background load, llama.cpp commit + CMake flags. Exits 1 on any FAIL. |
 | `power_logger.py` | `log`: samples Σ V×I over PMIC rails (`vcgencmd pmic_read_adc`), temp, throttle bits → JSONL. `integrate`: trapezoidal energy over wall-clock windows. `idle`: idle-power baseline. |
+| `cpu-performance.service` | systemd oneshot that sets all cores to the `performance` governor at every boot (default resets to `ondemand`). Install steps are in the file's header. |
 | `run_llama_bench.sh` | Gate → cooldown → power-logged `llama-bench` at several context depths → `results/bench/<tag>_<ts>/` with env, manifest, raw JSONL, energy summary. |
 
 Typical session:
