@@ -14,3 +14,5 @@ quant/*.dat
 quant/*.gguf
 cache/
 .claude/
+report/main.*
+!report/main.tex

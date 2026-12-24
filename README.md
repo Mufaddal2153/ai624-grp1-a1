@@ -25,7 +25,7 @@ The baseline ran on the Pi on five test tasks only (101, 111, 113, 120, 130), wh
 the full split was measured on a laptop with the same weights and client. The final system ran the full split on the Pi.
 Some design decisions used test-split results, so the accuracy may be optimistic for unseen tasks.
 
-- Report: [report.pdf](report.pdf), source in [main.tex](main.tex)
+- Report: [report.pdf](report.pdf), source in [report/](report/main.tex)
 - Every step, with its motivation, change, effect and explanation: [results/lineage.md](results/lineage.md)
 - Slides: [docs/final_presentation/final_presentation.pdf](docs/final_presentation/final_presentation.pdf)
 
@@ -39,6 +39,7 @@ Some design decisions used test-split results, so the accuracy may be optimistic
 | `quant/` | Calibration text and logs for the Q4_K_M experiments |
 | `distill/` | LoRA distillation from Qwen3-8B: dataset, training, conversion to GGUF |
 | `analysis/` | Scripts that produce the lineage tables, failure analysis and Pareto plots |
+| `report/` | LaTeX source of the report and the script that generates its tables and figures |
 | `results/` | Run logs, benchmarks, plots, acceptance rules, lineage |
 | [dashboard/](dashboard/README.md) | Progress dashboard and live demo page |
 | `docs/` | Project specification, presentations, demo notes; `docs/archive/` holds outdated working documents |
@@ -57,7 +58,7 @@ Not in the repository because of size: `models/`, `hf/` (checkpoints) and `exter
 | BFCL (gorilla) | `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8` |
 | Qwen3-1.7B | Hugging Face revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` |
 | Client and Pi scripts | Python 3 standard library and Bash |
-| Pareto plots | Matplotlib |
+| Plots and report figures | Matplotlib |
 | Distillation | PyTorch 2.14.1 (XPU), Transformers 4.57.6, PEFT (version not recorded) |
 
 All runs use a 16,384-token context, temperature 0, seed 624, thinking disabled, and at most 20 model requests per turn.
@@ -163,6 +164,15 @@ bash pi/run_llama_bench.sh -m models/Qwen3-1.7B-Q8_0.gguf --tag q8_0 --depths 0,
 ```bash
 python3 analysis/lineage.py
 python3 analysis/pareto.py
+```
+
+**The report.** The script regenerates the appendix tables and Figures 2 to 4 from the logs. The build needs XeLaTeX and the
+Times New Roman font.
+
+```bash
+python3 report/make_assets.py
+cd report
+xelatex main && bibtex main && xelatex main && xelatex main
 ```
 
 **Any other step.** `results/lineage.md` names the run folder of each step. The `run_*.json` file in that folder holds
