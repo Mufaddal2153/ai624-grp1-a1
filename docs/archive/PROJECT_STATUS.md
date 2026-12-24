@@ -1,5 +1,7 @@
 # AI624 Project A1: Long-Context Tool-Calling Agent on a Raspberry Pi 5
 
+> **Archived.** This is the status at Milestone 1. For current results see [results/lineage.md](../../results/lineage.md).
+
 **Status report, 2026-11-26.** What the project must deliver, what is done, and what every result means.
 
 Sources: `docs/A1_spec.txt` (verbatim A1 text from `Project_Description_AI624_2026.pdf`), the run logs under `results/`,
@@ -495,7 +497,7 @@ top-k 20; non-thinking: temperature 0.7, top-p 0.8, top-k 20).
 
 ```
 docs/A1_spec.txt                 verbatim A1 spec (source of truth)
-docs/PROJECT_STATUS.md           this report
+docs/archive/PROJECT_STATUS.md   this report
 docs/architecture.drawio         system architecture + agent turn flow
 CLAUDE.md                        project context and fixed decisions
 tasks/build_bfcl_subset.py       builds the frozen split + 30 tool schemas

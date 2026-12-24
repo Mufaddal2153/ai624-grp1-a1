@@ -13,3 +13,4 @@ quant/*.txt
 quant/*.dat
 quant/*.gguf
 cache/
+.claude/
