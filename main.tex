@@ -1,0 +1,740 @@
+% Build: python make_assets.py (needs matplotlib), then: tectonic main.tex
+%    or: xelatex main; bibtex main; xelatex main; xelatex main
+\documentclass[12pt,a4paper]{article}
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+\makeatletter\renewcommand{\@notice}{}\makeatother % course report: no conference or preprint notice
+% A4 page and 12 pt Times New Roman body text. The font must be installed; compilation stops if it is missing.
+% Ubuntu: sudo apt install ttf-mscorefonts-installer. Windows and macOS include it.
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Times New Roman}
+\makeatletter
+\geometry{a4paper}
+\AtBeginDocument{\newgeometry{margin=1in,headheight=12pt,headsep=25pt,footskip=30pt}}
+\renewcommand{\normalsize}{\@setfontsize\normalsize{12}{14.5}%
+  \abovedisplayskip 8\p@ \@plus 2\p@ \@minus 4\p@ \belowdisplayskip\abovedisplayskip
+  \abovedisplayshortskip \z@ \@plus 3\p@ \belowdisplayshortskip 4\p@ \@plus 3\p@ \@minus 3\p@}
+\renewcommand{\small}{\@setfontsize\small{10}{12}}
+\renewcommand{\footnotesize}{\@setfontsize\footnotesize{9}{11}}
+\renewcommand{\large}{\@setfontsize\large{14}{17}}
+\renewcommand{\Large}{\@setfontsize\Large{16}{19}}
+\renewcommand{\LARGE}{\@setfontsize\LARGE{18}{22}}
+\makeatother
+\normalsize
+\usepackage{textcomp,hyperref,url,booktabs,amsmath,microtype,xcolor,graphicx,tabularx,array,enumitem,pdflscape,listings,tikz,caption}
+\usepackage{placeins}
+\usetikzlibrary{arrows.meta,positioning}
+\hypersetup{colorlinks,linkcolor=black,citecolor=black,urlcolor=blue!60!black,
+  pdftitle={A Long-Context Tool-Calling Agent on a Raspberry Pi 5}}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{black!25},xleftmargin=4pt,xrightmargin=4pt,aboveskip=6pt,belowskip=6pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\x}{$\times$}
+\newcommand{\opt}[3]{\paragraph{#1: #2 (#3).}}
+\newcommand{\why}{\emph{Motivation.} }
+\newcommand{\how}{\emph{Implementation.} }
+\newcommand{\res}{\par\emph{Results.} }
+\newcommand{\ana}{\emph{Analysis.} }
+\newcommand{\dec}{\par\emph{Decision.} }
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+
+\title{A Long-Context Tool-Calling Agent\\on a Raspberry Pi 5}
+
+\newcommand{\member}[2]{\begin{tabular}[t]{@{}c@{}}\textbf{#1}\\#2\end{tabular}}
+\author{%
+  \normalfont\fontsize{11}{14}\selectfont
+  \makebox[\dimexpr\textwidth-2\tabcolsep][s]{%
+    \member{Amna Fiaz}{25280106}\hfill
+    \member{Mufaddal Hatim}{25280084}\hfill
+    \member{Muhammad Zaid Iftikhar}{25280039}\hfill
+    \member{Muhammad Sami Ul Basit}{25280025}}\\[28pt]
+  \normalfont AI624 AI on Edge Devices, Group 1, Project A1\\[3pt]
+  \normalfont GitHub Repository: \url{https://github.com/Mufaddal2153/ai624-grp1-a1}\\
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Language-model agents that call tools accumulate long contexts, which makes them difficult to run on small devices. We study this problem on an 8\,GB Raspberry Pi 5, using Qwen3-1.7B, llama.cpp and 30 tools from the Berkeley Function Calling Leaderboard. Starting from an unoptimized 16-bit baseline that resends the full conversation at every step, we apply one change at a time, measure it on fixed task sets, and accept or reject it. On five common tasks evaluated on the device, the final system achieves a 69.3\x{} speedup (66,017\,s to 953\,s) and a 63.0\x{} reduction in energy (402.3\,kJ to 6.4\,kJ). On the 15-task test split, turn accuracy rises from 27/71 (38.0\%) to 45/71 (63.4\%) and session success from 1/15 to 5/15. The two gains have different origins. Hardware-aware runtime optimization, consisting mainly of a natively supported weight format, prompt-prefix caching and disabling flash attention, delivers an 88.1\x{} speedup with no change in accuracy. Context management, which summarizes and truncates tool outputs, accounts for the entire accuracy gain. Two further compression methods are rejected: 4-bit quantization and LoRA distillation both reduce accuracy, and the 4-bit model is slower per task because it takes more steps. The remaining errors are mainly incorrect decisions and not malformed calls. Because test results informed several design decisions, the reported accuracy may be optimistic for unseen tasks.
+\end{abstract}
+
+\section{Introduction and key contributions}
+
+A tool-calling agent alternates between generation and execution. The model emits a structured call, a program executes it, the result is appended to the context, and the model selects the next action. Local execution keeps user data on the device and removes the dependence on a network connection. However, the context grows with every tool result, and the model must process it before each new decision.
+
+The Raspberry Pi 5 is a demanding target for this workload. Its four Cortex-A76 cores share 8\,GB of memory between the operating system, the model weights and the key-value (KV) cache. Processing a prompt (\emph{prefill}) is bound by arithmetic throughput, while generating a reply (\emph{decode}) is typically bound by memory bandwidth, because each new token requires a pass over the weights and the cache. Our unoptimized baseline needs about 36 minutes to issue its first tool call.
+
+This report examines which optimizations make such an agent practical, why they work on this hardware, and which plausible optimizations do not. Its contributions are as follows.
+\begin{itemize}
+\item \textbf{A measured optimization lineage.} We evaluate 15 accepted changes and three rejected techniques, starting from one baseline and reporting latency, throughput, memory, energy, temperature, call validity and task success (Appendix~\ref{app:results}).
+\item \textbf{A separation of efficiency and accuracy gains.} Hardware-aware runtime optimization improves efficiency at constant accuracy, whereas context management improves accuracy.
+\item \textbf{An experimental analysis of baseline failures.} Replaying each turn with a correct history shows that, under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window.
+\item \textbf{Platform-specific findings.} On the Cortex-A76, BF16 weights fall back to scalar code, and llama.cpp's default flash attention reduces decode throughput by more than half at 8k tokens of context.
+\item \textbf{Informative negative results.} 4-bit weights and small-scale distillation degrade multi-step behaviour even though call validity remains high, which shows that per-token speed and call format are insufficient criteria for compressing agents.
+\end{itemize}
+
+\section{Literature review}
+
+\paragraph{Tool-using language models.} ReAct \cite{react} interleaves reasoning with actions, and Toolformer \cite{toolformer} trains a model to decide when to call an API. ToolLLM \cite{toolllm} scales tool use to thousands of APIs by retrieving relevant ones for each request. The Berkeley Function Calling Leaderboard (BFCL) \cite{bfcl} evaluates multi-turn tool use by executing calls against simulated backends and checking the resulting state. We adopt its backends and checker. This line of work concentrates on accuracy, so latency and energy on small devices receive little attention.
+
+\paragraph{Long contexts.} Liu et al.\ \cite{lost} show that models use information in the middle of a long input less reliably than information at its ends, which is relevant when an agent must recall an identifier from an early turn. LLMLingua \cite{llmlingua} compresses prompts with an auxiliary model, and attention sinks \cite{sinks} bound the cache by discarding older tokens. The former adds computation that a small CPU can ill afford, and the latter may discard details needed later. We therefore use deterministic rules that shorten tool outputs before they enter the context.
+
+\paragraph{Efficient serving.} SGLang \cite{sglang} reuses the KV cache between requests with a common prefix, a good match for agents whose prompts grow by appending. Reuse requires an exact prefix match, which chat templates can break. Speculative decoding \cite{specdec} verifies several proposed tokens in one forward pass, and prompt lookup \cite{pld} draws the proposals from the prompt itself. FlashAttention \cite{flash} was designed around the memory hierarchy of GPUs, so its benefit on a small CPU must be established by measurement.
+
+\paragraph{Model and cache compression.} GPTQ \cite{gptq} and AWQ \cite{awq} quantize weights to about four bits while limiting the error in the most important values. QuaRot \cite{quarot} and SpinQuant \cite{spinquant} apply rotations that suppress outliers before quantization. KIVI \cite{kivi} quantizes keys and values differently according to their distributions. ShortGPT \cite{shortgpt} and Minitron \cite{minitron} remove network structure, sequence-level distillation \cite{seqkd} trains a small model on a larger model's outputs, and LoRA \cite{lora} lowers the cost of such training.
+
+\paragraph{Limitations of existing approaches.} These techniques are mostly evaluated in isolation, on server hardware, and with perplexity or single-response benchmarks. An agent makes a sequence of dependent decisions, so small degradations can accumulate. We found no prior account of how these techniques interact in a long-context agent on a small Arm CPU. We therefore evaluate each change on complete sessions, in combination with all previously accepted changes, and on the target device.
+
+\section{System architecture and project overview}
+
+\paragraph{Task.} The agent has access to 30 tools from two BFCL backends: 20 from TradingBot (market data, orders, watch lists and account funds) and 10 from MessageAPI (contacts and messages). A \emph{session} is a sequence of user requests, each called a \emph{turn}. Within a turn, the agent performs one or more \emph{steps}. A step is a single model request that yields either tool calls or a plain answer, and an answer ends the turn.
+
+\paragraph{Architecture.} Figure~\ref{fig:system} shows the execution loop. In deployment, all components run on the Raspberry Pi: a \code{llama-server} process hosts the model, and a Python client constructs prompts, validates calls, executes them on the BFCL backends and processes the outputs. A laptop, referred to as the \emph{host}, was used for model conversion, training and accuracy evaluation with the same client and model files. All latency, throughput, memory, power and temperature measurements were made on the Pi.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth,
+  box/.style={draw=black!55,rounded corners=2pt,align=center,minimum height=1.1cm,text width=3.1cm,inner sep=4pt,line width=.6pt},
+  tag/.style={font=\footnotesize,text=black!70,align=center,text width=3.75cm}]
+\node[box] (p) {\textbf{Client}\\prompt construction};
+\node[box,right=1.15cm of p,fill=blue!8] (m) {\textbf{llama-server}\\Qwen3-1.7B};
+\node[box,right=1.15cm of m] (v) {\textbf{Client}\\parsing, validation};
+\node[box,below=1.0cm of v] (t) {\textbf{BFCL backend}\\tool execution};
+\node[box,below=1.0cm of p] (f) {\textbf{Client}\\output processing};
+\node[tag,above=3pt of p] {S2a append-only prompt\\H6 KV snapshot};
+\node[tag,above=3pt of m] {S1, S3 weights \quad S2 caching\\S4 threads \quad S4b attention\\S8 KV cache \quad S11 speculation};
+\node[tag,above=3pt of v] {S10 answer cap\\H10 late-call completion};
+\node[tag,below=3pt of f] {S5a, S5b, H3 shortening\\H1 deduplication};
+\draw[->,line width=.6pt] (p)--(m); \draw[->,line width=.6pt] (m)--(v); \draw[->,line width=.6pt] (v)--(t);
+\draw[->,line width=.6pt] (t)--node[above,font=\footnotesize]{raw tool output}(f); \draw[->,line width=.6pt] (f)--(p);
+\end{tikzpicture}
+\caption{Execution loop of the agent. Labels indicate the component affected by each accepted optimization.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Optimization lineage.} Each change is evaluated on top of the most recently accepted configuration, giving a single chain from the baseline (S0) to the final system. Prefix S denotes the main sequence and H the later client-side sequence. Identifiers do not reflect the order of execution: S2a was evaluated after S3, and S7 after S8. We group the changes into seven categories: weight format, runtime, weight quantization, KV-cache quantization, context management, harness and speculative decoding. Distillation forms an eighth category with no accepted change.
+
+\section{Problem formulation and research hypotheses}
+
+\subsection{Problem statement}
+
+Given a fixed set of 30 tools and sessions whose correct histories may exceed 16,000 tokens, the objective is to minimize latency, energy and peak memory of an agent running entirely on an 8\,GB Raspberry Pi 5 while maintaining or improving task success relative to an unoptimized baseline.
+
+\subsection{Computational and memory constraints}
+
+Qwen3-1.7B \cite{qwen3} has $L=28$ layers with grouped-query attention \cite{gqa}, $H_{kv}=8$ key-value heads and head dimension $d_h=128$. At $b$ bytes per element, the KV cache requires
+\begin{equation}
+M_{\mathrm{KV}} = 2\,L\,H_{kv}\,d_h\,b \quad \text{bytes per token,}
+\label{eq:kv}
+\end{equation}
+which is 112\,KiB at 16 bits, or 1.75\,GiB for a 16k context and 3.5\,GiB for 32k. Together with 3.8\,GiB of 16-bit weights, a 32k cache does not fit in memory beside the operating system. Moreover, if a stateless client resends a history of $n_i$ tokens at step $i$, total prefill is $\sum_i n_i$, which grows quadratically with the number of steps when each step adds a similar amount of text.
+
+\subsection{Hypotheses}
+
+The experiments address four working hypotheses:
+\begin{enumerate}[leftmargin=2.2em,itemsep=2pt,topsep=3pt,label=\textbf{RH\arabic*}]
+\item Most baseline latency is avoidable, because it arises from an unsuitable number format and from repeated prefill.
+\item Most session failures are caused by context overflow and not by incorrect model decisions.
+\item Once arithmetic is efficient, decode is limited by memory bandwidth, so smaller weights and caches accelerate it.
+\item Distillation from a larger model of the same family improves the decisions of the small model.
+\end{enumerate}
+
+\subsection{Evaluation metrics}
+
+\emph{Turn accuracy} is the fraction of turns that pass BFCL's state and response checks. \emph{Session success} is determined by BFCL's official multi-turn checker or, for our custom tasks, by a functional check on the final backend state; a context overflow always counts as failure. \emph{Call validity} is the fraction of calls that are well formed, name an existing tool and have schema-valid arguments. \emph{Step latency} is the time from prompt construction, when the previous tool output is available, to the complete model response. We also report prefill, decode and tool time, throughput, peak resident memory of the server, energy, temperature, the throttling flag and three startup times (Section~\ref{sec:startup-def}).
+
+\section{Methodology and experimental setup}
+
+\subsection{Dataset processing and feature engineering}
+\label{sec:data}
+
+\paragraph{Task selection.} We use the 33 tasks of BFCL's \code{multi\_turn\_long\_context} category that involve only our two backends. They were divided into 22 development and 11 test tasks with a fixed seed, stratified by backend and by whether the reference solution requires \code{get\_stock\_info}. The second factor is important because one output of this tool contains two series of 2,000 values and occupies 31,665 tokens.
+
+\paragraph{Custom long-context tasks.} We constructed eight further tasks, four per split, with reference histories of 16,968 to 23,000 tokens. Two in each split require information from the beginning of the session. For every custom task we verified that the reference solution passes the functional check and that an agent taking no action fails it.
+
+\paragraph{Tool-output transformation.} Tool outputs are the principal input features of the agent, and most of their volume is irrelevant to the user's request. We apply four deterministic transformations, none of which depends on a specific tool or task:
+\begin{itemize}
+\item \textbf{Numeric-list summarization (S5a):} a list of more than 8 numbers is replaced by its length, first and last three values, minimum, maximum and mean.
+\item \textbf{List truncation (S5b):} any other list of more than 32 items retains its first 29 and last 3 items, with a marker stating how many were omitted.
+\item \textbf{Text deduplication (H1):} each string longer than 200 characters is normalized for white space, and upper-case words of two to five letters, which are typically ticker symbols, are masked. If the masked text already occurred in the session, the string is replaced by a reference to the turn and step where it first appeared. The reference also states whether the two texts were identical or differed only in the masked symbols.
+\item \textbf{Text truncation (H3):} a string longer than 160 characters that was not replaced by H1 is cut at a word boundary, with a marker stating how many characters were omitted.
+\end{itemize}
+The transformations affect only the text shown to the model. Tool execution, scoring and logging use the original outputs. Each transformation changes only newly appended messages, so the cached prefix remains valid.
+
+\paragraph{Calibration and training data.} Importance matrices for 4-bit quantization were computed from 336k tokens of our own development sessions and from an equal amount of WikiText-2. For distillation, Qwen3-8B was run on the development tasks, and only outputs from turns scored as correct were retained, yielding 200 target outputs from 24 sessions. No test task was used for calibration or training.
+
+\subsection{Model and baseline configuration}
+
+Qwen3-1.7B is the largest member of the Qwen3 family whose 16-bit weights and 16k cache fit on the board. They occupy 5.7\,GiB, whereas the same calculation gives approximately 9.75\,GiB for Qwen3-4B. Following the project specification, the baseline uses BF16 weights, a 16,384-token context with an F16 cache, all 30 schemas in the system prompt, a stateless client without prompt caching, unconstrained generation and default runtime settings. All experiments use greedy decoding with seed 624 and disable Qwen3's thinking mode, since additional reasoning tokens would be costly at approximately one token per second.
+
+\subsection{Client and scoring}
+
+The client renders each prompt with the model's chat template, submits it to the server, parses and validates the response, executes valid calls and records token counts, timings, calls and outputs. Invalid calls return an error message to the model. A turn is limited to 20 steps, as in BFCL's own runner. Replaying the reference solutions of all 41 tasks through this pipeline yields perfect scores, which confirms that the client and scoring procedure are consistent with the benchmark.
+
+\subsection{Hardware deployment}
+\label{sec:hardware}
+
+Table~\ref{tab:setup} summarizes the platform. The Cortex-A76 supports FP16 arithmetic and integer dot products but lacks the BF16, i8mm and SVE extensions, which restricts the optimized kernels available to llama.cpp \cite{llamacpp}. The runtime was compiled natively on the device; Appendix~\ref{app:repro} lists the commands.
+
+\begin{table}[t]
+\centering\small
+\caption{Hardware and software configuration of the measurement platform.}
+\label{tab:setup}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Component & Configuration \\
+\midrule
+Board & Raspberry Pi 5, 8\,GB LPDDR4X, 4 \x{} Cortex-A76 at 2.4\,GHz, active cooling \\
+Operating system & Debian 13.7, kernel 6.18.60, 16\,KiB pages, \code{performance} governor \\
+Runtime & llama.cpp b12032 (commit \code{dde879bc}), GCC 14.2, native Release build with OpenMP \\
+Storage & microSD card for S0 to S2a; USB 3.0 flash drive from S4 onward \\
+Power measurement & Sum of voltage \x{} current over the power-management rails, sampled at 5\,Hz by a separate process \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The rail-based power reading excludes the 5\,V supply to USB devices and the fan as well as conversion losses. It therefore underestimates power at the wall but supports comparisons between configurations. From S4 onward, scripts verified the governor and allowed the board to cool to 50\,\textdegree C, for at most ten minutes, before each run. No reported run was throttled.
+
+\subsection{Startup-time definitions}
+\label{sec:startup-def}
+
+Startup times depend strongly on what is already in memory, so we distinguish three conditions:
+\begin{itemize}
+\item \textbf{Warm startup:} the server is running with the model loaded. Time is measured from the start of the session to the first call.
+\item \textbf{Process-cold startup:} the server process is launched, but the operating system may still hold model files in its page cache.
+\item \textbf{System-cold startup:} the server is launched after a reboot, so all files are read from storage.
+\end{itemize}
+
+\subsection{Evaluation protocol}
+\label{sec:protocol}
+
+Table~\ref{tab:sets} defines the task sets. Costs are compared only between runs on the same task set and platform.
+
+\begin{table}[t]
+\centering\small
+\caption{Task sets. Test-15 comprises 11 BFCL and 4 custom tasks. All Pi sets are subsets of it.}
+\label{tab:sets}
+\begin{tabularx}{\linewidth}{@{}llrL@{}}
+\toprule
+Set & Tasks & Turns & Use \\
+\midrule
+Test-15 & full test split & 71 & Accuracy of every configuration (host); full-split runs of four stacks (Pi) \\
+Pi-5 & 101, 111, 113, 120, 130 & 17 & Cost of the baseline and of every configuration evaluated on the Pi \\
+Pi-7 & Pi-5, custom 01 and 03 & 31 & Accept/reject decisions on cost from S8 onward \\
+Pi-4 & 135, 142, custom 02 and 04 & 23 & Paired evaluation of H6 \\
+Dev-26 & full development split & 122 & Design decisions, calibration and training data \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Baseline coverage on the Pi.} The specification calls for the baseline to be run on the Pi on the held-out test split. We satisfied this requirement only in part. The five Pi-5 tasks took 18.3 hours. The time for the other ten was estimated from the number of prompt tokens $N_p$ and generated tokens $N_g$ in their host runs and the throughput $r_p$ and $r_g$ measured for the baseline on Pi-5:
+\begin{equation}
+T = \frac{N_p}{r_p} + \frac{N_g}{r_g} = \frac{473{,}985}{1.442\,\text{tokens/s}} + \frac{9{,}261}{0.895\,\text{tokens/s}} \approx 339{,}000\,\text{s} \approx 94\,\text{h}.
+\label{eq:remaining}
+\end{equation}
+Host token counts are applicable because the baseline processed and generated the same number of tokens on both platforms for the five common tasks. With the microbenchmark rates at depths 0 and 4,096 (Table~\ref{tab:bench}) in place of $r_p$ and $r_g$, the estimate is 93 and 99 hours, respectively. Multiplying the mean of 3.7 hours per Pi-5 task by ten would give only 37 hours, but this understates the cost because the remaining tasks process about 2.5 times as many prompt tokens per task. Following guidance from the teaching staff, recorded in the project documentation, we characterized the baseline on this feasible subset and evaluated its accuracy on the full split on the host, which the specification permits when weights and pipeline are identical. Pi-5 contains no custom long-context task, so the measured speedup should not be extrapolated to the complete split.
+
+\paragraph{Agreement between platforms.} In 178 comparisons of the same task across 25 Pi runs and their host counterparts, turn-by-turn correctness agreed in every case. The sequence of calls was identical in 155 comparisons. The host is thus a reliable proxy for accuracy, but not for the exact execution path.
+
+\paragraph{Separation of training and evaluation data.} Two issues must be distinguished. \emph{Training-data leakage} did not occur: calibration and distillation used development sessions only. \emph{Adaptive reuse of the evaluation set} did occur. Most acceptance rules, although written before the corresponding runs, referred to test results. One of three 4-bit variants was selected by its test score, distillation received a second evaluation on the test split, and the 48-token answer cap (S10) and the text truncation rule (H3) were motivated by logs of test-split runs. The final test accuracy is therefore not an unbiased estimate of performance on unseen tasks. We consequently also report accuracy on Dev-26 and on three demonstration tasks written after the final configuration had been selected.
+
+\FloatBarrier
+\section{Experimental results}
+
+\subsection{Baseline characterization}
+
+\begin{table}[t]
+\centering\small
+\caption{Microbenchmark throughput on the Pi (tokens/s) by context depth: \code{llama-bench}, 4 threads, F16 cache, flash attention enabled. Implied bandwidth is file size multiplied by decode throughput at depth 0.}
+\label{tab:bench}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Prefill} & \multicolumn{3}{c}{Decode} & Implied \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Weights & File size & 0 & 2,048 & 4,096 & 0 & 2,048 & 4,096 & bandwidth \\
+\midrule
+BF16 & 4.06\,GB & 1.45 & 1.44 & 1.37 & 1.15 & 1.03 & 0.90 & 4.7\,GB/s \\
+F16 & 4.06\,GB & 38.58 & 28.69 & 23.43 & 3.39 & 2.54 & 1.86 & 13.8\,GB/s \\
+Q8\_0 & 2.16\,GB & 45.09 & 32.54 & 25.86 & 6.33 & 3.85 & 2.51 & 13.7\,GB/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Throughput.} BF16 prefill reaches only 1.45 tokens/s, close to its decode rate of 1.15 tokens/s (Table~\ref{tab:bench}). Batched prefill would normally be many times faster. The llama.cpp source provides the explanation: its BF16 dot product has vectorized implementations for x86 and RISC-V but not for Arm, so scalar code is executed. The implied decode bandwidth of 4.7\,GB/s is about one third of the value reached with F16. The baseline is thus compute-bound in both phases.
+
+\paragraph{Memory.} The server allocates 3,875\,MiB for weights, 1,792\,MiB for the KV cache and 72\,MiB for compute buffers. The cache size matches Equation~\ref{eq:kv} exactly. Peak resident memory is 5.67\,GiB.
+
+\paragraph{Latency and energy.} On Pi-5 the baseline requires 66,017\,s and 402.3\,kJ. Prefill accounts for 98\% of this time, while tool execution takes 27\,ms in total. In task 130, 48,094 prompt tokens are processed for a conversation that ends at about 5,800 tokens. The median step takes 2,274\,s.
+
+\paragraph{Accuracy.} On Test-15 the baseline answers 27/71 turns (38.0\%) correctly and completes 1/15 sessions. Call validity is 57/58, and the single invalid call was truncated by the context limit. Ten sessions end in a context overflow.
+
+\subsection{Analysis of baseline failure modes}
+\label{sec:gap}
+
+To separate the causes of failure, we repeated every test turn with an \emph{oracle history} consisting of the reference calls and their actual outputs up to that turn. Model, prompt format, unmodified tool outputs and the 16,384-token limit were the same as in the baseline. Table~\ref{tab:gap} classifies the 44 turns that failed originally.
+
+\begin{table}[t]
+\centering\small
+\caption{Outcome of the baseline's 44 failed turns when repeated with an oracle history.}
+\label{tab:gap}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Outcome with oracle history & Interpretation & Turns & Share \\
+\midrule
+History exceeds the context window & Structural context limit & 23 & 52\% \\
+Turn passes & Consequence of an earlier error or overflow & 9 & 20\% \\
+Turn fails & Incorrect model decision & 8 & 18\% \\
+Overflow occurs within the turn & Tool output too large & 4 & 9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window. This limit applies to the tested combination of context size, tokenizer, prompt format and unmodified tool outputs. It is not a property of the tasks themselves, as the results for S5a and S5b demonstrate. Only 3 of the 15 tasks fit within the window from beginning to end. All 27 turns that had passed originally passed again, which supports the consistency of the procedure. These findings support RH2 and motivated the priority given to context management.
+
+\subsection{Overview of the optimization lineage}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/pareto.pdf}
+\caption{Turn accuracy (Test-15, host) against wall time and energy (Pi-5, Pi). The line follows the order of evaluation. Overlapping points are labelled selectively.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.97\linewidth]{figures/time_split.pdf}
+\caption{Prefill and decode time of the accepted configurations on Pi-5. Bar labels give total wall time. The baseline (66,017\,s, 98\% prefill) is omitted for scale.}
+\label{fig:time}
+\end{figure}
+
+Figure~\ref{fig:pareto} shows three phases. From S1 to S4b, the configurations become 88.1\x{} faster at constant accuracy. With S5a and S5b accuracy increases, and so does wall time, because sessions that previously ended in overflow now continue. From S10 onward, client-side changes and speculative decoding reduce cost at constant accuracy. Figure~\ref{fig:time} shows the corresponding shift from prefill to decode. Tables~\ref{tab:effect} to~\ref{tab:resources} report all metrics. The following subsections present each change by category.
+
+\subsection{Weight format and runtime optimization}
+\label{sec:runtime}
+
+\opt{S1}{F16 weights}{accepted}
+\why BF16 decode uses only 4.7\,GB/s of memory bandwidth, which indicates a compute limit.
+\how The same checkpoint was converted to F16. File size and runtime settings are unchanged.
+\res Wall time falls from 66,017 to 3,939\,s (16.8\x) and energy from 402.3 to 31.8\,kJ, with identical task results. Mean power increases from 6.1 to 8.1\,W.
+\ana The Cortex-A76 executes FP16 arithmetic natively, so vectorized kernels replace scalar code. Power increases because the cores are used more effectively, but the shorter run time dominates energy.
+\dec Accepted as a pure efficiency gain.
+
+\opt{S2}{Prompt-prefix caching}{accepted}
+\why Prefill still accounts for 81\% of wall time, most of it spent on text processed in earlier steps.
+\how A persistent server reuses the cached prefix of the previous request.
+\res Processed prompt tokens fall from 92,952 to 9,833 and wall time from 3,939 to 1,190\,s (3.3\x). All 24 outputs are byte-identical to those of S1.
+\ana Prefill now scales with the number of new tokens and not with the length of the complete history.
+\dec Accepted.
+
+\opt{S2a}{Append-only prompts}{accepted}
+\why Logs showed that the cached prefix diverged at every step after the first. Qwen3's template inserts an empty \code{<think>} block before a reply but omits it when rendering the same reply as history.
+\how The client retains the exact text of the previous prompt and response and appends only the new messages.
+\res The prefix matches at all 20 subsequent steps, and avoidable reprocessing falls from 28\% to 6\% of processed tokens. Wall time nevertheless rises by 8\%.
+\ana Two tasks followed different execution paths, and shorter prefills encountered a slow attention path that S4b later removes.
+\dec Accepted because it corrects the prompt history and keeps the cache valid, not because of a speedup.
+
+\opt{S4}{Thread count}{accepted}
+\why The default of four threads had not been validated.
+\how One to four threads, and three threads pinned to cores, were compared at depths 0 and 4,096.
+\res At depth 4,096, three threads match four (2.47 and 2.49 tokens/s). In decode-only measurements they use 8\% less energy per token. Pinning has no measurable effect.
+\ana Additional threads contribute little once the shared memory system is saturated.
+\dec Accepted with three threads. The original rule considered only depth 0 and would have selected one thread, which is 39\% slower at depth 4,096. We revised the rule after observing the data.
+
+\opt{S4b}{Disabling flash attention}{accepted}
+\why Decode throughput declined with context depth more steeply than the additional bytes read could explain.
+\how Flash attention, which llama.cpp enables by default, was disabled.
+\res At a depth of 8,192 tokens, decode improves from 1.51 to 3.57 tokens/s (Figure~\ref{fig:attention}). Wall time falls from 1,313 to 750\,s with identical task results. Peak memory increases by 0.3\,GiB.
+\ana The optimized tiled kernel is used only for batches of at least 64 queries. Decode issues one query per step and therefore uses a slower routine that traverses the cache for each query. Disabling flash attention replaces it with standard matrix multiplications that have efficient Arm kernels, at the cost of a larger compute buffer.
+\dec Accepted.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.97\linewidth]{figures/attention.pdf}
+\caption{Effect of flash attention (FA) and cache format on throughput (Pi, Q8\_0 weights, 4 threads, one repetition per point).}
+\label{fig:attention}
+\end{figure}
+
+\opt{H6}{System-prompt KV snapshot}{accepted}
+\why Every session begins with the same 3,006 tokens of instructions and schemas, whose prefill takes about 77\,s.
+\how The KV cache of this prefix is saved to storage once and restored at the start of each session. Its file name encodes the prefix, model and server settings, so an outdated snapshot is never restored.
+\res In a paired evaluation on Pi-4, with every task starting from an empty cache, wall time falls from 827 to 528\,s and energy from 5.6 to 3.5\,kJ at identical scores. Process-cold startup falls from 91.9 to 15.9\,s.
+\ana Restoring the state takes about 0.1\,s when the file is in the page cache. A continuously running server benefits only on its first session, because prefix caching already covers later ones.
+\dec Accepted. On Pi-5, wall time increases from 593 to 943\,s because task 120 then follows the longer path already observed on the host, at the same score. Peak memory on Pi-5 also rises, from 5.00 to 5.41\,GiB, which offsets the saving from S8. The increase occurs during task 120, whose context now reaches 12,564 tokens instead of 6,429. In the paired evaluation, where the paths are comparable, peak memory is 5.01\,GiB with and without the snapshot. Section~\ref{sec:limits} discusses this variability.
+
+\subsection{Speculative decoding}
+
+\opt{S11}{Prompt-lookup speculation}{accepted}
+\why Tool calls frequently repeat symbols and identifiers that already occur in the context.
+\how The server matches the last three tokens against earlier text and proposes up to eight continuation tokens.
+\res On Pi-7, 31\% of proposed tokens are accepted, and wall time falls from 1,915 to 1,710\,s at identical scores. On the six tasks with unchanged execution paths, decode time falls by 18\%. The largest improvement is at 8k to 10k tokens of context, from 3.67 to 6.90 tokens/s.
+\ana Several tokens are verified in a single pass over the weights and cache, and that pass is most expensive at large depths.
+\dec Accepted.
+
+\subsection{Weight quantization}
+
+\opt{S3}{Q8\_0 weights}{accepted}
+\why After S2, decode accounts for 64\% of wall time, and its speed tracks the number of bytes read.
+\how The F16 model was quantized to Q8\_0 without an importance matrix.
+\res Decode at depth 0 is 1.86\x{} faster, and peak memory falls from 5.66 to 5.13\,GiB. On the four Pi-5 tasks with unchanged paths, wall time falls by 26\% and energy by 30\%. Task 120 now continues past its previous overflow, so total wall time increases by 4\%. Accuracy is unchanged.
+\ana Halving the weight size nearly halves the bytes read per token. The benefit shrinks with depth because attention over the cache is unaffected.
+\dec Accepted.
+
+\opt{S7}{Q4\_K\_M weights}{rejected}
+\why Q4\_K\_M reads 1.69\x{} fewer bytes than Q8\_0.
+\how Three variants were built: without calibration, with an importance matrix from WikiText-2, and with one from our own traces.
+\res Table~\ref{tab:quant} shows a loss of six to eight turns. Own-trace calibration completes more sessions than generic calibration (5 against 3) at equal turn accuracy. On the Pi, the uncalibrated variant decodes 23 to 38\% faster at matched depth and reduces peak memory on Pi-7 from 5.55 to 4.18\,GiB, while prefill is up to 18\% slower. However, it takes 278 steps instead of 75, which increases wall time from 2,500 to 4,797\,s.
+\ana The model more often fails to recognize that a task is complete and repeats earlier calls. Call validity remains above 98\%, so a check of call format alone would miss this degradation. Decode gains less than the byte count suggests because 4-bit values must be unpacked before each dot product.
+\dec Rejected. The best variant falls six turns below Q8\_0, and the predefined tolerance was two.
+
+\begin{table}[t]
+\centering\small
+\caption{Compression methods on Test-15 (host). All rows use the S5b client. \emph{Consecutive} counts steps whose calls are identical to those of the preceding step; \emph{within turn} counts all calls already made earlier in the same turn.}
+\label{tab:quant}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & & & \multicolumn{2}{c}{Repeated calls} \\
+\cmidrule(l){6-7}
+Weights & Turns & Sessions & Valid calls & Overflows & Consecutive & Within turn \\
+\midrule
+Q8\_0 (accepted) & \textbf{45/71} & \textbf{5/15} & 96/96 & 1 & 6 & 10 \\
+Q4\_K\_M, no importance matrix & 37/71 & 3/15 & 277/279 & 3 & 48 & 122 \\
+Q4\_K\_M, WikiText-2 matrix & 39/71 & 3/15 & 206/206 & 3 & 33 & 80 \\
+Q4\_K\_M, own-trace matrix & 39/71 & 5/15 & 225/226 & 3 & 17 & 83 \\
+\midrule
+Q8\_0, distilled, 2 epochs (S9) & 39/71 & 3/15 & 160/160 & 4 & 78 & 82 \\
+Q8\_0, distilled, 1 epoch (S9b) & 40/71 & 4/15 & 78/78 & 0 & 0 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{KV-cache quantization}
+
+\opt{S8}{Q8\_0 key cache}{accepted}
+\why The F16 cache occupies 1.75\,GiB at 16k tokens.
+\how llama.cpp permits a quantized value cache only with flash attention, which S4b disables. We therefore quantize the keys to Q8\_0 and keep the values in F16.
+\res On Pi-7, peak memory falls from 5.96 to 5.55\,GiB, the call sequences are unchanged, and wall time increases by 2\%.
+\ana The reduction of 0.41\,GiB agrees with the theoretical saving for the keys. Quantizing both halves would save more, but it forces the slow attention routine during prefill: at depth 8,192, prefill falls from 18.0 to 3.4 tokens/s. In a separate test with flash attention at a depth of 28,672 tokens, the F16 cache exhausted memory. The fully quantized cache fitted but was still being filled after almost four hours.
+\dec Accepted as the best available compromise between memory and speed.
+
+\subsection{Context management}
+
+\opt{S5a, S5b}{Numeric summarization and list truncation}{accepted}
+\why Section~\ref{sec:gap} identifies context overflow as the dominant cause of failure.
+\how Numeric lists are summarized (S5a), and other long lists are truncated to 32 items (S5b). The limit was selected on development tasks: replaying reference solutions showed that limits from 8 to 64 hide no value needed later, whereas limits of 3 and 4 do.
+\res With oracle histories, the number of test turns exceeding the window falls from 23 to 7 and then to 0, and the longest prompt falls from 42,979 to 7,437 tokens. Turn accuracy rises from 27/71 to 35/71 and then to 45/71, and session success from 1/15 to 4/15 and then to 5/15. Wall time on Pi-5 increases from 750 to 1,377\,s.
+\ana The removed values are not needed by the reference solutions, while the recovered space allows sessions to continue. The additional time reflects more completed work. There is one adverse effect: in task 141, the truncated watch list changes the model's behaviour and two turns are lost.
+\dec Accepted. These two steps account for the entire accuracy gain of the project.
+
+\opt{H3}{Text truncation}{accepted}
+\why One tool returns eight descriptive paragraphs of about 1,600 tokens per call, and prefill after such outputs dominated the remaining time.
+\how Strings are limited to 160 characters.
+\res On Pi-7, wall time falls from 1,710 to 928\,s and energy from 11.7 to 6.2\,kJ at identical scores. The last overflow on Test-15 disappears.
+\ana Each affected output shrinks to about 300 tokens, which saves about a minute of prefill per call and shortens all subsequent attention operations.
+\dec Accepted.
+
+\opt{H1}{Text deduplication}{accepted}
+\why Several outputs repeat descriptive text that differs only in the stock symbol.
+\how Repeated strings are replaced by references, as described in Section~\ref{sec:data}.
+\res Wall time on Pi-7 falls by 1\%, from 928 to 919\,s, at identical scores.
+\ana H3 had already removed most of the redundancy, and the rule applied to only two of the outputs in this set.
+\dec Accepted under the predefined rule, although the gain is within measurement variability.
+
+\subsection{Harness optimization}
+
+\opt{S10}{Answer length cap}{accepted}
+\why In the first full-split run on the Pi, 49\% of wall time was spent decoding final answers, which neither checker evaluates.
+\how Plain answers stop at 48 tokens. Tool calls that reach the limit are continued.
+\res On Pi-7, wall time falls from 2,500 to 1,915\,s and energy from 16.4 to 12.8\,kJ at identical scores. Turn accuracy on Test-15 is also unchanged. On Dev-26, where S10 was evaluated only together with S11, it falls from 45/122 to 43/122.
+\ana Decode cost is nearly proportional to the number of generated tokens.
+\dec Accepted. The cap shortens the explanations shown to the user, a cost that our metrics do not capture.
+
+\opt{H10}{Late-call completion}{accepted}
+\why S10 truncated calls that followed introductory prose, which caused 38 malformed calls on Dev-26.
+\how A capped response is also continued if a call begins anywhere within it.
+\res Call validity on Dev-26 rises from 86.5\% to 95.0\%. Turn accuracy there and all results on Test-15 are unchanged.
+\ana Completing a call makes it valid but does not make the underlying decision correct.
+\dec Accepted as a correction to S10.
+
+\opt{H1+H2}{Repeated-call suppression}{rejected}
+\why Some sessions repeat the same call until the step limit.
+\how In addition to H1, an identical call with an unchanged result returns a short notice in place of the output (H2).
+\res Turn accuracy on Dev-26 falls from 43/122 to 41/122, although overflows fall from 4 to 0.
+\ana Interrupting a harmless sequence of read-only calls led the model to issue fund transfers that the user had not requested.
+\dec Rejected. H1 was later evaluated separately and accepted.
+
+\subsection{Distillation}
+
+\opt{S9, S9b}{LoRA distillation from Qwen3-8B}{rejected}
+\why With the same client, Qwen3-8B answers 86/122 development turns correctly, against 45/122 for Qwen3-1.7B.
+\how A rank-16 LoRA adapter was trained for two epochs on the 200 retained teacher outputs, merged into the weights and quantized to Q8\_0. After S9 failed, we allowed one further run with a single epoch (S9b).
+\res Test accuracy falls from 45/71 to 39/71 (S9) and 40/71 (S9b). On Dev-26, which supplied the training sessions, S9 instead rises from 45/122 to 59/122.
+\ana The S9 model repeats its previous step 78 times, compared with 6 for the original model. The gain on the training sessions, the loss on unseen tasks and a final training loss of 0.21 on 200 examples together suggest overfitting. S9b removes the repetition but, in task 130, describes an order without placing it and loses all five turns.
+\dec Rejected. RH4 is not supported at this scale of training data. The experiment does not show that distillation is ineffective in general.
+
+\subsection{Long-range information retention}
+
+Two test tasks end with a request that depends on the beginning of the session. The baseline overflowed before reaching either request, and the final system reaches both but completes neither. In custom 02, the agent withdraws 25,000 where the correct amount is 2,500, half of the initial deposit. In custom 01, it originally sent a more recent but incorrect order number. In all runs since H3, on both platforms, it sends the correct number together with the correct quantity, and the turn fails only because the recipient is given as a name and not as a user ID. This improvement with a shorter context is consistent with Liu et al.\ \cite{lost}, but a single task is insufficient evidence for a general effect. Quantizing the key cache caused no additional failure in these tasks. Since both requests already failed with the F16 cache, however, the experiment cannot rule out a small loss in recall.
+
+\subsection{Final system}
+
+\begin{table}[t]
+\centering\small
+\caption{Comparison of the baseline and the final system. The upper block covers Test-15 (baseline on the host, final system on the Pi with identical host scores). The lower block covers the five common tasks evaluated on the Pi (Pi-5).}
+\label{tab:final}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Task set & Metric & Baseline (S0) & Final & Change \\
+\midrule
+Test-15 & Turn accuracy & 27/71 (38.0\%) & 45/71 (63.4\%) & +18 turns \\
+ & Session success & 1/15 & 5/15 & +4 sessions \\
+ & Context overflows & 10 & 0 & $-10$ \\
+ & Call validity & 57/58 & 144/144 & \\
+\midrule
+Pi-5 & Wall time & 66,017\,s & 953\,s & 69.3\x{} speedup \\
+ & Energy & 402.3\,kJ & 6.4\,kJ & 63.0\x{} lower \\
+ & Energy per correct turn & 57.5\,kJ & 0.71\,kJ & 81\x{} lower \\
+ & Median step latency & 2,274\,s & 6.0\,s & \\
+ & Peak resident memory & 5.67\,GiB & 5.41\,GiB & 5\% lower \\
+ & Maximum temperature & 71.6\,\textdegree C & 70.5\,\textdegree C & no throttling \\
+\midrule
+Startup & Process-cold & 2,171--2,195\,s & 13.8\,s$^{\dagger}$ & \\
+ & Warm, first session & 2,139--2,164\,s & 7.2\,s & \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\parbox{0.93\linewidth}{\footnotesize $^{\dagger}$Requires an existing KV snapshot, and model and snapshot files were in the page cache. The corresponding system-cold time was not measured; from storage throughput we estimate approximately 27\,s. Creating the snapshot requires one full prefill (90.1\,s process-cold in that run).}
+\end{table}
+
+Table~\ref{tab:final} compares the baseline with the final system. The speedup is obtained although the final system performs more work: it executes 90 steps on Pi-5 against 24 for the baseline, three of whose five sessions ended prematurely in overflow. Peak memory improves only slightly. Q8\_0 weights and keys save about 2.2\,GiB in principle, but the runtime holds a repacked copy of the weights in addition to the mapped file, and disabling flash attention enlarges the compute buffer.
+
+The final row of Table~\ref{tab:cost} and the H10 row describe the \emph{same configuration}. H10 was first measured on Pi-7 (944\,s for the Pi-5 tasks), and the complete system was then run on Test-15 (953\,s for the same five tasks). The llama.cpp commit, server command and client settings are identical, as are all 90 model outputs on these tasks. The 1\% difference is therefore variation in execution time, and we report the slower, final run.
+
+On all of Test-15, the final system requires 2,225\,s and 14,682\,J on the Pi, with a median of 102\,s and 662\,J per session (Table~\ref{tab:tasks}). The median time from a user request to the end of the response is 21\,s.
+
+\paragraph{Demonstration on unseen tasks.} Three additional tasks were written after the final configuration had been selected. On the Pi, the agent answered 11 of 18 turns correctly but completed none of the three sessions. All 38 calls were valid. A dashboard displays the prompt, cache usage, power and latency components of each step during execution.
+
+\section{Discussion, trade-offs and limitations}
+
+\subsection{Analysis of optimization contributions}
+
+\paragraph{Runtime optimization improves efficiency.} Four changes produce most of the speedup on Pi-5: F16 weights (16.8\x), prompt-prefix caching (3.3\x), text truncation (2.0\x) and disabling flash attention (1.8\x). Three of the four concern the runtime, preserve accuracy and follow from properties of the processor or the access pattern of the workload. In two cases, a default or conventional choice was unsuitable for the hardware. RH1 is supported.
+
+\paragraph{Context management improves accuracy.} S5a and S5b add 18 correct turns, whereas no change to the weights or runtime adds any. Context management also contributes to efficiency, as H3 shows, because text that never enters the context is neither processed nor attended to.
+
+\paragraph{Scope of the hardware findings.} The results for BF16 and flash attention depend on the processor and on the tested version of llama.cpp. They apply to the Cortex-A76, which lacks BF16 and i8mm instructions, and to commit \code{dde879bc}.
+
+\subsection{Trade-offs}
+
+\paragraph{Token throughput and task latency.} Q4\_K\_M improves decode throughput but nearly doubles task time through additional steps. For an agent, task latency is the product of step count and step cost, and compression can affect both.
+
+\paragraph{Memory and speed.} Full KV quantization offers the largest memory reduction but activates a slow attention path. Limiting the context to 16k tokens and shortening tool outputs proved more practical on this device than extending the window to 32k.
+
+\paragraph{Validity and success.} The final system issues no invalid calls on Test-15 yet fails ten sessions. In four of them, it supplies a person's name where a user ID is required, without performing the lookup. Such calls are syntactically valid but semantically wrong, so the two metrics must be reported separately.
+
+\paragraph{Accuracy and generality of filtering.} List truncation is safe here partly because BFCL places meaningful entries at the start of its padded lists. The rule was validated only on the outputs of the two backends used here, where it hid no value needed by a development reference solution but changed the model's behaviour in task 141.
+
+\subsection{Memory bandwidth}
+
+F16 and Q8\_0 imply nearly identical decode bandwidths of 13.8 and 13.7\,GB/s, which is consistent with a memory limit at short contexts. The STREAM benchmark \cite{stream} reports lower values: 8.5\,GB/s for the initial build and, for an optimized build, 7.1\,GB/s with four threads and 9.0 to 9.8\,GB/s with one. STREAM performs writes as well as reads, whereas decode is dominated by reads. This may explain the discrepancy, but we did not test it. We therefore use implied bandwidth for comparison and do not claim to have measured the hardware ceiling. At depth 4,096, Q8\_0 decode is 60\% slower than at depth 0 although it reads only about 22\% more bytes, so attention computation becomes the main cost as the context grows. RH3 is thus supported only for short contexts.
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\paragraph{Statistical evidence.} Compared with the baseline, seven of the 15 test tasks gain correct turns, eight are unchanged and none loses any. An exact two-sided sign test on the seven changed tasks gives $p = 2 \cdot 0.5^{7} = 0.016$. For session success, four tasks change from failure to success and none in the opposite direction, which gives $p = 0.125$ and is not significant at the 5\% level. Because test results informed several decisions (Section~\ref{sec:protocol}), neither value is a confirmatory test. We regard them as descriptive indications that the improvement is not confined to one or two tasks.
+
+\paragraph{Generalization.} The final configuration achieves only 44/122 turns (36.1\%) and 2/26 sessions on Dev-26, considerably below its test accuracy. We do not have a baseline run on this split and therefore cannot state the improvement there. The test accuracy is therefore specific to Test-15 and is not an estimate for tool-calling tasks in general.
+
+\paragraph{Variability between runs.} Greedy decoding is sensitive to small numerical differences: a single changed token can alter the execution path. Task 120 requires 35 steps and 230\,s in the full-split run before H6 but 60 steps and 670\,s in the final run, with no correct turn in either. The earlier stack completes Pi-5 in 591\,s and Test-15 in 1,823\,s at the same accuracy (Table~\ref{tab:full}). Each configuration was measured once per task set, so we report no confidence intervals for cost.
+
+\paragraph{Coverage.} The baseline was measured on the Pi on five tasks only, none of them a custom long-context task. Differences in storage device and page-cache state affect startup times but not the other metrics. The evaluation covers one model family, two tool backends and simulated tools with negligible execution time.
+
+\paragraph{Scope of the compression results.} The findings on compression rest on the methods tested: Q8\_0 weights, Q4\_K\_M weights with three calibration settings, Q8\_0 cache formats and LoRA distillation on 200 teacher outputs. They do not extend to other approaches, such as AWQ, KIVI-style caches or structured pruning. Generation was unconstrained in all experiments, and the final system nevertheless reached 144/144 valid calls on Test-15.
+
+\paragraph{Thinking mode.} All results were obtained with Qwen3's thinking mode disabled. During the project, the teaching staff recommended enabling it, together with sampling, because a model that does not reason first may announce an action without issuing the call. We kept it disabled because of the decode cost on the Pi and did not evaluate the alternative. It could improve decisions, at the price of more generated tokens per step, and remains untested.
+
+\section{Conclusion}
+
+This project developed and evaluated a long-context tool-calling agent that runs entirely on a Raspberry Pi 5. Fifteen accepted changes reduced the time for the five common Pi tasks from 66,017 to 953\,s, a 69.3\x{} speedup, and their energy from 402.3 to 6.4\,kJ, a 63.0\x{} reduction. On the 15-task test split, turn accuracy rose from 38.0\% to 63.4\%, session success from 1/15 to 5/15, and context overflows fell from 10 to 0.
+
+The main finding is that the gains in efficiency and accuracy have distinct causes. Matching the number format, weight precision, attention implementation and caching to the hardware delivered an 88.1\x{} speedup before any change in accuracy. Controlling what enters the context then supplied all 18 additional correct turns, by addressing the main cause of baseline failure: under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window.
+
+The rejected techniques are equally informative. Four-bit weights decoded 23 to 38\% faster, yet the agent took 278 steps instead of 75, and total time nearly doubled. Distillation on 200 teacher outputs lowered test accuracy by five to six turns. In both cases call validity stayed above 98\%, so neither token throughput nor call format revealed the loss. For an on-device agent, a compression method must be judged on complete sessions.
+
+The final system completes 5 of 15 test sessions, and its ten failures occur without an invalid call or context overflow. On this device and benchmark, the main constraint has therefore moved from the hardware and context window to the decision quality of the 1.7B model.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Comprehensive experimental results}
+\label{app:results}
+
+This appendix reports all metrics of the optimization lineage. Tables~\ref{tab:full} to~\ref{tab:resources} are generated directly from the run logs by \code{report/make\_assets.py}. Table~\ref{tab:effect} reports effectiveness on both platforms, Tables~\ref{tab:cost} and~\ref{tab:resources} cost on Pi-5, Table~\ref{tab:full} the four full-split runs on the Pi, and Table~\ref{tab:tasks} the final system by task. S9, S9b and H1+H2 were rejected before evaluation on the Pi, so no device measurements exist for them. H1+H2 was evaluated only on Dev-26 (41/122 turns, 2/26 sessions, 459/519 valid calls, no overflows).
+
+\begin{table}[!ht]
+\centering\small
+\caption{Complete runs of Test-15 on the Pi. Each stack contains all changes accepted up to the stated step.}
+\label{tab:full}
+\resizebox{\linewidth}{!}{\input{tables/fullsplit}}
+\end{table}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Final system by task (Test-15, Pi). Baseline turns are from the host. An asterisk marks tasks in which the baseline exceeded the context window.}
+\label{tab:tasks}
+\input{tables/tasks}
+\end{table}
+
+\clearpage
+\begin{landscape}
+\begin{table}[p]
+\centering
+\caption{Effectiveness of all configurations, in order of evaluation. S4 and S4b share the host run of S2a, and S8 that of S5b, because they change only runtime settings. S7 was evaluated on top of S8 and rejected, so S10 also builds on S8. The lower block lists variants evaluated only on the host.}
+\label{tab:effect}
+\resizebox{\linewidth}{!}{\input{tables/effectiveness}}
+\end{table}
+\end{landscape}
+
+\begin{table}[p]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Latency and throughput of all configurations on Pi-5, measured on the Pi. Throughput is averaged over complete sessions. H10 and Final are two runs of the same configuration.}
+\label{tab:cost}
+\input{tables/latency}
+
+\vspace{4pt}
+\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
+\end{table}
+
+\begin{table}[p]
+\centering\small
+\caption{Energy, memory, temperature and startup time of all configurations, from the same runs as Table~\ref{tab:cost}. Startup times are from the first server launch of each run; a server-ready time of about 4 to 7\,s indicates that the model was already in the page cache, so process-cold values are not directly comparable between rows. The H6 run created the snapshot, so its process-cold time includes the full prefill. No run was throttled.}
+\label{tab:resources}
+\input{tables/resources}
+
+\vspace{4pt}
+\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
+\end{table}
+\clearpage
+
+
+\section{Reproducibility and implementation details}
+\label{app:repro}
+
+\subsection{Pinned versions and dependencies}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Pinned software, model and data versions.}
+\label{tab:versions}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Component & Version \\
+\midrule
+llama.cpp (submodule) & \code{dde879bc4f954b809892fd0d660515f42536394a} (b12032) \\
+BFCL (gorilla repository) & \code{6ea57973c7a6097fd7c5915698c54c17c5b1b6c8} \\
+Qwen3-1.7B & Hugging Face revision \code{70d244cc86ccca08cf5af4e1e306ecf908b1ad5e} \\
+Project code for the final runs & first committed in \code{2be4c52}; the run records list \code{ca44c354}, the last commit checked out on the Pi, which predates the final client \\
+BF16 model file & 4,069,679,488 bytes, SHA-256 \code{7b147f8d}\ldots\code{3b88a74f} \\
+Q8\_0 model file & 2,165,039,488 bytes \\
+Client and Pi scripts & Python 3 standard library and Bash; \code{vcgencmd} for power and temperature \\
+Conversion & Python requirements of the pinned llama.cpp commit \\
+Distillation & PyTorch 2.14.1 (XPU), Transformers 4.57.6, PEFT (version not recorded) \\
+Figures and tables & Matplotlib \\
+Host & Windows 11; CPU build of llama.cpp up to S5a, Vulkan build on an Intel Arc GPU from S5b \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Repeating S5a on the GPU gave the same score on all 15 test tasks as the CPU run, so the change of host backend does not affect the comparison with S5b.
+
+\subsection{Environment setup}
+
+The client expects BFCL in \code{external/gorilla}. Its evaluation package is imported directly from this directory, and the parts used here require no additional packages.
+
+\begin{lstlisting}
+git clone --recurse-submodules https://github.com/Mufaddal2153/ai624-grp1-a1
+cd ai624-grp1-a1
+git clone https://github.com/ShishirPatil/gorilla external/gorilla
+git -C external/gorilla checkout 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+python3 -m harness.selftest          # replays all 41 reference solutions
+
+cd llama.cpp
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON \
+      -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+cmake --build build -j4
+\end{lstlisting}
+
+On the Pi, OpenMP is enabled, KleidiAI is disabled, and the native build resolves to the following target:
+
+\begin{lstlisting}
+-mcpu=cortex-a76+crc+crypto+dotprod+noi8mm+nosve+nosme
+\end{lstlisting}
+
+The BFCL data checksum stored in the run records was computed on Windows, where Git converts line endings. A checkout on Linux has identical content but a different checksum.
+
+\subsection{Model preparation}
+
+\begin{lstlisting}
+python convert_hf_to_gguf.py <checkpoint> --outtype bf16 --outfile Qwen3-1.7B-BF16.gguf
+python convert_hf_to_gguf.py <checkpoint> --outtype f16  --outfile Qwen3-1.7B-F16.gguf
+llama-quantize Qwen3-1.7B-F16.gguf Qwen3-1.7B-Q8_0.gguf Q8_0
+llama-imatrix -m Qwen3-1.7B-F16.gguf -f <calibration text> -c 512 --chunks 256 -o <imatrix>
+llama-quantize --imatrix <imatrix> Qwen3-1.7B-F16.gguf Qwen3-1.7B-Q4_K_M.gguf Q4_K_M
+\end{lstlisting}
+
+The commands for the F16 and Q8\_0 files were reconstructed from the metadata stored in the files, because the original command lines were not recorded. The input to the importance matrix is likewise the configuration documented for S7 and not a saved command.
+
+The LoRA adapter uses rank 16, $\alpha=32$, dropout 0.05 on all attention and feed-forward projections, a learning rate of $10^{-4}$ with cosine decay and three warm-up steps, and gradient accumulation over four sessions, giving 12 optimizer steps for S9 and 6 for S9b.
+
+\subsection{Evaluation commands}
+
+The \code{performance} governor must be active and \code{get\_throttled} must read \code{0x0} before each measurement. The baseline and final configurations are run as follows.
+
+\begin{lstlisting}
+# Baseline (S0) on the Pi; Pi-5 uses the five task IDs in place of "test"
+python3 -m harness.run --split test --tag baseline-bf16 --power \
+  --server-bin llama.cpp/build/bin/llama-server \
+  --model models/Qwen3-1.7B-BF16.gguf --ctx 16384 --server-args "--cache-ram 0"
+
+# Final system on the Pi
+pi/run_one.sh <run name> models/Qwen3-1.7B-Q8_0.gguf "--cache-ram 0 -fa off -ctk q8_0 --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8" test \
+  --compact-outputs --compact-lists 32 --answer-cap 48 --cap-strings 160 \
+  --dedup-text --slot-snapshot --cap-continue-anywhere
+
+# Tables and figures of this report
+python report/make_assets.py
+\end{lstlisting}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Configuration parameters of the final system. \code{pi/run\_one.sh} sets the first four automatically.}
+\label{tab:params}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+Parameter & Setting & Step \\
+\midrule
+Context and threads & 16,384 tokens, 3 threads, one server slot & S4 \\
+Prompt caching & \code{-{}-cache-prompt} & S2 \\
+Append-only prompts & \code{-{}-append-prompt} & S2a \\
+Power logging & \code{-{}-power}, 5\,Hz & all \\
+Flash attention & \code{-fa off} & S4b \\
+KV cache & keys Q8\_0 (\code{-ctk q8\_0}), values F16 & S8 \\
+Speculation & n-gram lookup, match length 3, draft length up to 8 & S11 \\
+Output transformation & numeric lists above 8 items, lists above 32 items, text above 160 characters, repeated text above 200 characters & S5a, S5b, H3, H1 \\
+Generation & temperature 0, seed 624, thinking disabled, at most 512 tokens per call, 48 per answer, 20 steps per turn & S10, H10 \\
+Startup & KV snapshot of the 3,006-token system prompt & H6 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experimental records}
+
+Every run directory in \code{results/runs} contains one record per step and per session, and Pi runs additionally contain the power samples, server log, environment report and full configuration. Microbenchmarks are stored in \code{results/bench}. The analysis of each step is in \code{results/lineage.md}. Acceptance rules are in \code{results/s5b\_preregistration.md} and \code{results/overnight\_preregistration.md}; the rule for H6 was recorded while its host evaluation was already in progress. Model files and trained adapters are not part of the repository because of their size.
+
+\end{document}
