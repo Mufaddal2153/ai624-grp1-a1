@@ -1,0 +1,18 @@
+<section id="lessons" class="paper" data-transition="fade">
+<p class="eyebrow">WHAT WE LEARNED</p>
+<h2 style="margin-top:28px">Four lessons, and where we’d go next</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px">
+<div class="card" style="--i:0;border-left:10px solid #F0694B"><h3>The biggest wins weren’t compression</h3><p class="txt">F16 (17×) and real prompt caching (3.3×) took 18 h 20 min to 20 min by fixing how we ran the model, not what we ran.</p></div>
+<div class="card" style="--i:1;border-left:10px solid #F2B33D"><h3>Accuracy came from the harness</h3><p class="txt">27 → 45 turns came from sending less, not from a retrained or bigger model.</p></div>
+<div class="card" style="--i:2;border-left:10px solid #8B7CF6"><h3>Per-token speed isn’t per-task speed</h3><p class="txt">Q4_K_M decoded faster and finished 2.3× slower (24 → 55 min), because it took 3.7× more steps.</p></div>
+<div class="card" style="--i:3;border-left:10px solid #3BB39C"><h3>Don’t break a harmless loop</h3><p class="txt">Stubbing repeated calls pushed the model into actions nobody asked for.</p></div>
+</div>
+<p class="eyebrow" style="margin-top:48px">NEXT</p>
+<div style="display:flex;gap:16px;margin-top:20px;flex-wrap:wrap">
+<p class="chip mem">AWQ scales before Q4_K_M</p>
+<p class="chip mem">KL check of the 8-bit K cache</p>
+<p class="chip acc">Facts ledger for early details</p>
+<p class="chip acc">Better id and symbol lookups</p>
+</div>
+<aside>About 35 seconds. Four lessons, each from a measurement. With another week: AWQ scales before 4-bit, to see whether Q4_K_M can keep its stop decision; a KL or recall probe of the K cache; a short ledger of ids for the early-detail tasks; and a better lookup policy, which is where most remaining turns are lost.</aside>
+</section>

@@ -1,0 +1,18 @@
+<section id="s1" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S1</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Speak the chip’s language: F16, not BF16</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">BF16 decode pulled only 4.7 GB/s from memory, far below the ~13 GB/s the Pi can deliver. The A76 has no BF16 instructions, so every weight was converted before any math: the baseline was compute-bound, not bandwidth-bound.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Re-saved the same weights as F16, which the A76 computes natively. Nothing else changed.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">17× faster</p><p class="lab">wall time, 5 Pi tasks: 18 h 20 min → 1 h 6 min</p></div>
+<div class="stat" style="--i:1"><p class="big">0.90 → 1.82</p><p class="lab">decode tokens per second</p></div>
+<div class="stat" style="--i:2"><p class="big">402 → 32 kJ</p><p class="lab">energy, with the same 7 of 17 turns right</p></div>
+</div>
+</div>
+<aside>The single largest speed-up in the project came from a format change, not compression. The bandwidth check made the case: BF16 decode used 4.7 GB/s, while F16 and Q8_0 decode both imply about 13 GB/s, so BF16 was waiting on arithmetic, not memory. Same weights, same answers, 17 times less wall time.</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="ap-h1" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · H1</p><p class="chip spd">Speed</p><p class="chip kept">Kept, marginal</p></div>
+<h2>Say it once: text dedup after the prose cap</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">7 of 20 order-detail outputs repeat text the model has already seen. Paired with the repeated-call stub this idea failed on dev; by itself it passed, at 44 of 122 turns.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">A string over 200 characters that was already shown in the task becomes a one-line reference. Ticker-like words are masked before comparing, so the same template for another symbol also counts.</p>
+<p class="lesson">Kept by the rule, not claimed as a gain.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">−1% wall</p><p class="lab">7 Pi tasks: 15.5 → 15.3 min, inside run-to-run noise</p></div><div class="stat" style="--i:1"><p class="big">−3%</p><p class="lab">prompt tokens processed: 11,375 → 10,997</p></div><div class="stat" style="--i:2"><p class="big">45 / 71</p><p class="lab">test turns right, the same on every task as H3</p></div></div>
+</div>
+<aside>H3 had already removed most of the repeated text, so little was left to dedup. We kept it because the rule written before the run was met and it never changed a score, but it should not be presented as a measurable speed-up.</aside>
+</section>

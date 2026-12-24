@@ -1,0 +1,15 @@
+<section id="ap-h12" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · H1 + H2</p><p class="chip ctx">Context overflow</p><p class="chip drop">Discarded</p></div>
+<h2>Break the loop? A stub for repeated calls</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY WE TRIED IT</p>
+<p class="txt">Task 120 called get_order_details 7 times with identical arguments, overflowed 16k, and alone took 27% of the run.</p>
+<p class="lbl">WHAT HAPPENED</p>
+<p class="txt">A repeat got “same result as step N, nothing changed”. All 4 dev overflows vanished, but on task 126 the model, pushed out of a harmless read-only loop, moved money nobody asked for.</p>
+<p class="lesson">Breaking a loop can cost more than letting it finish.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">43 → 41</p><p class="lab">of 122 dev turns right (the rule allowed −1)</p></div><div class="stat" style="--i:1"><p class="big">4 → 0</p><p class="lab">dev sessions that overflowed</p></div><div class="stat" style="--i:2"><p class="big">−15%</p><p class="lab">laptop wall time, 34 → 29 min: not enough to keep it</p></div></div>
+</div>
+<aside>Judged on the dev split on the laptop only; it never reached the test split or the Pi. Under S11, task 126's first turn loops on read-only calls to the step limit, nothing changes state, and BFCL scores it correct. The stub ended that loop and the model then called fund_account and withdraw_funds. H1, the dedup half, was later kept by itself after H3.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="baseline" class="ink" data-transition="fade">
+<p class="eyebrow">BASELINE S0 · MEASURED ON THE PI BEFORE ANY CHANGE</p>
+<h2 style="margin-top:28px">Where the time and memory went</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:44px">
+<div class="card" style="--i:0"><h3>Throughput at three depths</h3>
+<table class="bt"><tr><th>tokens/s</th><th>0</th><th>2k</th><th>4k</th></tr><tr><td>Prefill</td><td>1.45</td><td>1.44</td><td>1.37</td></tr><tr><td>Decode</td><td>1.15</td><td>1.03</td><td>0.90</td></tr></table>
+<p class="cap">Context depth in tokens. Decode slows as the session grows; prefill is slow everywhere.</p></div>
+<div class="card" style="--i:1"><h3>Memory at a 16k context</h3>
+<div class="seg" role="img" aria-label="Stacked bar: weights 3.78 GiB, KV cache 1.75 GiB, compute 0.07 GiB"><div style="flex:3875;background:#8B7CF6"></div><div style="flex:1792;background:#F2B33D"></div><div style="flex:72;background:#B8C2D6"></div></div>
+<p class="cap"><b style="color:#8B7CF6">Weights 3.78 GiB</b> · <b style="color:#F2B33D">KV cache 1.75 GiB</b> · compute 0.07 GiB. At 32k the cache alone would be 3.5 GiB.</p></div>
+<div class="card" style="--i:2"><h3>Bandwidth check</h3>
+<table class="bt"><tr><th>bytes × tok/s</th><th>GB/s</th></tr><tr><td>BF16 decode</td><td style="color:#F0694B">4.7</td></tr><tr><td>F16 / Q8_0 decode</td><td>13.8 / 13.7</td></tr></table>
+<p class="cap">Two formats hit the same ceiling: that is the memory limit. BF16 sits far below it, so it waits on arithmetic.</p></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px">
+<div class="card" style="--i:3;border-left:10px solid #F0694B"><p class="big">98% prefill</p><p class="txt" style="margin-top:8px">17 h 55 min of 18 h 20 min on 5 Pi tasks: a stateless client re-reads the whole history every turn.</p></div>
+<div class="card" style="--i:4;border-left:10px solid #F2B33D"><p class="big">38% of turns, 1 session</p><p class="txt" style="margin-top:8px">Cause tested: 10 of 15 sessions overflow 16k, and replaying the answer key overflows too.</p></div>
+</div>
+<aside>About 50 seconds. This is the baseline characterization the later steps lean on. Throughput: BF16 prefill is 1.4 tokens per second at every depth, and decode falls from 1.15 to 0.90 as the context fills. Memory at 16k: 3.78 GiB of weights and 1.75 GiB of KV cache. Bandwidth check: bytes read per token times tokens per second. F16 and Q8_0 both land near 13.8 GB/s, the memory ceiling; BF16 reaches only 4.7, so it is compute-bound. Our STREAM run read 8.5 GB/s, below what decode achieves, so we treat it as an untuned build. And the gap between turn accuracy and session success is overflow: even the answer key overflows.</aside>
+</section>

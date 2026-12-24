@@ -1,0 +1,19 @@
+<section id="h12" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">HARNESS · H1 + H2</p><p class="chip ctx">Context overflow</p><p class="chip drop">Discarded</p></div>
+<h2>Break the loop? A stub for repeated calls</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY WE TRIED IT</p>
+<p class="txt">Task 120 called get_order_details 7 times with identical arguments, overflowed 16k, and alone took 27% of the run.</p>
+<p class="lbl">WHAT HAPPENED</p>
+<p class="txt">A repeat got “same result as step N, nothing changed”. All 4 dev overflows vanished, but on task 126 the model, pushed out of a harmless read-only loop, moved money nobody asked for.</p>
+<p class="lesson">Breaking a loop can cost more than letting it finish.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">43 → 41</p><p class="lab">of 122 dev turns right (the rule allowed −1)</p></div>
+<div class="stat" style="--i:1"><p class="big">4 → 0</p><p class="lab">dev sessions that overflowed</p></div>
+<div class="stat" style="--i:2"><p class="big">−15%</p><p class="lab">laptop wall time, 34 → 29 min: not enough to keep it</p></div>
+</div>
+</div>
+<aside>About 35 seconds. Two lessons. A shorter result does not stop a loop: the model alternated two tools instead. And a read-only loop is safe for the score, while breaking it triggered state-changing calls such as fund_account. The dedup half came back later on its own, on top of H3.</aside>
+</section>

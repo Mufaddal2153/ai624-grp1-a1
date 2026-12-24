@@ -1,0 +1,18 @@
+<section id="s8" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S8</p><p class="chip mem">Memory fit</p><p class="chip kept">Kept</p></div>
+<h2>Shrink the notebook: an 8-bit K cache</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">With longer sessions after context compaction, peak memory had grown to 5.96 GiB. At 16k the 16-bit KV cache alone is 1.75 GiB: 112 KiB for every token.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Stored the K half of the cache as q8_0. V stays 16-bit, because a quantized V needs flash attention, which S4b showed costs 2.4–2.8× in decode here.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">−0.41 GiB</p><p class="lab">peak memory: 5.96 → 5.55 GiB</p></div>
+<div class="stat" style="--i:1"><p class="big">9 / 17</p><p class="lab">Pi turns right, unchanged</p></div>
+<div class="stat" style="--i:2"><p class="big">45 / 71</p><p class="lab">test turns right, unchanged</p></div>
+</div>
+</div>
+<aside>KV-cache quantization, applied after S5 in time. We ran the early-detail custom tasks with every config, but an honest caveat: those turns fail even with a 16-bit cache, so they cannot show a recall loss. A KL-divergence or direct recall probe is the follow-up. Wall time moved by about 2 percent, within noise.</aside>
+</section>

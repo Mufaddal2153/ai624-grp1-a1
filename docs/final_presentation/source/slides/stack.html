@@ -1,0 +1,31 @@
+<section id="stack" class="ink" data-transition="fade">
+<p class="eyebrow">WHAT SHIPS · LIVE DEMO</p>
+<p style="position:absolute;right:128px;top:116px;margin:0;font-family:'JetBrains Mono','Courier New',monospace;font-size:24px;font-weight:700;line-height:1.2"><a href="http://127.0.0.1:8770" target="_blank" rel="noopener" style="display:inline-block;background:#F2B33D;color:#10182B;text-decoration:none;padding:12px 26px;border-radius:999px">OPEN LIVE DEMO ↗</a></p>
+<h2 style="margin-top:28px">The final stack, live on the Pi</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:44px">
+<div class="card" style="--i:0"><h3 style="margin-bottom:16px">Model &amp; runtime</h3>
+<ul style="font-size:28px;line-height:1.55;color:#B8C2D6;margin:0;padding-left:32px">
+<li>Qwen3-1.7B, Q8_0 weights</li>
+<li>8-bit K cache, 16-bit V cache</li>
+<li>3 threads, flash attention off</li>
+<li>Persistent llama-server with prompt caching</li>
+<li>N-gram speculative decoding</li>
+</ul></div>
+<div class="card" style="--i:1"><h3 style="margin-bottom:16px">Harness</h3>
+<ul style="font-size:28px;line-height:1.55;color:#B8C2D6;margin:0;padding-left:32px">
+<li>Append-only prompts</li>
+<li>Number compaction, list cap of 32</li>
+<li>Answer cap of 48; calls always finish</li>
+<li>Prose cap of 160 characters, text dedup</li>
+<li>System-prompt KV snapshot</li>
+</ul></div>
+</div>
+<p class="eyebrow" style="margin-top:48px">THE DEMO TASK · WRITTEN AFTER THE TRACE SET WAS FROZEN</p>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:20px">
+<div class="card" style="--i:2"><p class="big" style="font-size:48px">6 turns</p><p class="txt" style="margin-top:6px">turn 6 needs an order id from turn 4</p></div>
+<div class="card" style="--i:3"><p class="big" style="font-size:48px">~11 s</p><p class="txt" style="margin-top:6px">cold start to first call (baseline: 36 min)</p></div>
+<div class="card" style="--i:4"><p class="big" style="font-size:48px">~100 s</p><p class="txt" style="margin-top:6px">whole session, about 650 J</p></div>
+<div class="card" style="--i:5"><p class="big" style="font-size:48px">3 parts</p><p class="txt" style="margin-top:6px">each turn split into prefill, decode and tool time</p></div>
+</div>
+<aside>About 25 seconds, then switch to the dashboard. This is what is running on the Pi right now. The demo task was written after the trace set was frozen, so nothing was tuned on it. Watch three things: the cold start, the latency bar that splits every turn into prefill, decode and tool time, and turn 6, which needs the order id from turn 4. In rehearsal it got 4 of 6 turns: it skips two lookups, the same failure as on the test split.</aside>
+</section>

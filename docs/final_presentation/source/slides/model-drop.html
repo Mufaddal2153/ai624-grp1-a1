@@ -1,0 +1,24 @@
+<section id="model-drop" class="paper" data-transition="fade">
+<p class="eyebrow">MODEL &amp; RUNTIME · DISCARDED</p>
+<h2 style="margin-top:28px">Two model changes we threw away</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px">
+<div class="card" style="--i:0">
+<div style="display:flex;gap:12px"><p class="chip spd">Speed</p><p class="chip mem">Memory fit</p><p class="chip drop">Discarded</p></div>
+<h3 style="margin-top:24px">S7 · Q4_K_M weights</h3>
+<p class="txt">Reads 1.69× fewer bytes: decode ran 24–38% faster and peak memory fell to 4.12 GiB. But it lost its sense of when to stop: repeated read-only calls went from 6 to 48.</p>
+<p class="txt" style="margin-top:12px">An imatrix from our own traces looped less than one from wikitext (17 repeats against 33), but still scored 39 of 71 turns, against 45.</p>
+<p class="big" style="margin-top:28px">44 → 251 steps</p>
+<p class="txt">5 Pi tasks: turns right 9 → 1 of 17, wall 24 → 55 min</p>
+<p class="lesson" style="margin-top:28px;font-size:28px;font-weight:600;padding-left:24px;border-left:6px solid #F0694B">A faster model that takes 3.7× more steps is a slower agent.</p>
+</div>
+<div class="card" style="--i:1">
+<div style="display:flex;gap:12px"><p class="chip acc">Accuracy</p><p class="chip drop">Discarded</p></div>
+<h3 style="margin-top:24px">S9 · LoRA distilled from Qwen3-8B</h3>
+<p class="txt">Only 200 training targets from 24 dev sessions, so the student memorized. It learned “check again after a tool result” and looped: 78 repeated calls on test.</p>
+<p class="big" style="margin-top:28px">45 → 39 turns</p>
+<p class="txt">on the test split; a 1-epoch retry (S9b) reached only 40</p>
+<p class="lesson" style="margin-top:28px;font-size:28px;font-weight:600;padding-left:24px;border-left:6px solid #3BB39C">200 examples teach a habit, not judgment.</p>
+</div>
+</div>
+<aside>About 45 seconds. Both broke the rule we wrote before the run: turns must not drop. Q4_K_M was tried three ways: plain, with an imatrix from our own traces, and with one from wikitext. Own traces helped, but every variant lost turns. Its one real win was memory, 1.4 GiB less. Distillation: 200 targets and a loss of 0.21 is memorization; the pre-registered retry also lost turns. Both stay in the lineage table.</aside>
+</section>

@@ -1,0 +1,18 @@
+<section id="s2a" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · S2a</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Make the cache real: append-only prompts</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">The S2 cache missed on 24 of 24 steps. Qwen3’s chat template drops the empty &lt;think&gt; block from earlier turns, so the re-rendered history never matched the cached prefix.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">The client keeps the exact text it already sent and only ever appends. Every step now logs whether the prefix was identical.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">24 → 0</p><p class="lab">steps whose prefix diverged from the cache</p></div>
+<div class="stat" style="--i:1"><p class="big">28% → 6%</p><p class="lab">share of prefill that was avoidable re-work</p></div>
+<div class="stat" style="--i:2"><p class="big">27 / 71</p><p class="lab">test turns right, unchanged</p></div>
+</div>
+</div>
+<aside>A correctness fix for the cache, found after S3 and applied on top of it. Without it, S2's speed-up was partly luck: the server still reused the part of the prefix before the first difference. Wall time on the five Pi tasks rose slightly, 21 to 22 minutes, because two tasks took longer routes, not because the stack got slower. We kept it because now the cache hit is guaranteed and logged on every step.</aside>
+</section>

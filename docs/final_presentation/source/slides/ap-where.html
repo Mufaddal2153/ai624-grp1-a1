@@ -1,0 +1,14 @@
+<section id="ap-where" class="paper ap" data-transition="fade">
+<p class="eyebrow">APPENDIX A1 · METHOD</p>
+<h2 style="margin-top:20px">What ran on the laptop, what ran on the Pi</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px">
+<div class="card" style="--i:0;border-left:10px solid #3BB39C"><h3>Laptop: accuracy</h3><p class="txt" style="margin-top:10px">· Every config on all 15 test tasks; design choices on the 26 dev tasks</p><p class="txt" style="margin-top:10px">· Same GGUF file, harness and llama.cpp commit (b12032) as the Pi</p><p class="txt" style="margin-top:10px">· CPU runs, plus Intel Arc GPU (Vulkan) runs from S5a on</p><p class="txt" style="margin-top:10px">· Also here: Qwen3-8B teacher traces, LoRA training, imatrix files, cap checks</p></div>
+<div class="card" style="--i:1;border-left:10px solid #F0694B"><h3>Pi: time, energy, memory, heat</h3><p class="txt" style="margin-top:10px">· 5 test tasks at every step: 101, 111, 113, 120, 130</p><p class="txt" style="margin-top:10px">· 7 tasks from S5a on: adds custom 01 (early detail) and custom 03</p><p class="txt" style="margin-top:10px">· All 15 test tasks for S8, S11, H3 + H1 and the final stack</p><p class="txt" style="margin-top:10px">· Power from the PMIC rails; temperature and get_throttled logged, always 0x0</p></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:28px">
+<div class="card" style="--i:2"><p class="big" style="font-size:52px">178 / 178</p><p class="txt" style="margin-top:8px">task pairs with the same per-turn score on Pi and laptop, over 25 Pi runs. Same call route in 155.</p></div>
+<div class="card" style="--i:3"><p class="big" style="font-size:52px">3.7 h</p><p class="txt" style="margin-top:8px">per baseline task on the Pi. The other 10 test tasks would need about 37 h more, so S0 has 5.</p></div>
+<div class="card" style="--i:4"><p class="big" style="font-size:52px">Fixed settings</p><p class="txt" style="margin-top:8px">16,384 context, temperature 0, seed 624, 512 tokens per step, 20 steps per turn, thinking off.</p></div>
+</div>
+<aside>The spec allows accuracy on the host with identical weights and pipeline, and requires latency, memory, power and thermals on the Pi. The spot check is why we can combine them: 178 of 178 task pairs give the same per-turn result. Storage: microSD up to 6 December, USB 3 drive from 16 December, which only affects cold start.</aside>
+</section>

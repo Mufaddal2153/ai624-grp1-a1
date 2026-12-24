@@ -1,0 +1,14 @@
+<section id="ap-s5a" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · S5a</p><p class="chip ctx">Context overflow</p><p class="chip kept">Kept</p></div>
+<h2>Summarize the numbers: one stock lookup was 31,665 tokens</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Every config so far scored the same, because the same turns overflowed 16k. Replaying the answer key overflowed 23 of 71 turns with no model mistake at all. The cause: two 2,000-number moving-average arrays in each stock lookup.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">In the client, before the output is appended: any list of more than 8 numbers becomes a summary with its count, first 3, last 3, min, max and mean. Every other output stays byte-identical, so the cached prefix stays valid.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">27 → 35</p><p class="lab">of 71 test turns right; sessions solved 1 → 4 of 15</p></div><div class="stat" style="--i:1"><p class="big">10 → 5</p><p class="lab">test sessions that overflow the 16k window</p></div><div class="stat" style="--i:2"><p class="big">23 → 7</p><p class="lab">answer-key turns over 16k; the 7 left are all custom tasks</p></div></div>
+</div>
+<aside>The first step that changes the score. The numbers the tasks need, price and volume, are single values and pass through; the 4,000 moving-average values are never used by the answer key. On the Pi the cost went up, 12.5 to 25 minutes on the 5 tasks, because sessions that used to die at the first overflow now run to the end. Of 15 test tasks, 9 were identical, 4 gained turns and none lost any.</aside>
+</section>

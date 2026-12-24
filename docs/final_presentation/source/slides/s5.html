@@ -1,0 +1,18 @@
+<section id="s5" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">HARNESS · S5a + S5b</p><p class="chip ctx">Context overflow</p><p class="chip kept">Both kept</p></div>
+<h2>Summarize the firehose: number compaction and a list cap</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">The same turns overflowed 16k in every config; even replaying the answer key overflows. Stock histories are thousands of digits, and symbol lists run to 1,000 items.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">S5a: a list of more than 8 numbers becomes a summary (count, first and last few, min, max, mean). S5b: a list over 32 items keeps the first 29 and last 3, with a count of what was hidden.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">27 → 35 → 45</p><p class="lab">of 71 test turns right: the biggest accuracy win</p></div>
+<div class="stat" style="--i:1"><p class="big">10 → 5 → 1</p><p class="lab">test sessions that overflowed 16k; H3 later removes the last</p></div>
+<div class="stat" style="--i:2"><p class="big">1 → 4 → 5</p><p class="lab">of 15 sessions solved end to end</p></div>
+</div>
+</div>
+<aside>About 40 seconds. The answer to overflow was never a bigger window: it was sending less. Both rules are generic, with no tool names, and we checked that no answer needs the hidden middle. The price: sessions that used to die early now run to the end, so wall time rose from 12.5 to 23 minutes. More turns right, paid for in time we won back later.</aside>
+</section>

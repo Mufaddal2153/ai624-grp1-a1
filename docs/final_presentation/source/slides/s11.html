@@ -1,0 +1,18 @@
+<section id="s11" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S11</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Guess what gets copied: n-gram speculative decoding</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Tool calls copy symbols, ids and names that are already in the context, yet decode still wrote them one token at a time.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Prompt-lookup drafting in llama-server: draft the next few tokens by matching earlier text, then let the model check all of them in one pass.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">4.59 → 5.61</p><p class="lab">decode tokens per second (+22%)</p></div>
+<div class="stat" style="--i:1"><p class="big">+88%</p><p class="lab">decode speed at 8–10k tokens of context</p></div>
+<div class="stat" style="--i:2"><p class="big">23 → 20 min</p><p class="lab">wall time, 5 Pi tasks, same turns</p></div>
+</div>
+</div>
+<aside>Speculative decoding without a draft model. Because a draft is only accepted when the model would have written the same token, the output is unchanged by design: 45 of 71 test turns before and after. The gain is largest deep into a session, where copied arguments are most common.</aside>
+</section>

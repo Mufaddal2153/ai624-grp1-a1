@@ -1,0 +1,14 @@
+<section id="ap-s10" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · S10</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Stop writing what nobody grades: answers capped at 48 tokens</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">On the full Pi run, final-answer prose was 49% of the wall time and 81% of the generated tokens. BFCL scores the calls and our custom checks read the backend state, so that prose is never graded.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Each step asks the server for 48 tokens. A tool call cut at 48 is continued in a second, cached request up to 512 tokens; prose simply ends. The value came from the S8 run, where only 5 of 88 calls are longer.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">−23% wall</p><p class="lab">7 Pi tasks: 42 → 32 min; generated tokens −44%</p></div><div class="stat" style="--i:1"><p class="big">45 / 71</p><p class="lab">test turns right, identical on all 15 tasks</p></div><div class="stat" style="--i:2"><p class="big">26 → 13 min</p><p class="lab">laptop wall time on the full test split</p></div></div>
+</div>
+<aside>Decode is the slowest phase per token, so the cheapest token is the one never generated. Shorter answers also shrink the history every later turn attends over. On the 5 Pi tasks alone the gain is small, 24 to 23 minutes, because those tasks have little prose; the 7-task set shows it. The weakness found later, a call that follows prose being cut, is H10.</aside>
+</section>

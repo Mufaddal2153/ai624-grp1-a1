@@ -1,0 +1,18 @@
+<section id="h6" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · H6</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Load the manual from a save file: a system-prompt KV snapshot</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Every cold start re-read the same ~3,000-token system prompt, with all 30 tool schemas, before the first call. That was about 86 s of every cold start.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Save the server slot’s KV state for the system prompt once, and restore it at start-up instead of prefilling it again.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">91.9 → 15.9 s</p><p class="lab">cold time to the first call</p></div>
+<div class="stat" style="--i:1"><p class="big">−36%</p><p class="lab">wall time, 13.8 → 8.8 min: 4 Pi tasks, cold task starts</p></div>
+<div class="stat" style="--i:2"><p class="big">~3,050 → 18–61</p><p class="lab">prompt tokens processed on the first request</p></div>
+</div>
+</div>
+<aside>A warm server already has the system prompt as its cached prefix, so H6 helps the first task, every restart and every crash recovery. Same 45 of 71 turns on the test split. With the final stack, cold time to first call is 13.8 seconds, against about 36 minutes at baseline, about 160 times less.</aside>
+</section>

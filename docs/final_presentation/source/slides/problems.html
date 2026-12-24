@@ -1,0 +1,11 @@
+<section id="problems" class="paper" data-transition="fade">
+<p class="eyebrow">WHERE WE STARTED · BASELINE S0</p>
+<h2 style="margin-top:28px">Four problem lines</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px">
+<div class="card" style="--i:0;border-top:10px solid #8B7CF6"><div style="display:flex"><p class="chip mem">Memory fit</p></div><p class="big" style="margin-top:20px">5.67 GiB</p><p class="txt" style="margin-top:8px">peak at baseline on an 8 GB board. A 4B model in BF16 needs ≈ 9.8 GiB, so 1.7B is the largest Qwen3 that fits.</p></div>
+<div class="card" style="--i:1;border-top:10px solid #F2B33D"><div style="display:flex"><p class="chip ctx">Context overflow</p></div><p class="big" style="margin-top:20px">31,665 tokens</p><p class="txt" style="margin-top:8px">in one get_stock_info output, about twice the 16k window. 10 of 15 test sessions overflowed.</p></div>
+<div class="card" style="--i:2;border-top:10px solid #3BB39C"><div style="display:flex"><p class="chip acc">Accuracy</p></div><p class="big" style="margin-top:20px">27 / 71</p><p class="txt" style="margin-top:8px">turns right at baseline (38%), and only 1 of 15 sessions solved end to end.</p></div>
+<div class="card" style="--i:3;border-top:10px solid #F0694B"><div style="display:flex"><p class="chip spd">Speed</p></div><p class="big" style="margin-top:20px">3.7 h</p><p class="txt" style="margin-top:8px">per task on the Pi, 98% of it re-reading the whole history every turn.</p></div>
+</div>
+<aside>About 40 seconds. These four lines organise the deck. Memory: 4B in BF16 needs about 9.8 GiB, so 1.7B is the largest Qwen3 whose baseline fits. Overflow: digits tokenize one per token, so one stock history is 31,665 tokens. Accuracy: 27 of 71 turns, 1 session. Speed: 3.7 hours per task. The next slide shows where that time and memory go.</aside>
+</section>

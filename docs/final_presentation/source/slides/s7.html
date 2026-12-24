@@ -1,0 +1,19 @@
+<section id="s7" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S7</p><p class="chip spd">Speed</p><p class="chip mem">Memory fit</p><p class="chip drop">Discarded</p></div>
+<h2>Q4_K_M: faster per token, slower per task</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY WE TRIED IT</p>
+<p class="txt">Decode is bandwidth-bound and Q4_K_M reads 1.69× fewer bytes than Q8_0. We tried it plain, with an imatrix from our own traces, and with one from wikitext.</p>
+<p class="lbl">WHAT HAPPENED</p>
+<p class="txt">Decode got 24–38% faster, but the model lost its sense of when to stop: repeated read-only calls rose from 6 to 48, and prefill got up to 18% slower.</p>
+<p class="lesson">A faster model that takes 3.7× more steps is a slower agent.</p>
+</div>
+<div class="stats">
+<div class="stat" style="--i:0"><p class="big">4.12 GiB</p><p class="lab">peak memory, −1.4 GiB: the one real win</p></div>
+<div class="stat hero" style="--i:1"><p class="big">44 → 251 steps</p><p class="lab">on 5 Pi tasks; wall 24 → 55 min</p></div>
+<div class="stat" style="--i:2"><p class="big">9 → 1 of 17</p><p class="lab">Pi turns right (test split: 45 → 37–39)</p></div>
+</div>
+</div>
+<aside>The keep rule, fixed before the run, was that turns must not drop. Q4_K_M broke it in every variant. Our own-trace imatrix did help: 17 repeated calls instead of 33 with wikitext, and 39 instead of 37 test turns, but not enough. Q4_K_M also amplified tiny numerical differences, so the Pi and laptop took different routes on 4 of 7 tasks. Next step we would try: AWQ scales folded in before quantizing to 4-bit.</aside>
+</section>

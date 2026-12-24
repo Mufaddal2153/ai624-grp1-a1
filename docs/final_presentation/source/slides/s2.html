@@ -1,0 +1,18 @@
+<section id="s2" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S2</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Stop re-reading: a persistent server with prompt caching</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">After S1, 81% of wall time was still prefill. A stateless client re-sends the whole history, so total prefill grows with the square of the number of turns.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Kept llama-server running between turns and turned on cache_prompt, so each turn processes only the tokens that are new.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">92,952 → 9,833</p><p class="lab">prompt tokens processed, 5 Pi tasks</p></div>
+<div class="stat" style="--i:1"><p class="big">3.3× faster</p><p class="lab">wall time: 1 h 6 min → 20 min</p></div>
+<div class="stat" style="--i:2"><p class="big">32 → 8 kJ</p><p class="lab">energy, with the same 7 of 17 turns right</p></div>
+</div>
+</div>
+<aside>Prompt caching was disabled at baseline on purpose. With a persistent server and cache_prompt on, 83,119 of the prompt tokens were served from the cache. One catch we found later: the cache was quietly missing on every step, which is what S2a in the harness section fixes.</aside>
+</section>

@@ -1,0 +1,54 @@
+<section id="map" class="ink" data-transition="fade">
+<svg aria-label="Metro map of every improvement step. Four horizontal lines: Speed, Context overflow, Accuracy and Memory fit, split into a model-and-runtime zone on the left and a harness zone on the right. Speed: S1, S2, S3, S4, S4b, S7 (dropped), S11 on the model side; S2a, S10, H3, H1, H6 on the harness side. Context overflow: harness only, S5a, S5b, H1 plus H2 (dropped). Accuracy: S9 and S9b (dropped) on the model side, H10 on the harness side. Memory fit: model size choice, S3, S8, S7 (dropped) on the model side." style="position:absolute;left:128px;top:270px;width:1664px;height:680px" width="1664" height="680" viewBox="0 0 1664 680" fill="none">
+<path d="M917 10 L917 660" stroke="#5A6788" stroke-width="3" stroke-dasharray="8 8"/>
+<path d="M0 120 L1664 120" stroke="#F0694B" stroke-width="14" stroke-linecap="round"/>
+<path d="M0 270 L917 270" stroke="#F2B33D" stroke-width="10" stroke-dasharray="18 14" opacity="0.35"/>
+<path d="M917 270 L1664 270" stroke="#F2B33D" stroke-width="14" stroke-linecap="round"/>
+<path d="M0 420 L1664 420" stroke="#3BB39C" stroke-width="14" stroke-linecap="round"/>
+<path d="M0 570 L917 570" stroke="#8B7CF6" stroke-width="14" stroke-linecap="round"/>
+<path d="M917 570 L1664 570" stroke="#8B7CF6" stroke-width="10" stroke-dasharray="18 14" opacity="0.35"/>
+<g fill="#F5F2EA" stroke="#10182B" stroke-width="5">
+<circle cx="122" cy="120" r="16"/><circle cx="242" cy="120" r="16"/><circle cx="362" cy="120" r="16"/><circle cx="482" cy="120" r="16"/><circle cx="602" cy="120" r="16"/><circle cx="842" cy="120" r="16"/>
+<circle cx="992" cy="120" r="16"/><circle cx="1132" cy="120" r="16"/><circle cx="1272" cy="120" r="16"/><circle cx="1412" cy="120" r="16"/><circle cx="1552" cy="120" r="16"/>
+<circle cx="992" cy="270" r="16"/><circle cx="1132" cy="270" r="16"/>
+<circle cx="992" cy="420" r="16"/>
+<circle cx="122" cy="570" r="16"/><circle cx="362" cy="570" r="16"/><circle cx="482" cy="570" r="16"/>
+</g>
+<g fill="#10182B" stroke="#F5F2EA" stroke-width="4" stroke-dasharray="5 4">
+<circle cx="722" cy="120" r="16"/><circle cx="1272" cy="270" r="16"/><circle cx="482" cy="420" r="16"/><circle cx="722" cy="570" r="16"/>
+</g>
+</svg>
+<p class="eyebrow">THE MAP <span style="color:#B8C2D6;font-weight:400">· S0–S11: LINEAGE STEPS, IN RUN ORDER · H1–H10: HARNESS STEPS TRIED AFTER S11</span></p>
+<h2 style="margin-top:28px">Every step we tried, on four lines</h2>
+<p class="eyebrow" style="position:absolute;left:250px;top:290px;margin:0;color:#B8C2D6">MODEL &amp; RUNTIME</p>
+<p class="eyebrow" style="position:absolute;left:1100px;top:290px;margin:0;color:#B8C2D6">HARNESS</p>
+<p class="lname" style="left:128px;top:340px;color:#F0694B">SPEED</p>
+<p class="lname" style="left:128px;top:490px;color:#F2B33D">CONTEXT OVERFLOW</p>
+<p class="lname" style="left:128px;top:640px;color:#3BB39C">ACCURACY</p>
+<p class="lname" style="left:128px;top:790px;color:#8B7CF6">MEMORY FIT</p>
+<p class="st" style="left:190px;top:416px;width:120px"><b>S1</b><br>F16</p>
+<p class="st" style="left:310px;top:416px;width:120px"><b>S2</b><br>Cache</p>
+<p class="st" style="left:430px;top:416px;width:120px"><b>S3</b><br>Q8_0</p>
+<p class="st" style="left:550px;top:416px;width:120px"><b>S4</b><br>Threads</p>
+<p class="st" style="left:670px;top:416px;width:120px"><b>S4b</b><br>FA off</p>
+<p class="st dim" style="left:790px;top:416px;width:120px"><b>S7</b><br>Q4_K_M<br>dropped</p>
+<p class="st" style="left:910px;top:416px;width:120px"><b>S11</b><br>N-gram</p>
+<p class="st" style="left:1050px;top:416px;width:140px"><b>S2a</b><br>Append</p>
+<p class="st" style="left:1190px;top:416px;width:140px"><b>S10</b><br>Cap 48</p>
+<p class="st" style="left:1330px;top:416px;width:140px"><b>H3</b><br>Prose cap</p>
+<p class="st" style="left:1470px;top:416px;width:140px"><b>H1</b><br>Dedup</p>
+<p class="st" style="left:1610px;top:416px;width:140px"><b>H6</b><br>KV snap</p>
+<p class="note" style="left:250px;top:566px;width:720px">No model change fixes overflow: it is about what we send.</p>
+<p class="st" style="left:1050px;top:566px;width:140px"><b>S5a</b><br>Numbers</p>
+<p class="st" style="left:1190px;top:566px;width:140px"><b>S5b</b><br>List cap</p>
+<p class="st dim" style="left:1330px;top:566px;width:140px"><b>H1+H2</b><br>Stub<br>dropped</p>
+<p class="st dim" style="left:540px;top:716px;width:140px"><b>S9/S9b</b><br>LoRA<br>dropped</p>
+<p class="st" style="left:1050px;top:716px;width:140px"><b>H10</b><br>Call fix</p>
+<p class="note" style="left:1230px;top:720px;width:560px">The 27 → 45 turns came from the overflow line: S5a and S5b.</p>
+<p class="st" style="left:180px;top:866px;width:140px"><b>Size</b><br>1.7B</p>
+<p class="st" style="left:430px;top:866px;width:120px"><b>S3</b><br>Q8_0</p>
+<p class="st" style="left:550px;top:866px;width:120px"><b>S8</b><br>K cache</p>
+<p class="st dim" style="left:790px;top:866px;width:120px"><b>S7</b><br>Q4_K_M<br>dropped</p>
+<p class="note" style="left:1060px;top:866px;width:700px">Side effect only: H3 cut peak memory by 0.5 GiB.</p>
+<aside>About 40 seconds. Read it like a metro map. Each line is a problem, each station a step; solid stations were kept, dashed ones dropped. S3 and S7 sit on two lines because weight quantization targets both speed and memory. Two things stand out. Context overflow has no model-side station: it was solved by what the harness sends. And the accuracy gain came from that overflow line, not from the accuracy line.</aside>
+</section>

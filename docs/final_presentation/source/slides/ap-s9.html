@@ -1,0 +1,15 @@
+<section id="ap-s9" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S9</p><p class="chip acc">Accuracy</p><p class="chip drop">Discarded</p></div>
+<h2>Teach the 1.7B with the 8B’s traces: LoRA, 2 epochs</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY WE TRIED IT</p>
+<p class="txt">Most remaining failures were wrong routes, not invalid calls. With the same client, Qwen3-8B got 86 of 122 dev turns right against 45 for the 1.7B, so the bigger model has the policy we lack.</p>
+<p class="lbl">WHAT HAPPENED</p>
+<p class="txt">A rank-16 LoRA trained on 200 teacher outputs from 24 dev sessions, using only turns scored correct. Loss fell from 0.55 to 0.21. The student then repeated identical read-only calls until the step limit or the context ran out.</p>
+<p class="lesson">200 examples teach a habit, not judgment.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">45 → 39</p><p class="lab">of 71 test turns right; sessions solved 5 → 3</p></div><div class="stat" style="--i:1"><p class="big">78</p><p class="lab">repeated identical calls on test (parent: 6, teacher: 0)</p></div><div class="stat" style="--i:2"><p class="big">1 → 4</p><p class="lab">test sessions that overflow; never run on the Pi</p></div></div>
+</div>
+<aside>The keep rule, written before the evaluation: test turns above 45, sessions at least 5, validity at least 99 percent, and only then a Pi run. It failed on turns, so there is no Pi run. On dev, where 24 of 26 sessions were training data, the student reached 59 of 122, still far from the teacher's 86. The test split was never shown to training.</aside>
+</section>

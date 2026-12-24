@@ -1,0 +1,14 @@
+<section id="ap-s4" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S4</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Three threads do the work of four</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Every earlier run used 4 threads on all 4 cores, and nobody had measured the alternatives. Decode is memory-bound, so a fourth core mostly queues for the same bandwidth.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">llama-server with 3 threads, not pinned. A sweep at depth 0 picked 1 thread under the rule we wrote first; we rejected that, and say so, because few threads are much slower at session depth. Pinning to cores 1–3 changed nothing.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">−8%</p><p class="lab">decode energy per token, at the same speed at 4k depth</p></div><div class="stat" style="--i:1"><p class="big">2.07 → 2.17</p><p class="lab">decode tokens per second over the sessions; prefill −2.6%</p></div><div class="stat" style="--i:2"><p class="big">8.3 → 8.0 kJ</p><p class="lab">5 Pi tasks, same turns, 76 → 73 °C; wall 22 min both</p></div></div>
+</div>
+<aside>The cores share one memory bus, so the fourth thread adds heat more than speed. The honest part: our first keep rule looked only at depth 0, where decode is flat across thread counts, and it would have picked 1 thread. Sessions decode at 3 to 7 thousand tokens of context, so we applied the depth-4096 result and recorded the change of rule.</aside>
+</section>

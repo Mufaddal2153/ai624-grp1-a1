@@ -1,0 +1,18 @@
+<section id="s3" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S3</p><p class="chip spd">Speed</p><p class="chip mem">Memory fit</p><p class="chip kept">Kept</p></div>
+<h2>Half the bytes per token: Q8_0 weights</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Decode was now 64% of wall time. Every decoded token reads every weight, so decode speed tracks the bytes read per token.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Quantized the weights to Q8_0, 8-bit blocks with a shared scale, which llama.cpp runs with fast dot-product kernels on the A76.</p>
+</div>
+<div class="stats">
+<div class="stat hero" style="--i:0"><p class="big">1.82 → 2.37</p><p class="lab">decode tokens per second (+30%); wall 20 → 21 min</p></div>
+<div class="stat" style="--i:1"><p class="big">−0.5 GiB</p><p class="lab">peak memory: 5.66 → 5.13 GiB</p></div>
+<div class="stat" style="--i:2"><p class="big">27 / 71</p><p class="lab">test turns right, unchanged</p></div>
+</div>
+</div>
+<aside>Q8_0 halves the bytes read per decoded token compared with F16. Decode rose 30 percent and peak memory dropped half a gibibyte, with identical accuracy on the test split. Wall time on the five Pi tasks barely moved (20 to 21 minutes) because the route got a little longer, 24 to 29 steps.</aside>
+</section>

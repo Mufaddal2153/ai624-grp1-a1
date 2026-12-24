@@ -1,0 +1,14 @@
+<section id="ap-s5b" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · S5b</p><p class="chip ctx">Context overflow</p><p class="chip kept">Kept</p></div>
+<h2>Cap the long lists: keep 29, skip the middle, keep 3</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">After S5a every remaining overflow on dev came from lists of strings: the watchlist and the available-stocks call return about 1,000 padded symbols, roughly 4,000 tokens each. The custom tasks had not moved at all.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Any list over 32 items keeps its first 29, a marker saying how many were left out, and its last 3. The cap was fixed on dev before any test run: caps of 8 to 64 hide no value the answer key uses, while caps of 3 to 4 do.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">35 → 45</p><p class="lab">of 71 test turns right; sessions solved 4 → 5 of 15</p></div><div class="stat" style="--i:1"><p class="big">5 → 1</p><p class="lab">test sessions that overflow; H3 later removes the last</p></div><div class="stat" style="--i:2"><p class="big">22,755 → 7,437</p><p class="lab">tokens in the largest answer-key prompt; none is over 16k now</p></div></div>
+</div>
+<aside>BFCL's long-context mode puts the real entries first and pads after them, which is why every needed item sat in the first 5 entries on dev. The check that caps of 3 and 4 do hide needed values shows the checker can detect a harmful cap. This safety is a property of these tasks, not of list capping in general.</aside>
+</section>

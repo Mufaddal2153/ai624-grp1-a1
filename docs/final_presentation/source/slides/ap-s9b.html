@@ -1,0 +1,15 @@
+<section id="ap-s9b" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S9b</p><p class="chip acc">Accuracy</p><p class="chip drop">Discarded</p></div>
+<h2>The one allowed retry: the same LoRA with 1 epoch</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY WE TRIED IT</p>
+<p class="txt">A loss of 0.21 on 200 targets pointed to over-training. Before training we allowed ourselves exactly one retry, changing only the training length and keeping the same rule.</p>
+<p class="lbl">WHAT HAPPENED</p>
+<p class="txt">The loops vanished: no repeated calls and no overflows. But on task 130 the student now answers in prose where it should place an order, so the next four turns work with an order id that does not exist.</p>
+<p class="lesson">With 24 sessions the student swings between two mistakes.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">45 → 40</p><p class="lab">of 71 test turns right; the rule needed more than 45</p></div><div class="stat" style="--i:1"><p class="big">78 → 0</p><p class="lab">repeated identical calls, S9 against S9b</p></div><div class="stat" style="--i:2"><p class="big">5 → 0</p><p class="lab">turns right on task 130, which is the whole loss</p></div></div>
+</div>
+<aside>The over-training hypothesis held, and the retry still failed, for the opposite reason. S9 calls too often; S9b stops once too early. More teacher data would be the next thing to try, and it cannot come from the test tasks.</aside>
+</section>

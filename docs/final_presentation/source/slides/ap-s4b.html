@@ -1,0 +1,14 @@
+<section id="ap-s4b" class="paper step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · MODEL &amp; RUNTIME · S4b</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Turn off the GPU trick: flash attention off</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">Flash attention is llama.cpp’s default. On the A76 it made decode 2.4× slower at 8k context and 2.8× slower at 15k, and prefill batches under 64 tokens fell back to a slow one-query-at-a-time kernel.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">One server flag: flash attention off. Its price is +0.3 GiB of peak memory, and it rules out a quantized V cache, which llama.cpp only supports with flash attention on.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">2.17 → 4.38</p><p class="lab">decode tokens per second over the sessions</p></div><div class="stat" style="--i:1"><p class="big">22 → 12.5 min</p><p class="lab">wall time, 5 Pi tasks, same turns; energy 8.0 → 5.0 kJ</p></div><div class="stat" style="--i:2"><p class="big">5 → 25 tok/s</p><p class="lab">prefill of small cached steps, the slow path first seen in S2</p></div></div>
+</div>
+<aside>With flash attention off, attention is two ordinary matrix multiplications that use llama.cpp's optimized NEON kernels. This also explained a puzzle from S2: cached steps with fewer than 64 new tokens prefilled five times slower than larger ones. The memory cost comes from materializing the attention scores. The consequence shows up in S8, where only the K half of the cache could be quantized.</aside>
+</section>

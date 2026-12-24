@@ -1,0 +1,14 @@
+<section id="ap-h10" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · H10</p><p class="chip acc">Accuracy</p><p class="chip kept">Kept, fix</p></div>
+<h2>Calls always finish: continue a call that follows prose</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">S10 continued an output only if it started with a tool call. When the model wrote prose first, the call was cut at 48 tokens, failed validation, and the model retried the same thing until the step limit: 38 such steps on dev.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Continue a capped output if a tool call appears anywhere in it. Prose with no call still stops at 48 tokens, and the prompts do not change. We found it in a demo rehearsal, but decided on dev, test and Pi only.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">38 → 0</p><p class="lab">unclosed calls on the dev split, all in task 131</p></div><div class="stat" style="--i:1"><p class="big">86.5% → 95.0%</p><p class="lab">call validity on dev; test stays 144 of 144</p></div><div class="stat" style="--i:2"><p class="big">0 turns</p><p class="lab">gained: the completed calls were still the wrong ones</p></div></div>
+</div>
+<aside>A bug fix to S10, kept because it removes invalid calls at no measured cost: test identical on 15 of 15 tasks, Pi wall plus 0.15 percent. It cannot make a wrong action right, which is why no turn was gained. It is also the clearest case of call validity and task success moving separately, which the spec asks us to report apart.</aside>
+</section>

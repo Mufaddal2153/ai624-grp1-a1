@@ -1,0 +1,14 @@
+<section id="ap-h3" class="ink step" data-transition="fade">
+<div class="top"><p class="eyebrow">APPENDIX · HARNESS · H3</p><p class="chip spd">Speed</p><p class="chip kept">Kept</p></div>
+<h2>Trim the filler: long strings cut at 160 characters</h2>
+<div class="row">
+<div class="why">
+<p class="lbl">WHY</p>
+<p class="txt">get_order_details returns 8 filler paragraphs, about 1,594 tokens per call. 25 of 32 minutes of prefill came right after such outputs, and no task ever asks about that prose.</p>
+<p class="lbl">WHAT WE CHANGED</p>
+<p class="txt">Any string over 160 characters is cut at a word boundary, with a note of how much was left out. The value was fixed before any run so the first sentence of each paragraph survives. Only new tool messages change, so the cache stays valid.</p>
+</div>
+<div class="stats"><div class="stat hero" style="--i:0"><p class="big">−46% wall</p><p class="lab">7 Pi tasks: 28.5 → 15.5 min, same turns on every task</p></div><div class="stat" style="--i:1"><p class="big">11.7 → 6.2 kJ</p><p class="lab">energy; the last context overflow is gone too</p></div><div class="stat" style="--i:2"><p class="big">1,600 → 300</p><p class="lab">tokens per order-details output; peak memory −0.5 GiB</p></div></div>
+</div>
+<aside>The same idea as the S5b list cap, applied to text. Prefill at these depths runs at about 20 tokens per second on the Pi, so every call saves about a minute, and every later step attends over a shorter context. On the full test split on the Pi, wall time went from 50 to 30 minutes with H3 and H1 together. Task 120 no longer overflows, though it still scores 0 of 3.</aside>
+</section>

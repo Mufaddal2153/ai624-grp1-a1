@@ -1,0 +1,16 @@
+<section id="results" class="paper" data-transition="fade">
+<p class="eyebrow">THE RESULT · BASELINE S0 → FINAL STACK</p>
+<h2 style="margin-top:28px">Faster, cheaper and more often right</h2>
+<div class="g4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:40px">
+<div class="card" style="--i:0"><div style="display:flex"><p class="chip spd">Speed</p></div><p class="big" style="margin-top:14px">69× faster</p><p class="txt" style="margin-top:6px">5 Pi tasks, cold starts: 18 h 20 min → 16 min</p></div>
+<div class="card" style="--i:1"><div style="display:flex"><p class="chip spd">Speed</p></div><p class="big" style="margin-top:14px">63× less</p><p class="txt" style="margin-top:6px">energy, same 5 tasks: 402 → 6.4 kJ</p></div>
+<div class="card" style="--i:2"><div style="display:flex"><p class="chip spd">Speed</p></div><p class="big" style="margin-top:14px">160× sooner</p><p class="txt" style="margin-top:6px">cold time to first call: 36 min → 13.8 s</p></div>
+<div class="card" style="--i:3"><div style="display:flex"><p class="chip mem">Memory fit</p></div><p class="big" style="margin-top:14px">5.67 → 5.41</p><p class="txt" style="margin-top:6px">GiB peak; every session now fits in 16k</p></div>
+<div class="card" style="--i:4"><div style="display:flex"><p class="chip acc">Accuracy</p></div><p class="big" style="margin-top:14px">27 → 45</p><p class="txt" style="margin-top:6px">of 71 turns right, 15-task test split</p></div>
+<div class="card" style="--i:5"><div style="display:flex"><p class="chip acc">Accuracy</p></div><p class="big" style="margin-top:14px">1 → 5</p><p class="txt" style="margin-top:6px">of 15 sessions solved; most misses skip an id or symbol lookup</p></div>
+<div class="card" style="--i:6"><div style="display:flex"><p class="chip ctx">Context overflow</p></div><p class="big" style="margin-top:14px">10 → 0</p><p class="txt" style="margin-top:6px">of 15 test sessions overflow the 16k window</p></div>
+<div class="card" style="--i:7"><div style="display:flex"><p class="chip acc">Accuracy</p></div><p class="big" style="margin-top:14px">144 / 144</p><p class="txt" style="margin-top:6px">valid calls on test; 70 °C peak, never throttled</p></div>
+</div>
+<p class="small" style="margin-top:28px"><b>All 15 test tasks on the Pi:</b> 45 of 71 turns, 37 min, 14.7 kJ. <b>Where the time goes now:</b> 58% prefill, 40% decode (was 98% prefill).<br>Time, energy and memory are measured on the Pi; accuracy on the laptop with identical weights, matching the Pi on 178 of 178 task pairs.</p>
+<aside>About 50 seconds. Top row: speed, energy and cold start, on the same five Pi tasks. Memory moved least, but every session now fits the 16k window, so we never need 32k. Bottom row is the full 15-task test split. Say the session number plainly: 5 of 15. A session needs every turn right, and most remaining misses are the model skipping a lookup, such as get_user_id, that the answer key expects. The whole split also ran on the Pi: same 45 of 71, in 37 minutes. Power is from the PMIC rails, which read below wall power but are consistent between steps.</aside>
+</section>
