@@ -166,7 +166,7 @@ python3 analysis/lineage.py
 python3 analysis/pareto.py
 ```
 
-**The report.** The script regenerates the appendix tables and Figures 2 to 4 from the logs. The build needs XeLaTeX and the
+**The report.** The script regenerates the result tables and data figures from the logs. The build needs XeLaTeX and the
 Times New Roman font.
 
 ```bash

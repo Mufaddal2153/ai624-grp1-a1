@@ -3,7 +3,7 @@
 
     python report/make_assets.py          # needs matplotlib; no model or Pi
 
-Writes report/tables/*.tex (Tables 7 to 11) and report/figures/*.pdf (Figures 2 to 4). Every number comes from
+Writes report/tables/*.tex (the summary and appendix tables) and report/figures/*.pdf (the three data figures). Every number comes from
 results/runs/*/{sessions,steps}.jsonl, results/runs/*/run_*.json and results/bench/kv-*/bench_*.jsonl.
 """
 import json
@@ -165,6 +165,23 @@ def make_tables(pi, final):
                 "\n" r"\cmidrule(lr){5-9}\cmidrule(l){10-13}" "\n"
                 + head("Step", "Configuration change", "Category", "Status", "Turns", r"\%", "Sessions", "Valid calls",
                        "Overflows", "Turns", "Sessions", "Valid calls", "Overflows"), [rows, only])
+
+    base_wall = pi["S0"]["wall"]
+
+    def cost(s):
+        return [n(s["wall"]), n(base_wall / s["wall"], 1) + r"\x", n(s["kj"], 1), n(s["rss"], 2)]
+
+    def scores(run):
+        s = summary(sessions(run))
+        return [f"{s['ok']}/{s['turns']}", f"{s['passed']}/{s['sessions']}"]
+    rows = [[sid, tex(change), status, *cost(pi[sid]), *scores(host)] for sid, change, _, status, _, host in STEPS]
+    only = [[sid, tex(change), "rejected", "--", "--", "--", "--", *scores(host)] for sid, change, _, host in HOST_ONLY]
+    last = [["Final", "H10 configuration, full-split run", "final", *cost(final), *scores(FINAL_RUN)]]
+    write_table("summary", "lllrrrrrr",
+                r" & & & \multicolumn{4}{c}{Pi-5, Raspberry Pi} & \multicolumn{2}{c}{Test-15} \\" "\n"
+                r"\cmidrule(lr){4-7}\cmidrule(l){8-9}" "\n"
+                + head("Step", "Configuration change", "Status", r"Wall\\(s)", r"Speedup\\vs.\ S0", r"Energy\\(kJ)",
+                       r"Peak RSS\\(GiB)", "Turns", "Sessions"), [rows, last, only])
 
     mark = {sid: r"\rlap{$^\ddagger$}" for sid, _, _, status, _, _ in STEPS if status == "rejected"}
 

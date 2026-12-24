@@ -69,7 +69,7 @@ The Raspberry Pi 5 is a demanding target for this workload. Its four Cortex-A76 
 
 This report examines which optimizations make such an agent practical, why they work on this hardware, and which plausible optimizations do not. Its contributions are as follows.
 \begin{itemize}
-\item \textbf{A measured optimization lineage.} We evaluate 15 accepted changes and three rejected techniques, starting from one baseline and reporting latency, throughput, memory, energy, temperature, call validity and task success (Appendix~\ref{app:results}). The accepted changes differ widely in effect: four produce most of the speedup, two produce the accuracy gain, and four (S2a, S4, H1 and H10) are corrections or settings with little or no gain of their own.
+\item \textbf{A measured optimization lineage.} We evaluate 15 accepted changes and three rejected techniques, starting from one baseline and reporting latency, throughput, memory, energy, temperature, call validity and task success (Section~\ref{sec:lineage} and Appendix~\ref{app:results}). The accepted changes differ widely in effect: four produce most of the speedup, two produce the accuracy gain, and four (S2a, S4, H1 and H10) are corrections or settings with little or no gain of their own.
 \item \textbf{A separation of efficiency and accuracy gains.} Hardware-aware runtime optimization improves efficiency at constant accuracy, whereas context management improves accuracy.
 \item \textbf{An experimental analysis of baseline failures.} Replaying each turn with a correct history shows that, under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window.
 \item \textbf{Platform-specific findings.} On the Cortex-A76, BF16 weights fall back to scalar code, and llama.cpp's default flash attention reduces decode throughput by more than half at 8k tokens of context.
@@ -319,6 +319,7 @@ Overflow occurs within the turn & Tool output too large & 4 & 9\% \\
 Under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window. This limit applies to the tested combination of context size, tokenizer, prompt format and unmodified tool outputs. It is not a property of the tasks themselves, as the results for S5a and S5b demonstrate. Only 3 of the 15 tasks fit within the window from beginning to end. All 27 turns that had passed originally passed again, which supports the consistency of the procedure. These findings support RH2 and motivated the priority given to context management.
 
 \subsection{Overview of the optimization lineage}
+\label{sec:lineage}
 
 \begin{figure}[t]
 \centering
@@ -334,7 +335,36 @@ Under the baseline configuration, the reference histories of 23 out of 44 failed
 \label{fig:time}
 \end{figure}
 
-Figure~\ref{fig:pareto} shows three phases. From S1 to S4b, the configurations become 88.1\x{} faster at constant accuracy. With S5a and S5b accuracy increases, and so does wall time, because sessions that previously ended in overflow now continue. From S10 onward, client-side changes and speculative decoding reduce cost at constant accuracy. Figure~\ref{fig:time} shows the corresponding shift from prefill to decode. Tables~\ref{tab:effect} to~\ref{tab:resources} report all metrics. The following subsections present each change by category.
+Figure~\ref{fig:pareto} shows three phases. From S1 to S4b, the configurations become 88.1\x{} faster at constant accuracy. With S5a and S5b accuracy increases, and so does wall time, because sessions that previously ended in overflow now continue. From S10 onward, client-side changes and speculative decoding reduce cost at constant accuracy. Figure~\ref{fig:time} shows the corresponding shift from prefill to decode. Table~\ref{tab:summary} summarizes every configuration. Tables~\ref{tab:cost} and~\ref{tab:resources} report latency, throughput, energy, memory and startup time in full, and Appendix~\ref{app:results} gives the remaining metrics. The following subsections present each change by category.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{All configurations in order of evaluation. Time, energy and memory are measured on the Pi on the Pi-5 tasks; turns and sessions are on Test-15, on the host for the numbered steps and on the Pi for the final run. The lower block lists variants evaluated only on the host.}
+\label{tab:summary}
+\input{tables/summary}
+\end{table}
+
+\begin{table}[p]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Latency and throughput of all configurations on Pi-5, measured on the Pi. Throughput is averaged over complete sessions. H10 and Final are two runs of the same configuration.}
+\label{tab:cost}
+\input{tables/latency}
+
+\vspace{4pt}
+\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
+\end{table}
+
+\begin{table}[p]
+\centering\small
+\caption{Energy, memory, temperature and startup time of all configurations, from the same runs as Table~\ref{tab:cost}. Startup times are from the first server launch of each run; a server-ready time of about 4 to 7\,s indicates that the model was already in the page cache, so process-cold values are not directly comparable between rows. The H6 run created the snapshot, so its process-cold time includes the full prefill. No run was throttled.}
+\label{tab:resources}
+\input{tables/resources}
+
+\vspace{4pt}
+\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
+\end{table}
 
 \subsection{Weight format and runtime optimization}
 \label{sec:runtime}
@@ -630,7 +660,7 @@ The final system completes 5 of 15 test sessions, and its ten failures occur wit
 \section{Comprehensive experimental results}
 \label{app:results}
 
-This appendix reports all metrics of the optimization lineage. Tables~\ref{tab:full} to~\ref{tab:resources} are generated directly from the run logs by \code{report/make\_assets.py}. Table~\ref{tab:effect} reports effectiveness on both platforms, Tables~\ref{tab:cost} and~\ref{tab:resources} cost on Pi-5, Table~\ref{tab:full} the four full-split runs on the Pi, and Table~\ref{tab:tasks} the final system by task. S9, S9b and H1+H2 were rejected before evaluation on the Pi, so no device measurements exist for them. H1+H2 was evaluated only on Dev-26 (41/122 turns, 2/26 sessions, 459/519 valid calls, no overflows).
+This appendix complements the tables of Section~\ref{sec:lineage}. All of them are generated directly from the run logs by \code{report/make\_assets.py}. Table~\ref{tab:effect} reports effectiveness on both platforms, Table~\ref{tab:full} the four full-split runs on the Pi, and Table~\ref{tab:tasks} the final system by task. S9, S9b and H1+H2 were rejected before evaluation on the Pi, so no device measurements exist for them. H1+H2 was evaluated only on Dev-26 (41/122 turns, 2/26 sessions, 459/519 valid calls, no overflows).
 
 \begin{table}[!ht]
 \centering\small
@@ -655,27 +685,6 @@ This appendix reports all metrics of the optimization lineage. Tables~\ref{tab:f
 \resizebox{\linewidth}{!}{\input{tables/effectiveness}}
 \end{table}
 \end{landscape}
-
-\begin{table}[p]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\caption{Latency and throughput of all configurations on Pi-5, measured on the Pi. Throughput is averaged over complete sessions. H10 and Final are two runs of the same configuration.}
-\label{tab:cost}
-\input{tables/latency}
-
-\vspace{4pt}
-\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
-\end{table}
-
-\begin{table}[p]
-\centering\small
-\caption{Energy, memory, temperature and startup time of all configurations, from the same runs as Table~\ref{tab:cost}. Startup times are from the first server launch of each run; a server-ready time of about 4 to 7\,s indicates that the model was already in the page cache, so process-cold values are not directly comparable between rows. The H6 run created the snapshot, so its process-cold time includes the full prefill. No run was throttled.}
-\label{tab:resources}
-\input{tables/resources}
-
-\vspace{4pt}
-\parbox{\linewidth}{\footnotesize $^\ddagger$Rejected configuration. The remaining rows form the accepted lineage.}
-\end{table}
 \clearpage
 
 
