@@ -69,7 +69,7 @@ The Raspberry Pi 5 is a demanding target for this workload. Its four Cortex-A76 
 
 This report examines which optimizations make such an agent practical, why they work on this hardware, and which plausible optimizations do not. Its contributions are as follows.
 \begin{itemize}
-\item \textbf{A measured optimization lineage.} We evaluate 15 accepted changes and three rejected techniques, starting from one baseline and reporting latency, throughput, memory, energy, temperature, call validity and task success (Appendix~\ref{app:results}).
+\item \textbf{A measured optimization lineage.} We evaluate 15 accepted changes and three rejected techniques, starting from one baseline and reporting latency, throughput, memory, energy, temperature, call validity and task success (Appendix~\ref{app:results}). The accepted changes differ widely in effect: four produce most of the speedup, two produce the accuracy gain, and four (S2a, S4, H1 and H10) are corrections or settings with little or no gain of their own.
 \item \textbf{A separation of efficiency and accuracy gains.} Hardware-aware runtime optimization improves efficiency at constant accuracy, whereas context management improves accuracy.
 \item \textbf{An experimental analysis of baseline failures.} Replaying each turn with a correct history shows that, under the baseline configuration, the reference histories of 23 out of 44 failed turns exceeded the available 16k context window.
 \item \textbf{Platform-specific findings.} On the Cortex-A76, BF16 weights fall back to scalar code, and llama.cpp's default flash attention reduces decode throughput by more than half at 8k tokens of context.
@@ -116,6 +116,28 @@ This report examines which optimizations make such an agent practical, why they 
 \end{figure}
 
 \paragraph{Optimization lineage.} Each change is evaluated on top of the most recently accepted configuration, giving a single chain from the baseline (S0) to the final system. Prefix S denotes the main sequence and H the later client-side sequence. Identifiers do not reflect the order of execution: S2a was evaluated after S3, and S7 after S8. We group the changes into seven categories: weight format, runtime, weight quantization, KV-cache quantization, context management, harness and speculative decoding. Distillation forms an eighth category with no accepted change.
+
+\paragraph{Requirements and coverage.} The project specification defines eight tasks. Table~\ref{tab:coverage} states where each is addressed and how far it was completed.
+
+\begin{table}[t]
+\centering\small
+\caption{Coverage of the eight tasks of the project specification.}
+\label{tab:coverage}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+Task & Section & Status \\
+\midrule
+1. Tool subset, long tasks, test split & \ref{sec:data} & Complete: 30 tools, 33 BFCL and 8 custom tasks, split fixed before optimization \\
+2. Client harness & \ref{sec:client} & Complete \\
+3. Baseline characterization & \ref{sec:baseline}, \ref{sec:gap} & Measured on the Pi for five of the 15 test tasks; the bandwidth check is inconclusive (Section~\ref{sec:bandwidth}) \\
+4. Runtime and serving & \ref{sec:runtime}, \ref{sec:spec} & Complete, with speculative decoding; constrained decoding (optional) not attempted \\
+5. Quantization & \ref{sec:wq}, \ref{sec:kvq} & Two weight formats, two calibration sets and a quantized key cache, all in formats that llama.cpp provides; size selection (optional) not attempted \\
+6. Further compression & \ref{sec:distill} & LoRA distillation evaluated and rejected, so the final system contains no further compression \\
+7. Context management & \ref{sec:context}, \ref{sec:retention} & Complete: tool-output filtering; context-budget sweep (optional) not attempted \\
+8. Integration & \ref{sec:demo} & Complete: command-line client and dashboard, demonstrated on unseen tasks \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Problem formulation and research hypotheses}
 
@@ -168,9 +190,10 @@ The transformations affect only the text shown to the model. Tool execution, sco
 
 \subsection{Model and baseline configuration}
 
-Qwen3-1.7B is the largest member of the Qwen3 family whose 16-bit weights and 16k cache fit on the board. They occupy 5.7\,GiB, whereas the same calculation gives approximately 9.75\,GiB for Qwen3-4B. Following the project specification, the baseline uses BF16 weights, a 16,384-token context with an F16 cache, all 30 schemas in the system prompt, a stateless client without prompt caching, unconstrained generation and default runtime settings. All experiments use greedy decoding with seed 624 and disable Qwen3's thinking mode, since additional reasoning tokens would be costly at approximately one token per second.
+Qwen3-1.7B is the largest member of the Qwen3 family whose 16-bit weights and 16k cache fit on the board. They occupy 5.7\,GiB, whereas the same calculation gives approximately 9.75\,GiB for Qwen3-4B. The board reports 7.87\,GiB of usable memory, so the 4B baseline cannot be loaded, and we did not attempt it. The arithmetic is confirmed on the 1.7B model, whose measured cache allocation matches Equation~\ref{eq:kv} exactly (Section~\ref{sec:baseline}). The 0.6B member fits with room to spare and would not stress the device, as the project rules require. Following the project specification, the baseline uses BF16 weights, a 16,384-token context with an F16 cache, all 30 schemas in the system prompt, a stateless client without prompt caching, unconstrained generation and default runtime settings. All experiments use greedy decoding with seed 624 and disable Qwen3's thinking mode, since additional reasoning tokens would be costly at approximately one token per second.
 
 \subsection{Client and scoring}
+\label{sec:client}
 
 The client renders each prompt with the model's chat template, submits it to the server, parses and validates the response, executes valid calls and records token counts, timings, calls and outputs. Invalid calls return an error message to the model. A turn is limited to 20 steps, as in BFCL's own runner. Replaying the reference solutions of all 41 tasks through this pipeline yields perfect scores, which confirms that the client and scoring procedure are consistent with the benchmark.
 
@@ -245,6 +268,7 @@ Host token counts are applicable because the baseline processed and generated th
 \section{Experimental results}
 
 \subsection{Baseline characterization}
+\label{sec:baseline}
 
 \begin{table}[t]
 \centering\small
@@ -365,6 +389,7 @@ Figure~\ref{fig:pareto} shows three phases. From S1 to S4b, the configurations b
 \dec Accepted. On Pi-5, wall time increases from 593 to 943\,s because task 120 then follows the longer path already observed on the host, at the same score. Peak memory on Pi-5 also rises, from 5.00 to 5.41\,GiB, which offsets the saving from S8. The increase occurs during task 120, whose context now reaches 12,564 tokens instead of 6,429. In the paired evaluation, where the paths are comparable, peak memory is 5.01\,GiB with and without the snapshot. Section~\ref{sec:limits} discusses this variability.
 
 \subsection{Speculative decoding}
+\label{sec:spec}
 
 \opt{S11}{Prompt-lookup speculation}{accepted}
 \why Tool calls frequently repeat symbols and identifiers that already occur in the context.
@@ -374,6 +399,7 @@ Figure~\ref{fig:pareto} shows three phases. From S1 to S4b, the configurations b
 \dec Accepted.
 
 \subsection{Weight quantization}
+\label{sec:wq}
 
 \opt{S3}{Q8\_0 weights}{accepted}
 \why After S2, decode accounts for 64\% of wall time, and its speed tracks the number of bytes read.
@@ -411,6 +437,7 @@ Q8\_0, distilled, 1 epoch (S9b) & 40/71 & 4/15 & 78/78 & 0 & 0 & 2 \\
 \end{table}
 
 \subsection{KV-cache quantization}
+\label{sec:kvq}
 
 \opt{S8}{Q8\_0 key cache}{accepted}
 \why The F16 cache occupies 1.75\,GiB at 16k tokens.
@@ -420,6 +447,7 @@ Q8\_0, distilled, 1 epoch (S9b) & 40/71 & 4/15 & 78/78 & 0 & 0 & 2 \\
 \dec Accepted as the best available compromise between memory and speed.
 
 \subsection{Context management}
+\label{sec:context}
 
 \opt{S5a, S5b}{Numeric summarization and list truncation}{accepted}
 \why Section~\ref{sec:gap} identifies context overflow as the dominant cause of failure.
@@ -466,6 +494,7 @@ Q8\_0, distilled, 1 epoch (S9b) & 40/71 & 4/15 & 78/78 & 0 & 0 & 2 \\
 \dec Rejected. H1 was later evaluated separately and accepted.
 
 \subsection{Distillation}
+\label{sec:distill}
 
 \opt{S9, S9b}{LoRA distillation from Qwen3-8B}{rejected}
 \why With the same client, Qwen3-8B answers 86/122 development turns correctly, against 45/122 for Qwen3-1.7B.
@@ -475,6 +504,7 @@ Q8\_0, distilled, 1 epoch (S9b) & 40/71 & 4/15 & 78/78 & 0 & 0 & 2 \\
 \dec Rejected. RH4 is not supported at this scale of training data. The experiment does not show that distillation is ineffective in general.
 
 \subsection{Long-range information retention}
+\label{sec:retention}
 
 Two test tasks end with a request that depends on the beginning of the session. The baseline overflowed before reaching either request, and the final system reaches both but completes neither. In custom 02, the agent withdraws 25,000 where the correct amount is 2,500, half of the initial deposit. In custom 01, it originally sent a more recent but incorrect order number. In all runs since H3, on both platforms, it sends the correct number together with the correct quantity, and the turn fails only because the recipient is given as a name and not as a user ID. This improvement with a shorter context is consistent with Liu et al.\ \cite{lost}, but a single task is insufficient evidence for a general effect. Quantizing the key cache caused no additional failure in these tasks. Since both requests already failed with the F16 cache, however, the experiment cannot rule out a small loss in recall.
 
@@ -515,7 +545,28 @@ The final row of Table~\ref{tab:cost} and the H10 row describe the \emph{same co
 
 On all of Test-15, the final system requires 2,225\,s and 14,682\,J on the Pi, with a median of 102\,s and 662\,J per session (Table~\ref{tab:tasks}). The median time from a user request to the end of the response is 21\,s.
 
-\paragraph{Demonstration on unseen tasks.} Three additional tasks were written after the final configuration had been selected. On the Pi, the agent answered 11 of 18 turns correctly but completed none of the three sessions. All 38 calls were valid. A dashboard displays the prompt, cache usage, power and latency components of each step during execution.
+\subsection{Integration and live demonstration}
+\label{sec:demo}
+
+The final system is available through two interfaces. A command-line client (\code{harness.demo}) runs a prepared task or accepts free-form requests. For every step it prints the new and cached prompt tokens, the prefill, decode and tool time and the validity of each call, and at the end the startup times, energy and peak memory. A browser dashboard starts the same session on the Pi and additionally shows the prompt with its cached part marked, memory and cache usage, power and temperature while the model runs.
+
+For the demonstration we wrote three six-turn tasks after the final configuration had been selected. They belong to neither split, and two of them need a detail from an earlier turn. Table~\ref{tab:demo} reports their recorded runs on the Pi. The agent answered 11 of 18 turns correctly but completed none of the three sessions, and all 38 calls were valid. Most failures resemble those on the test split: a name is supplied where a user ID is required, or a lookup is skipped. In the third task, one read-only call is repeated until the step limit, which produces a single turn of 114\,s. Across the three tasks, the median time from a user request to the end of the response is 19.9\,s. Peak memory was at most 4.99\,GiB, the maximum temperature was 70\,\textdegree C, and no run was throttled.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Recorded runs of the demonstration tasks on the Pi with the final system. The time to the first call is process-cold; server-ready times below 8\,s indicate that the model was in the page cache.}
+\label{tab:demo}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Task & Turns & Steps & \shortstack[r]{Valid\\calls} & \shortstack[r]{Wall\\(s)} & \shortstack[r]{Prefill\\(s)} & \shortstack[r]{Decode\\(s)} & \shortstack[r]{Tool\\(ms)} & \shortstack[r]{First\\call (s)} & \shortstack[r]{Energy\\(J)} \\
+\midrule
+Demo 1 & 4/6 & 12 & 6/6 & 99.5 & 23.6 & 74.4 & 8 & 11.6 & 647 \\
+Demo 2 & 4/6 & 11 & 7/7 & 123.2 & 36.7 & 85.4 & 8 & 18.9 & 800 \\
+Demo 3 & 3/6 & 30 & 25/25 & 202.5 & 47.6 & 149.8 & 13 & 10.2 & 1,315 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Discussion, trade-offs and limitations}
 
@@ -538,13 +589,14 @@ On all of Test-15, the final system requires 2,225\,s and 14,682\,J on the Pi, w
 \paragraph{Accuracy and generality of filtering.} List truncation is safe here partly because BFCL places meaningful entries at the start of its padded lists. The rule was validated only on the outputs of the two backends used here, where it hid no value needed by a development reference solution but changed the model's behaviour in task 141.
 
 \subsection{Memory bandwidth}
+\label{sec:bandwidth}
 
 F16 and Q8\_0 imply nearly identical decode bandwidths of 13.8 and 13.7\,GB/s, which is consistent with a memory limit at short contexts. The STREAM benchmark \cite{stream} reports lower values: 8.5\,GB/s for the initial build and, for an optimized build, 7.1\,GB/s with four threads and 9.0 to 9.8\,GB/s with one. STREAM performs writes as well as reads, whereas decode is dominated by reads. This may explain the discrepancy, but we did not test it. We therefore use implied bandwidth for comparison and do not claim to have measured the hardware ceiling. At depth 4,096, Q8\_0 decode is 60\% slower than at depth 0 although it reads only about 22\% more bytes, so attention computation becomes the main cost as the context grows. RH3 is thus supported only for short contexts.
 
 \subsection{Limitations}
 \label{sec:limits}
 
-\paragraph{Statistical evidence.} Compared with the baseline, seven of the 15 test tasks gain correct turns, eight are unchanged and none loses any. An exact two-sided sign test on the seven changed tasks gives $p = 2 \cdot 0.5^{7} = 0.016$. For session success, four tasks change from failure to success and none in the opposite direction, which gives $p = 0.125$ and is not significant at the 5\% level. Because test results informed several decisions (Section~\ref{sec:protocol}), neither value is a confirmatory test. We regard them as descriptive indications that the improvement is not confined to one or two tasks.
+\paragraph{Statistical evidence.} Compared with the baseline, seven of the 15 test tasks gain correct turns, eight are unchanged and none loses any. Four tasks change from failure to success and none in the opposite direction. With 15 tasks, and with test results having informed several decisions (Section~\ref{sec:protocol}), we report these counts descriptively and make no claim of statistical significance. They indicate that the improvement is not confined to one or two tasks.
 
 \paragraph{Generalization.} The final configuration achieves only 44/122 turns (36.1\%) and 2/26 sessions on Dev-26, considerably below its test accuracy. We do not have a baseline run on this split and therefore cannot state the improvement there. The test accuracy is therefore specific to Test-15 and is not an estimate for tool-calling tasks in general.
 
@@ -552,9 +604,13 @@ F16 and Q8\_0 imply nearly identical decode bandwidths of 13.8 and 13.7\,GB/s, w
 
 \paragraph{Coverage.} The baseline was measured on the Pi on five tasks only, none of them a custom long-context task. Differences in storage device and page-cache state affect startup times but not the other metrics. The evaluation covers one model family, two tool backends and simulated tools with negligible execution time.
 
-\paragraph{Scope of the compression results.} The findings on compression rest on the methods tested: Q8\_0 weights, Q4\_K\_M weights with three calibration settings, Q8\_0 cache formats and LoRA distillation on 200 teacher outputs. They do not extend to other approaches, such as AWQ, KIVI-style caches or structured pruning. Generation was unconstrained in all experiments, and the final system nevertheless reached 144/144 valid calls on Test-15.
+\paragraph{Scope of the compression results.} The findings on compression rest on the methods tested: Q8\_0 weights, Q4\_K\_M weights with three calibration settings, Q8\_0 cache formats and LoRA distillation on 200 teacher outputs. They do not extend to other approaches, such as AWQ, KIVI-style caches or structured pruning. All quantization used formats that llama.cpp provides. The specification encourages going beyond them, and we did not: mixed precision is limited to the split between keys and values in the cache. The optional items of the specification, namely constrained decoding, size selection within the family and a sweep of the context budget, were not attempted. Generation was unconstrained in all experiments, and the final system nevertheless reached 144/144 valid calls on Test-15.
 
 \paragraph{Thinking mode.} All results were obtained with Qwen3's thinking mode disabled. During the project, the teaching staff recommended enabling it, together with sampling, because a model that does not reason first may announce an action without issuing the call. We kept it disabled because of the decode cost on the Pi and did not evaluate the alternative. It could improve decisions, at the price of more generated tokens per step, and remains untested.
+
+\subsection{Future work}
+
+Four directions follow from the results. First, the rejection of Q4\_K\_M concerns plain and importance-weighted quantization only. Activation-aware scaling folded into the weights before quantization would test whether a 4-bit model can keep its ability to recognize a completed task. Second, the full benefit of cache quantization is blocked by the slow attention routine used for small batches. Correcting that routine in llama.cpp would make a fully quantized cache, and with it a 32k context, practical, and a direct recall probe would then be needed to check early details. Third, the remaining failures are decisions, mostly skipped lookups. Thinking mode with sampling, a larger set of teacher sessions for distillation and a larger family member at low precision under the same memory budget are the obvious candidates. Fourth, the measurements themselves can be strengthened by completing the baseline on the full test split (about 94 hours), repeating runs to obtain confidence intervals, and measuring a system-cold start of the final system.
 
 \section{Conclusion}
 
